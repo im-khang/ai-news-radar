@@ -43,7 +43,7 @@ SOURCES = [
     {"key": "hf-models", "name": "Hugging Face trending models", "url": "https://huggingface.co/api/models?sort=trendingScore&limit=20", "parser": "hf_models", "kind": "model", "top_n": 10, "freshness": "none"},
     {"key": "hf-spaces", "name": "Hugging Face trending spaces", "url": "https://huggingface.co/api/spaces?sort=trendingScore&limit=20", "parser": "hf_spaces", "kind": "space", "top_n": 10, "freshness": "none"},
     {"key": "github-trending", "name": "GitHub trending", "url": "https://github.com/trending?since=daily", "parser": "github_trending", "kind": "repo", "daily_cap": 10, "freshness": "none"},
-    {"key": "producthunt", "name": "Product Hunt AI", "url": "https://www.producthunt.com/feed?category=artificial-intelligence", "parser": "feed", "kind": "launch"},
+    {"key": "producthunt", "name": "Product Hunt AI", "url": "https://www.producthunt.com/feed?category=artificial-intelligence", "parser": "feed", "kind": "launch", "freshness": "exact"},
     {"key": "simon", "name": "Simon Willison", "url": "https://simonwillison.net/atom/everything/", "parser": "feed", "kind": "tips"},
     {"key": "smol", "name": "smol.ai", "url": "https://news.smol.ai/rss.xml", "parser": "feed", "kind": "roundup", "newest_n": 15},
     {"key": "rundown", "name": "The Rundown AI", "url": "https://www.therundown.ai/feed", "parser": "feed", "kind": "roundup"},
