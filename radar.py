@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import zlib
@@ -460,12 +461,12 @@ def run_git(args, cwd=None, timeout=120):
 
 def push_vault_lines(lines, date_str):
     if not lines:
-        return
+        return []
     if DRY_RUN:
         log("[dry-run] would write %d line(s) to vault 00-inbox/bots/daily/%s-radar.md:" % (len(lines), date_str))
         for line in lines:
             log("[dry-run] " + line)
-        return
+        return list(lines)
     last_error = None
     for attempt in range(1, 5):
         temp_dir = tempfile.mkdtemp(prefix="radar-vault-")
@@ -486,7 +487,7 @@ def push_vault_lines(lines, date_str):
                     missing.append(line)
             if not missing:
                 log("vault: lines already present in %s; nothing to push" % rel_path)
-                return
+                return []
             os.makedirs(os.path.dirname(target), exist_ok=True)
             with open(target, "a", encoding="utf-8") as handle:
                 for line in missing:
@@ -495,7 +496,7 @@ def push_vault_lines(lines, date_str):
             run_git(["-C", temp_dir, "commit", "-m", "radar: add %d hit(s) for %s" % (len(missing), date_str)])
             run_git(["-C", temp_dir, "push", "--quiet", "origin", "HEAD:main"], timeout=180)
             log("vault: pushed %d hit(s) to %s" % (len(missing), rel_path))
-            return
+            return missing
         except Exception as exc:  # noqa: BLE001
             last_error = exc
             log("vault push attempt %d failed: %s" % (attempt, exc))
@@ -503,6 +504,45 @@ def push_vault_lines(lines, date_str):
         finally:
             shutil.rmtree(temp_dir, ignore_errors=True)
     raise RuntimeError("vault push failed after retries: %s" % last_error)
+
+
+def post_webhook(radar_rel_path, lines):
+    if not lines:
+        return
+    url = os.environ.get("GROK_RADAR_WEBHOOK_URL", "").strip()
+    key = os.environ.get("GROK_RADAR_WEBHOOK_KEY", "").strip()
+    if not url or not key:
+        log("webhook not configured")
+        return
+    payload = json.dumps({"radar_file": radar_rel_path, "lines": lines}).encode("utf-8")
+    for attempt in range(2):
+        try:
+            request = urllib.request.Request(
+                url,
+                data=payload,
+                method="POST",
+                headers={
+                    "Authorization": "Bearer " + key,
+                    "Content-Type": "application/json",
+                    "User-Agent": "ai-news-radar/1.0 (+https://github.com/im-khang/ai-news-radar)",
+                },
+            )
+            with urllib.request.urlopen(request, timeout=10) as response:
+                status = response.status
+            if status == 200:
+                log("webhook: HTTP 200")
+            else:
+                log("webhook: HTTP %s" % status)
+            return
+        except urllib.error.HTTPError as exc:
+            log("webhook: HTTP %s" % exc.code)
+            return
+        except Exception:  # noqa: BLE001
+            if attempt == 0:
+                time.sleep(2)
+                continue
+            log("webhook: network error after retry")
+            return
 
 
 def main():
@@ -586,12 +626,14 @@ def main():
 
     if lines:
         try:
-            push_vault_lines(lines, date_str)
+            appended = push_vault_lines(lines, date_str)
         except Exception as exc:  # noqa: BLE001
             log("error: " + str(exc))
             return 1
         for line in lines:
             log("hit: " + line)
+        if appended and not DRY_RUN:
+            post_webhook("00-inbox/bots/daily/%s-radar.md" % date_str, appended)
 
     if DRY_RUN:
         if lines or state_dirty:

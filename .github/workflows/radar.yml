@@ -41,6 +41,8 @@ jobs:
         env:
           RADAR_TEST_HIT: ${{ inputs.test_hit }}
           RADAR_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GROK_RADAR_WEBHOOK_URL: ${{ secrets.GROK_RADAR_WEBHOOK_URL }}
+          GROK_RADAR_WEBHOOK_KEY: ${{ secrets.GROK_RADAR_WEBHOOK_KEY }}
         run: python3 radar.py
 
       - name: Commit state to this repo
