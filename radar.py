@@ -511,9 +511,15 @@ def post_webhook(radar_rel_path, lines):
         return
     url = os.environ.get("GROK_RADAR_WEBHOOK_URL", "").strip()
     key = os.environ.get("GROK_RADAR_WEBHOOK_KEY", "").strip()
-    if not url or not key:
+    if not url:
         log("webhook not configured")
         return
+    headers = {
+        "Content-Type": "application/json",
+        "User-Agent": "ai-news-radar/1.0 (+https://github.com/im-khang/ai-news-radar)",
+    }
+    if key:
+        headers["Authorization"] = "Bearer " + key
     payload = json.dumps({"radar_file": radar_rel_path, "lines": lines}).encode("utf-8")
     for attempt in range(2):
         try:
@@ -521,11 +527,7 @@ def post_webhook(radar_rel_path, lines):
                 url,
                 data=payload,
                 method="POST",
-                headers={
-                    "Authorization": "Bearer " + key,
-                    "Content-Type": "application/json",
-                    "User-Agent": "ai-news-radar/1.0 (+https://github.com/im-khang/ai-news-radar)",
-                },
+                headers=headers,
             )
             with urllib.request.urlopen(request, timeout=10) as response:
                 status = response.status
