@@ -40,6 +40,7 @@ jobs:
       - name: Run radar
         env:
           RADAR_TEST_HIT: ${{ inputs.test_hit }}
+          RADAR_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 radar.py
 
       - name: Commit state to this repo

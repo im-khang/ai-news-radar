@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Official AI news radar: checks feeds and pages without AI and logs new items to the vault."""
+"""Official AI news radar: checks feeds, pages and APIs without AI and logs new items to the vault."""
 
 import concurrent.futures
 import email.utils
@@ -26,21 +26,41 @@ STATE_PATH = os.environ.get("RADAR_STATE_PATH", os.path.join(SCRIPT_DIR, "state"
 DRY_RUN = "--dry-run" in sys.argv or os.environ.get("RADAR_DRY_RUN", "").strip().lower() in ("1", "true", "yes")
 TEST_HIT = os.environ.get("RADAR_TEST_HIT", "").strip().lower() in ("1", "true", "yes")
 
-FEEDS = [
-    {"key": "claude-code", "name": "Claude Code releases", "url": "https://github.com/anthropics/claude-code/releases.atom", "kind": "atom"},
-    {"key": "codex", "name": "Codex releases", "url": "https://github.com/openai/codex/releases.atom", "kind": "atom"},
-    {"key": "openai", "name": "OpenAI news", "url": "https://openai.com/news/rss.xml", "kind": "rss"},
-    {"key": "deepmind", "name": "Google DeepMind blog", "url": "https://deepmind.google/blog/rss.xml", "kind": "rss"},
-    {"key": "googleai", "name": "Google AI blog", "url": "https://blog.google/technology/ai/rss/", "kind": "rss"},
-    {"key": "mistral", "name": "Mistral news", "url": "https://mistral.ai/news/rss", "kind": "rss"},
+KINDS = {"lab", "repo", "paper", "model", "space", "launch", "tips", "roundup"}
+
+SOURCES = [
+    {"key": "claude-code", "name": "Claude Code releases", "url": "https://github.com/anthropics/claude-code/releases.atom", "parser": "feed", "kind": "lab"},
+    {"key": "codex", "name": "Codex releases", "url": "https://github.com/openai/codex/releases.atom", "parser": "feed", "kind": "lab"},
+    {"key": "openai", "name": "OpenAI news", "url": "https://openai.com/news/rss.xml", "parser": "feed", "kind": "lab"},
+    {"key": "deepmind", "name": "Google DeepMind blog", "url": "https://deepmind.google/blog/rss.xml", "parser": "feed", "kind": "lab"},
+    {"key": "googleai", "name": "Google AI blog", "url": "https://blog.google/technology/ai/rss/", "parser": "feed", "kind": "lab"},
+    {"key": "mistral", "name": "Mistral news", "url": "https://mistral.ai/news/rss", "parser": "feed", "kind": "lab"},
+    {"key": "anthropic", "name": "Anthropic news", "url": "https://www.anthropic.com/news", "parser": "anthropic", "kind": "lab"},
+    {"key": "xai", "name": "xAI news", "url": "https://x.ai/news", "parser": "xai", "kind": "lab"},
+    {"key": "hn", "name": "Hacker News AI", "url": "https://hnrss.org/newest?q=AI&points=100", "parser": "feed", "kind": "tips"},
+    {"key": "hf-papers", "name": "Hugging Face daily papers", "url": "https://huggingface.co/api/daily_papers", "parser": "hf_papers", "kind": "paper"},
+    {"key": "hf-models", "name": "Hugging Face trending models", "url": "https://huggingface.co/api/models?sort=trendingScore&limit=20", "parser": "hf_models", "kind": "model", "top_n": 10},
+    {"key": "hf-spaces", "name": "Hugging Face trending spaces", "url": "https://huggingface.co/api/spaces?sort=trendingScore&limit=20", "parser": "hf_spaces", "kind": "space", "top_n": 10},
+    {"key": "github-trending", "name": "GitHub trending", "url": "https://github.com/trending?since=daily", "parser": "github_trending", "kind": "repo", "daily_cap": 10},
+    {"key": "producthunt", "name": "Product Hunt AI", "url": "https://www.producthunt.com/feed?category=artificial-intelligence", "parser": "feed", "kind": "launch"},
+    {"key": "simon", "name": "Simon Willison", "url": "https://simonwillison.net/atom/everything/", "parser": "feed", "kind": "tips"},
+    {"key": "smol", "name": "smol.ai", "url": "https://news.smol.ai/rss.xml", "parser": "feed", "kind": "roundup", "newest_n": 15},
+    {"key": "rundown", "name": "The Rundown AI", "url": "https://www.therundown.ai/feed", "parser": "feed", "kind": "roundup"},
+    {"key": "github-blog", "name": "GitHub Blog", "url": "https://github.blog/feed/", "parser": "feed", "kind": "tips"},
 ]
 
-PAGES = [
-    {"key": "anthropic", "name": "Anthropic news", "url": "https://www.anthropic.com/news", "kind": "anthropic"},
-    {"key": "xai", "name": "xAI news", "url": "https://x.ai/news", "kind": "xai"},
+AI_KEYWORDS = [
+    "ai", "artificial intelligence", "llm", "llms", "agent", "agents", "agentic", "model", "models",
+    "diffusion", "video", "image", "images", "generative", "genai", "gpt", "chatgpt", "claude", "codex",
+    "gemini", "grok", "llama", "mistral", "deepseek", "qwen", "transformer", "transformers", "rag",
+    "retrieval", "embedding", "embeddings", "machine learning", "deep learning", "ml", "neural",
+    "inference", "prompt", "prompts", "copilot", "openai", "anthropic", "huggingface",
+    "hugging face", "stable diffusion", "flux", "sora", "veo", "runway", "luma", "mcp", "voice", "tts",
+    "speech", "vision", "robotics", "robotic", "autonomous", "self-driving", "fine-tuning", "finetune",
+    "vllm", "ollama", "langchain", "llamaindex", "text-to-image", "text-to-video", "multimodal",
+    "chatbot", "reasoning", "nlp", "computer vision",
 ]
-
-ALL_SOURCES = FEEDS + PAGES
+AI_RE = re.compile(r"(?<![a-z0-9])(?:" + "|".join(re.escape(word) for word in sorted(AI_KEYWORDS, key=len, reverse=True)) + r")(?![a-z0-9])", re.I)
 
 
 def log(message):
@@ -51,7 +71,7 @@ def fetch(url, tries=3, timeout=30):
     last = None
     headers = {
         "User-Agent": "ai-news-radar/1.0 (+https://github.com/im-khang/ai-news-radar)",
-        "Accept": "application/atom+xml, application/rss+xml, application/xml, text/xml, text/html;q=0.9, */*;q=0.8",
+        "Accept": "application/atom+xml, application/rss+xml, application/xml, text/xml, application/json, text/html;q=0.9, */*;q=0.8",
     }
     for attempt in range(tries):
         try:
@@ -71,6 +91,26 @@ def fetch(url, tries=3, timeout=30):
             if attempt + 1 < tries:
                 time.sleep(2 * (attempt + 1))
     raise RuntimeError(str(last))
+
+
+def fetch_github_repo(full_name, timeout=25):
+    url = "https://api.github.com/repos/" + full_name
+    headers = {
+        "User-Agent": "ai-news-radar/1.0 (+https://github.com/im-khang/ai-news-radar)",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+    token = os.environ.get("RADAR_GITHUB_TOKEN", "").strip()
+    if token:
+        headers["Authorization"] = "Bearer " + token
+    req = urllib.request.Request(url, headers=headers)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        if resp.status != 200:
+            raise RuntimeError("HTTP %s" % resp.status)
+        data = resp.read()
+        if data[:2] == b"\x1f\x8b":
+            data = gzip.decompress(data)
+        return json.loads(data.decode("utf-8", "replace"))
 
 
 def clean_text(value):
@@ -232,21 +272,114 @@ def parse_xai(data):
     return items
 
 
+def parse_hf_papers(data):
+    records = json.loads(data.decode("utf-8", "replace"))
+    items = []
+    seen = set()
+    for record in records:
+        paper = record.get("paper") or {}
+        paper_id = str(paper.get("id") or "").strip()
+        if not paper_id:
+            continue
+        title = clean_text(record.get("title") or paper.get("title") or "")
+        published = parse_iso_or_rfc(paper.get("publishedAt") or record.get("publishedAt") or "")
+        if not title or not published:
+            continue
+        url = "https://huggingface.co/papers/" + paper_id
+        if url in seen:
+            continue
+        seen.add(url)
+        items.append({"id": url, "title": title, "url": url, "published": published})
+    return items
+
+
+def parse_hf_trending(data, kind, top_n):
+    records = json.loads(data.decode("utf-8", "replace"))
+    records = [record for record in records if record.get("id")]
+    records.sort(key=lambda record: float(record.get("trendingScore") or 0), reverse=True)
+    items = []
+    base = "https://huggingface.co/spaces/" if kind == "space" else "https://huggingface.co/"
+    for record in records[:top_n]:
+        item_id = str(record.get("id")).strip()
+        title = clean_text(item_id)
+        url = base + item_id
+        published = parse_iso_or_rfc(record.get("createdAt") or "")
+        if not published:
+            continue
+        items.append({"id": url, "title": title, "url": url, "published": published})
+    return items
+
+
+def parse_github_trending(data):
+    text = data.decode("utf-8", "replace")
+    repos = []
+    seen_repos = set()
+    for article in re.findall(r"<article\b.*?</article>", text, re.S | re.I):
+        match = re.search(r'<h2\b[^>]*>.*?<a\b[^>]*href="/([^"/]+/[^"/]+)"', article, re.S | re.I)
+        if not match:
+            continue
+        full_name = match.group(1).strip()
+        if full_name.count("/") != 1 or full_name in seen_repos:
+            continue
+        desc_match = re.search(r'<p\b[^>]*class="[^"]*col-9[^"]*"[^>]*>(.*?)</p>', article, re.S | re.I)
+        description = clean_text(desc_match.group(1)) if desc_match else ""
+        seen_repos.add(full_name)
+        repos.append({"full_name": full_name, "description": description})
+    meta = {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+        futures = {pool.submit(fetch_github_repo, repo["full_name"]): repo["full_name"] for repo in repos}
+        for future in concurrent.futures.as_completed(futures):
+            full_name = futures[future]
+            try:
+                meta[full_name] = future.result()
+            except Exception as exc:  # noqa: BLE001
+                log("warning: GitHub API failed for %s: %s" % (full_name, exc))
+    items = []
+    for repo in repos:
+        full_name = repo["full_name"]
+        info = meta.get(full_name) or {}
+        description = clean_text(info.get("description") or repo["description"])
+        topics = info.get("topics") or []
+        searchable = " ".join([description] + [str(topic) for topic in topics])
+        if not AI_RE.search(searchable):
+            continue
+        published = parse_iso_or_rfc(info.get("created_at") or info.get("pushed_at") or "")
+        if not published:
+            published = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        title = ("%s: %s" % (full_name, description)) if description else full_name
+        url = "https://github.com/" + full_name
+        items.append({"id": url, "title": clean_text(title), "url": url, "published": published})
+    return items
+
+
 def parse_source(source, data):
-    kind = source["kind"]
-    if kind in ("atom", "rss"):
-        return parse_feed(data, source)
-    if kind == "anthropic":
+    parser = source["parser"]
+    if parser == "feed":
+        items = parse_feed(data, source)
+        newest_n = source.get("newest_n")
+        if newest_n:
+            items.sort(key=lambda item: item.get("published") or "", reverse=True)
+            items = items[:newest_n]
+        return items
+    if parser == "anthropic":
         return parse_anthropic(data)
-    if kind == "xai":
+    if parser == "xai":
         return parse_xai(data)
-    raise ValueError("unknown source kind: " + kind)
+    if parser == "hf_papers":
+        return parse_hf_papers(data)
+    if parser == "hf_models":
+        return parse_hf_trending(data, "model", source.get("top_n", 10))
+    if parser == "hf_spaces":
+        return parse_hf_trending(data, "space", source.get("top_n", 10))
+    if parser == "github_trending":
+        return parse_github_trending(data)
+    raise ValueError("unknown parser: " + parser)
 
 
 def collect():
     results = []
-    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-        futures = {pool.submit(fetch, source["url"]): source for source in ALL_SOURCES}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
+        futures = {pool.submit(fetch, source["url"]): source for source in SOURCES}
         for future in concurrent.futures.as_completed(futures):
             source = futures[future]
             try:
@@ -254,21 +387,23 @@ def collect():
                 results.append((source, items, None))
             except Exception as exc:  # noqa: BLE001
                 results.append((source, [], str(exc)))
-    order = {source["key"]: index for index, source in enumerate(ALL_SOURCES)}
+    order = {source["key"]: index for index, source in enumerate(SOURCES)}
     results.sort(key=lambda row: order[row[0]["key"]])
     return results
 
 
 def load_state():
     if not os.path.exists(STATE_PATH):
-        return {"version": 1, "sources": {}}
+        return {"version": 1, "sources": {}, "daily_counts": {}}
     with open(STATE_PATH, encoding="utf-8") as handle:
         state = json.load(handle)
     if not isinstance(state, dict):
-        return {"version": 1, "sources": {}}
+        return {"version": 1, "sources": {}, "daily_counts": {}}
     state.setdefault("version", 1)
     if not isinstance(state.get("sources"), dict):
         state["sources"] = {}
+    if not isinstance(state.get("daily_counts"), dict):
+        state["daily_counts"] = {}
     return state
 
 
@@ -281,11 +416,13 @@ def save_state(state):
     os.replace(temp_path, STATE_PATH)
 
 
-def make_line(source_name, item, seen_local):
+def make_line(source_name, item, seen_local, kind):
+    if kind not in KINDS:
+        raise ValueError("bad kind: " + str(kind))
     title = clean_text(item["title"])
     url = item["url"].replace(" ", "%20")
     published = item["published"]
-    return "- %s +07 | %s | %s | %s | published %s" % (seen_local.strftime("%H:%M"), source_name, title, url, published)
+    return "- %s +07 | %s | %s | %s | published %s | kind %s" % (seen_local.strftime("%H:%M"), source_name, title, url, published, kind)
 
 
 def line_signature(line):
@@ -363,6 +500,7 @@ def main():
     date_str = now_local.strftime("%Y-%m-%d")
     state = load_state()
     sources_state = state["sources"]
+    daily_counts = state["daily_counts"]
     results = collect()
 
     failed = [source["key"] for source, _items, error in results if error]
@@ -372,8 +510,10 @@ def main():
         return 1
 
     new_items = []
+    seen_updates = []
     baseline_counts = {}
     counts = {}
+    skipped_by_cap = {}
     for source, items, error in results:
         key = source["key"]
         if error:
@@ -387,30 +527,51 @@ def main():
             baseline_counts[key] = len(items)
             continue
         seen = entry["seen"]
-        for item in items:
-            if item["id"] not in seen:
-                new_items.append((source, item))
+        fresh = [item for item in items if item["id"] not in seen]
+        if not fresh:
+            continue
+        cap = source.get("daily_cap")
+        if cap:
+            day = daily_counts.get(key)
+            if not isinstance(day, dict) or day.get("date") != date_str:
+                day = {"date": date_str, "count": 0}
+            used = int(day.get("count", 0) or 0)
+            remaining = max(0, int(cap) - used)
+            take = fresh[:remaining]
+            skipped = fresh[remaining:]
+            if take:
+                day["count"] = used + len(take)
+                daily_counts[key] = day
+            if skipped:
+                skipped_by_cap[key] = len(skipped)
+            new_items.extend((source, item) for item in take)
+            seen_updates.extend((source, item) for item in fresh)
+        else:
+            new_items.extend((source, item) for item in fresh)
+            seen_updates.extend((source, item) for item in fresh)
 
     lines = []
     for source, item in new_items:
-        lines.append(make_line(source["name"], item, now_local))
+        lines.append(make_line(source["name"], item, now_local, source["kind"]))
 
-    test_line = None
     if TEST_HIT:
         test_item = {
             "title": "Forced test hit (remove after test)",
             "url": "https://github.com/im-khang/ai-news-radar/actions",
             "published": now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
         }
-        test_line = make_line("radar test", test_item, now_local)
-        lines.append(test_line)
+        lines.append(make_line("radar test", test_item, now_local, "lab"))
 
-    log("checked %d/%d sources: %s" % (ok_count, len(ALL_SOURCES), ", ".join("%s=%d" % (k, counts.get(k, 0)) for k in [s["key"] for s in ALL_SOURCES] if k in counts)))
+    log("checked %d/%d sources: %s" % (ok_count, len(SOURCES), ", ".join("%s=%d" % (k, counts.get(k, 0)) for k in [s["key"] for s in SOURCES] if k in counts)))
     if failed:
         log("failed sources: " + ", ".join(failed))
     if baseline_counts:
         log("baseline recorded (no hits): " + ", ".join("%s=%d" % (k, v) for k, v in baseline_counts.items()))
+    if skipped_by_cap:
+        log("daily cap reached, skipped and marked seen: " + ", ".join("%s=%d" % (k, v) for k, v in skipped_by_cap.items()))
     log("new items: %d" % len(new_items))
+
+    state_dirty = bool(baseline_counts or seen_updates)
 
     if lines:
         try:
@@ -422,14 +583,14 @@ def main():
             log("hit: " + line)
 
     if DRY_RUN:
-        if lines or baseline_counts or new_items:
+        if lines or state_dirty:
             log("[dry-run] state not written")
         return 0
 
-    for source, item in new_items:
+    for source, item in seen_updates:
         entry = sources_state.setdefault(source["key"], {"seen": {}})
         entry.setdefault("seen", {})[item["id"]] = item["published"]
-    if baseline_counts or new_items:
+    if state_dirty:
         save_state(state)
         log("state updated: %s" % STATE_PATH)
     return 0
