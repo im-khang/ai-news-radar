@@ -1,0 +1,54 @@
+name: AI news radar
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      test_hit:
+        description: "Write one forced test hit to the vault (remove after test)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ai-news-radar
+  cancel-in-progress: false
+
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure SSH key for the vault repo
+        env:
+          VAULT_DEPLOY_KEY: ${{ secrets.VAULT_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$VAULT_DEPLOY_KEY" > "$HOME/.ssh/id_ed25519"
+          chmod 600 "$HOME/.ssh/id_ed25519"
+          ssh-keyscan -t ed25519 github.com >> "$HOME/.ssh/known_hosts" 2>/dev/null
+          git config --global user.name "AI news radar"
+          git config --global user.email "ai-news-radar@users.noreply.github.com"
+          echo "GIT_SSH_COMMAND=ssh -i $HOME/.ssh/id_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts" >> "$GITHUB_ENV"
+
+      - name: Run radar
+        env:
+          RADAR_TEST_HIT: ${{ inputs.test_hit }}
+        run: python3 radar.py
+
+      - name: Commit state to this repo
+        run: |
+          set -euo pipefail
+          if [ -n "$(git status --porcelain state)" ]; then
+            git add state
+            git commit -m "state: update radar seen items"
+            git push origin HEAD:main
+          else
+            echo "No state change"
+          fi
