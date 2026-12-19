@@ -2,7 +2,7 @@ name: AI news radar
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "2-57/5 * * * *"
   workflow_dispatch:
     inputs:
       test_hit:
