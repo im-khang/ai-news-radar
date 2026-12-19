@@ -46,7 +46,7 @@ SOURCES = [
     {"key": "simon", "name": "Simon Willison", "url": "https://simonwillison.net/atom/everything/", "parser": "feed", "kind": "tips"},
     {"key": "smol", "name": "smol.ai", "url": "https://news.smol.ai/rss.xml", "parser": "feed", "kind": "roundup", "newest_n": 15},
     {"key": "rundown", "name": "The Rundown AI", "url": "https://www.therundown.ai/feed", "parser": "feed", "kind": "roundup"},
-    {"key": "github-blog", "name": "GitHub Blog", "url": "https://github.blog/feed/", "parser": "feed", "kind": "tips"},
+    {"key": "github-blog", "name": "GitHub Blog", "url": "https://github.blog/feed/", "parser": "feed", "kind": "tips", "ai_filter": True},
 ]
 
 AI_KEYWORDS = [
@@ -214,7 +214,14 @@ def parse_feed(data, source):
         if item_id in seen:
             continue
         seen.add(item_id)
-        items.append({"id": item_id, "title": title, "url": link, "published": published})
+        description = ""
+        for name in ("description", "summary", "encoded", "content"):
+            desc_el = first_child(element, name)
+            if desc_el is not None:
+                description = clean_text("".join(desc_el.itertext()))
+                if description:
+                    break
+        items.append({"id": item_id, "title": title, "url": link, "published": published, "haystack": title + " " + description})
     return items
 
 
@@ -356,10 +363,14 @@ def parse_source(source, data):
     parser = source["parser"]
     if parser == "feed":
         items = parse_feed(data, source)
+        if source.get("ai_filter"):
+            items = [item for item in items if AI_RE.search(item.get("haystack") or item.get("title") or "")]
         newest_n = source.get("newest_n")
         if newest_n:
             items.sort(key=lambda item: item.get("published") or "", reverse=True)
             items = items[:newest_n]
+        for item in items:
+            item.pop("haystack", None)
         return items
     if parser == "anthropic":
         return parse_anthropic(data)
