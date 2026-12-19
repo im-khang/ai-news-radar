@@ -1,5 +1,10 @@
 {
-  "daily_counts": {},
+  "daily_counts": {
+    "github-trending": {
+      "count": 7,
+      "date": "2026-12-19"
+    }
+  },
   "sources": {
     "anthropic": {
       "seen": {
@@ -159,15 +164,22 @@
     },
     "github-trending": {
       "seen": {
+        "https://github.com/0x4m4/hexstrike-ai": "2025-07-10T17:53:18Z",
+        "https://github.com/HKUDS/Vibe-Trading": "2026-04-01T09:52:20Z",
+        "https://github.com/HiveForensics-AI/knolo-core": "2025-08-24T20:27:08Z",
         "https://github.com/Leonxlnx/cinetic": "2026-09-28T22:57:22Z",
         "https://github.com/NVIDIA/physicsnemo": "2023-01-26T20:34:45Z",
+        "https://github.com/antirez/ds4": "2026-05-06T17:17:05Z",
         "https://github.com/commaai/openpilot": "2016-11-24T01:33:30Z",
         "https://github.com/fastrepl/anarlog": "2024-12-09T02:51:21Z",
         "https://github.com/google-gemini/gemini-skills": "2026-02-06T04:17:28Z",
+        "https://github.com/google/GNM": "2026-03-23T14:54:38Z",
+        "https://github.com/immich-app/immich": "2022-02-03T15:56:27Z",
         "https://github.com/mattpocock/skills": "2026-02-03T11:15:53Z",
         "https://github.com/obra/superpowers": "2025-10-09T19:45:18Z",
         "https://github.com/openai/plugins": "2026-03-04T21:52:32Z",
         "https://github.com/shanraisshan/claude-code-best-practice": "2025-10-31T14:15:28Z",
+        "https://github.com/sickn33/agentic-awesome-skills": "2026-01-14T17:48:09Z",
         "https://github.com/unitycatalog/unitycatalog": "2024-06-13T14:39:25Z",
         "https://github.com/vllm-project/vllm-ascend": "2025-01-29T10:44:12Z"
       }
