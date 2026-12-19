@@ -36,13 +36,13 @@ SOURCES = [
     {"key": "deepmind", "name": "Google DeepMind blog", "url": "https://deepmind.google/blog/rss.xml", "parser": "feed", "kind": "lab"},
     {"key": "googleai", "name": "Google AI blog", "url": "https://blog.google/technology/ai/rss/", "parser": "feed", "kind": "lab"},
     {"key": "mistral", "name": "Mistral news", "url": "https://mistral.ai/news/rss", "parser": "feed", "kind": "lab"},
-    {"key": "anthropic", "name": "Anthropic news", "url": "https://www.anthropic.com/news", "parser": "anthropic", "kind": "lab"},
-    {"key": "xai", "name": "xAI news", "url": "https://x.ai/news", "parser": "xai", "kind": "lab"},
+    {"key": "anthropic", "name": "Anthropic news", "url": "https://www.anthropic.com/news", "parser": "anthropic", "kind": "lab", "freshness": "date"},
+    {"key": "xai", "name": "xAI news", "url": "https://x.ai/news", "parser": "xai", "kind": "lab", "freshness": "date"},
     {"key": "hn", "name": "Hacker News AI", "url": "https://hnrss.org/newest?q=AI&points=100", "parser": "feed", "kind": "tips"},
     {"key": "hf-papers", "name": "Hugging Face daily papers", "url": "https://huggingface.co/api/daily_papers", "parser": "hf_papers", "kind": "paper"},
-    {"key": "hf-models", "name": "Hugging Face trending models", "url": "https://huggingface.co/api/models?sort=trendingScore&limit=20", "parser": "hf_models", "kind": "model", "top_n": 10},
-    {"key": "hf-spaces", "name": "Hugging Face trending spaces", "url": "https://huggingface.co/api/spaces?sort=trendingScore&limit=20", "parser": "hf_spaces", "kind": "space", "top_n": 10},
-    {"key": "github-trending", "name": "GitHub trending", "url": "https://github.com/trending?since=daily", "parser": "github_trending", "kind": "repo", "daily_cap": 10},
+    {"key": "hf-models", "name": "Hugging Face trending models", "url": "https://huggingface.co/api/models?sort=trendingScore&limit=20", "parser": "hf_models", "kind": "model", "top_n": 10, "freshness": "none"},
+    {"key": "hf-spaces", "name": "Hugging Face trending spaces", "url": "https://huggingface.co/api/spaces?sort=trendingScore&limit=20", "parser": "hf_spaces", "kind": "space", "top_n": 10, "freshness": "none"},
+    {"key": "github-trending", "name": "GitHub trending", "url": "https://github.com/trending?since=daily", "parser": "github_trending", "kind": "repo", "daily_cap": 10, "freshness": "none"},
     {"key": "producthunt", "name": "Product Hunt AI", "url": "https://www.producthunt.com/feed?category=artificial-intelligence", "parser": "feed", "kind": "launch"},
     {"key": "simon", "name": "Simon Willison", "url": "https://simonwillison.net/atom/everything/", "parser": "feed", "kind": "tips"},
     {"key": "smol", "name": "smol.ai", "url": "https://news.smol.ai/rss.xml", "parser": "feed", "kind": "roundup", "newest_n": 15},
@@ -545,6 +545,22 @@ def post_webhook(radar_rel_path, lines):
             return
 
 
+def is_fresh_item(item, mode, now_local, now_utc):
+    if mode == "none":
+        return True
+    published = str(item.get("published") or "")
+    if mode == "date":
+        item_date = published[:10]
+        today = now_local.strftime("%Y-%m-%d")
+        yesterday = (now_local - timedelta(days=1)).strftime("%Y-%m-%d")
+        return item_date in (today, yesterday)
+    try:
+        published_at = datetime.strptime(published, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    except Exception:  # noqa: BLE001
+        return False
+    return published_at >= now_utc - timedelta(hours=24)
+
+
 def main():
     now_local = datetime.now(TZ)
     now_utc = datetime.now(timezone.utc)
@@ -565,6 +581,7 @@ def main():
     baseline_counts = {}
     counts = {}
     skipped_by_cap = {}
+    stale_skipped = {}
     for source, items, error in results:
         key = source["key"]
         if error:
@@ -578,28 +595,38 @@ def main():
             baseline_counts[key] = len(items)
             continue
         seen = entry["seen"]
-        fresh = [item for item in items if item["id"] not in seen]
-        if not fresh:
+        all_new = [item for item in items if item["id"] not in seen]
+        if not all_new:
             continue
-        cap = source.get("daily_cap")
-        if cap:
-            day = daily_counts.get(key)
-            if not isinstance(day, dict) or day.get("date") != date_str:
-                day = {"date": date_str, "count": 0}
-            used = int(day.get("count", 0) or 0)
-            remaining = max(0, int(cap) - used)
-            take = fresh[:remaining]
-            skipped = fresh[remaining:]
-            if take:
-                day["count"] = used + len(take)
-                daily_counts[key] = day
-            if skipped:
-                skipped_by_cap[key] = len(skipped)
-            new_items.extend((source, item) for item in take)
-            seen_updates.extend((source, item) for item in fresh)
-        else:
-            new_items.extend((source, item) for item in fresh)
-            seen_updates.extend((source, item) for item in fresh)
+        mode = source.get("freshness", "exact")
+        fresh = []
+        stale = 0
+        for item in all_new:
+            if is_fresh_item(item, mode, now_local, now_utc):
+                fresh.append(item)
+            else:
+                stale += 1
+        if stale:
+            stale_skipped[key] = stale
+        if fresh:
+            cap = source.get("daily_cap")
+            if cap:
+                day = daily_counts.get(key)
+                if not isinstance(day, dict) or day.get("date") != date_str:
+                    day = {"date": date_str, "count": 0}
+                used = int(day.get("count", 0) or 0)
+                remaining = max(0, int(cap) - used)
+                take = fresh[:remaining]
+                skipped = fresh[remaining:]
+                if take:
+                    day["count"] = used + len(take)
+                    daily_counts[key] = day
+                if skipped:
+                    skipped_by_cap[key] = len(skipped)
+                new_items.extend((source, item) for item in take)
+            else:
+                new_items.extend((source, item) for item in fresh)
+        seen_updates.extend((source, item) for item in all_new)
 
     lines = []
     for source, item in new_items:
@@ -620,6 +647,8 @@ def main():
         log("baseline recorded (no hits): " + ", ".join("%s=%d" % (k, v) for k, v in baseline_counts.items()))
     if skipped_by_cap:
         log("daily cap reached, skipped and marked seen: " + ", ".join("%s=%d" % (k, v) for k, v in skipped_by_cap.items()))
+    if stale_skipped:
+        log("stale skipped and marked seen: " + ", ".join("%s=%d" % (k, v) for k, v in stale_skipped.items()))
     log("new items: %d" % len(new_items))
 
     state_dirty = bool(baseline_counts or seen_updates)
