@@ -48,6 +48,13 @@ SOURCES = [
     {"key": "smol", "name": "smol.ai", "url": "https://news.smol.ai/rss.xml", "parser": "feed", "kind": "roundup", "newest_n": 15},
     {"key": "rundown", "name": "The Rundown AI", "url": "https://www.therundown.ai/feed", "parser": "feed", "kind": "roundup"},
     {"key": "github-blog", "name": "GitHub Blog", "url": "https://github.blog/feed/", "parser": "feed", "kind": "tips", "ai_filter": True},
+    {"key": "tej", "name": "Tejas Kumar", "url": "https://tej.as/rss.xml", "parser": "feed", "kind": "tips"},
+    {"key": "thursdai", "name": "ThursdAI", "url": "https://sub.thursdai.news/feed", "parser": "feed", "kind": "roundup"},
+    {"key": "nobsai", "name": "No BS AI", "url": "https://www.nobsai.news/feed", "parser": "feed", "kind": "tips"},
+    {"key": "cocoindex", "name": "CocoIndex", "url": "https://cocoindex.io/blogs/rss.xml", "parser": "feed", "kind": "tips"},
+    {"key": "tereza", "name": "Tereza Tizkova", "url": "https://www.terezatizkova.com/feed.xml", "parser": "feed", "kind": "tips"},
+    {"key": "raw", "name": "RAW Works", "url": "https://raw.works/index.xml", "parser": "feed", "kind": "tips"},
+    {"key": "agenticcoding", "name": "Agentic Coding", "url": "https://agenticcoding.substack.com/feed", "parser": "feed", "kind": "tips"},
 ]
 
 AI_KEYWORDS = [
