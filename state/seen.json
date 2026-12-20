@@ -5,7 +5,7 @@
       "date": "2026-12-20"
     }
   },
-  "last_webhook_at": "2026-12-20T22:27:31Z",
+  "last_webhook_at": "2026-12-20T22:57:52Z",
   "sources": {
     "agenticcoding": {
       "seen": {
@@ -2341,7 +2341,8 @@
         "https://simonwillison.net/2026/Dec/18/llm-openai-via-codex/": "2026-12-18T07:10:13Z",
         "https://simonwillison.net/2026/Dec/18/search-open-data-portals/": "2026-12-18T21:31:00Z",
         "https://simonwillison.net/2026/Dec/19/datasette-io/": "2026-12-19T23:56:01Z",
-        "https://simonwillison.net/2026/Dec/19/maciej-ceglowski/": "2026-12-19T21:53:24Z"
+        "https://simonwillison.net/2026/Dec/19/maciej-ceglowski/": "2026-12-19T21:53:24Z",
+        "https://simonwillison.net/2026/Dec/20/datasette-lite-web-component/": "2026-12-20T22:50:17Z"
       }
     },
     "smol": {
