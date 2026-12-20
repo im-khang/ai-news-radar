@@ -28,6 +28,8 @@ DRY_RUN = "--dry-run" in sys.argv or os.environ.get("RADAR_DRY_RUN", "").strip()
 TEST_HIT = os.environ.get("RADAR_TEST_HIT", "").strip().lower() in ("1", "true", "yes")
 
 KINDS = {"lab", "repo", "paper", "model", "space", "launch", "tips", "roundup"}
+HEARTBEAT_INTERVAL_MINUTES = 60
+LAST_WEBHOOK_KEY = "last_webhook_at"
 
 SOURCES = [
     {"key": "claude-code", "name": "Claude Code releases", "url": "https://github.com/anthropics/claude-code/releases.atom", "parser": "feed", "kind": "lab"},
@@ -138,6 +140,50 @@ def first_child(element, name):
     return None
 
 
+VIDEO_MARKUP_RE = re.compile(r"<video\b|\bog:video\b|\btwitter:player\b", re.I)
+DIRECT_VIDEO_URL_RE = re.compile(
+    r"(?<![A-Za-z0-9])https?://[^\s\"'<>|?#]+\.(?:mp4|webm|mov|m4v)(?=[?#\s\"'<>|)\],;]|$)",
+    re.I,
+)
+YOUTUBE_URL_RE = re.compile(
+    r"(?<![A-Za-z0-9])(?:https?:)?//(?:www\.|m\.)?(?:youtube\.com/(?:watch\?(?:[^\s\"'<>]*?&)?(?:amp;)?v=|shorts/|embed/|live/)|youtu\.be/|youtube-nocookie\.com/embed/)"
+    r"([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])",
+    re.I,
+)
+VIMEO_URL_RE = re.compile(
+    r"(?<![A-Za-z0-9])(?:https?:)?//(?:(?:www\.)?vimeo\.com/(?:video/)?|player\.vimeo\.com/video/)(\d{5,12})(?![0-9])",
+    re.I,
+)
+
+
+def detect_video_text(text):
+    if not text:
+        return False
+    return bool(
+        VIDEO_MARKUP_RE.search(text)
+        or DIRECT_VIDEO_URL_RE.search(text)
+        or YOUTUBE_URL_RE.search(text)
+        or VIMEO_URL_RE.search(text)
+    )
+
+
+def has_video_signals(element):
+    for child in element.iter():
+        if local_name(child.tag) == "video":
+            return True
+        attrs = {local_name(key): (value or "") for key, value in child.attrib.items()}
+        medium = attrs.get("medium", "").strip().lower()
+        mime = attrs.get("type", "").strip().lower()
+        if medium == "video" or mime.startswith("video/"):
+            return True
+        if mime.startswith("audio/") or medium == "audio":
+            continue
+        for key in ("url", "href"):
+            if detect_video_text(attrs.get(key) or ""):
+                return True
+    return False
+
+
 def parse_iso_or_rfc(value):
     value = re.sub(r"\s+", " ", (value or "")).strip()
     if not value:
@@ -222,14 +268,19 @@ def parse_feed(data, source):
         if item_id in seen:
             continue
         seen.add(item_id)
+        raw_description = ""
         description = ""
         for name in ("description", "summary", "encoded", "content"):
             desc_el = first_child(element, name)
             if desc_el is not None:
-                description = clean_text("".join(desc_el.itertext()))
+                raw_description = "".join(desc_el.itertext())
+                description = clean_text(raw_description)
                 if description:
                     break
-        items.append({"id": item_id, "title": title, "url": link, "published": published, "haystack": title + " " + description})
+        item = {"id": item_id, "title": title, "url": link, "published": published, "haystack": title + " " + description}
+        if detect_video_text(" ".join([title, link, raw_description])) or has_video_signals(element):
+            item["has_video"] = True
+        items.append(item)
     return items
 
 
@@ -260,7 +311,10 @@ def parse_anthropic(data):
         if url in seen:
             continue
         seen.add(url)
-        items.append({"id": url, "title": title, "url": url, "published": published})
+        item = {"id": url, "title": title, "url": url, "published": published}
+        if detect_video_text(article):
+            item["has_video"] = True
+        items.append(item)
     return items
 
 
@@ -283,7 +337,10 @@ def parse_xai(data):
         if url in seen:
             continue
         seen.add(url)
-        items.append({"id": url, "title": title, "url": url, "published": published})
+        item = {"id": url, "title": title, "url": url, "published": published}
+        if detect_video_text(chunk):
+            item["has_video"] = True
+        items.append(item)
     return items
 
 
@@ -441,7 +498,10 @@ def make_line(source_name, item, seen_local, kind):
     title = clean_text(item["title"])
     url = item["url"].replace(" ", "%20")
     published = item["published"]
-    return "- %s +07 | %s | %s | %s | published %s | kind %s" % (seen_local.strftime("%H:%M"), source_name, title, url, published, kind)
+    line = "- %s +07 | %s | %s | %s | published %s | kind %s" % (seen_local.strftime("%H:%M"), source_name, title, url, published, kind)
+    if item.get("has_video") is True:
+        line += " | has_video: true"
+    return line
 
 
 def line_signature(line):
@@ -513,21 +573,57 @@ def push_vault_lines(lines, date_str):
     raise RuntimeError("vault push failed after retries: %s" % last_error)
 
 
-def post_webhook(radar_rel_path, lines):
-    if not lines:
-        return
+def utc_stamp(when):
+    return when.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def parse_utc_stamp(value):
+    if not isinstance(value, str):
+        return None
+    try:
+        return datetime.strptime(value.strip(), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def heartbeat_due(last_webhook_at, now_utc):
+    last = parse_utc_stamp(last_webhook_at)
+    if last is None:
+        return True
+    if now_utc.tzinfo is None:
+        now_utc = now_utc.replace(tzinfo=timezone.utc)
+    elapsed = now_utc.astimezone(timezone.utc) - last
+    if elapsed < timedelta(0):
+        return False
+    return elapsed >= timedelta(minutes=HEARTBEAT_INTERVAL_MINUTES)
+
+
+def mark_webhook_attempt(state):
+    state[LAST_WEBHOOK_KEY] = utc_stamp(datetime.now(timezone.utc))
+
+
+def post_webhook(radar_rel_path, lines, heartbeat=False):
+    if not heartbeat and not lines:
+        return False
+    label = "heartbeat webhook" if heartbeat else "webhook"
+    if DRY_RUN:
+        log("[dry-run] would send %s" % label)
+        return False
     url = os.environ.get("GROK_RADAR_WEBHOOK_URL", "").strip()
     key = os.environ.get("GROK_RADAR_WEBHOOK_KEY", "").strip()
     if not url:
         log("webhook not configured")
-        return
+        return False
     headers = {
         "Content-Type": "application/json",
         "User-Agent": "ai-news-radar/1.0 (+https://github.com/im-khang/ai-news-radar)",
     }
     if key:
         headers["Authorization"] = "Bearer " + key
-    payload = json.dumps({"radar_file": radar_rel_path, "lines": lines}).encode("utf-8")
+    if heartbeat:
+        payload = json.dumps({"radar_file": radar_rel_path, "lines": [], "heartbeat": True}).encode("utf-8")
+    else:
+        payload = json.dumps({"radar_file": radar_rel_path, "lines": lines}).encode("utf-8")
     for attempt in range(2):
         try:
             request = urllib.request.Request(
@@ -539,19 +635,20 @@ def post_webhook(radar_rel_path, lines):
             with urllib.request.urlopen(request, timeout=10) as response:
                 status = response.status
             if status == 200:
-                log("webhook: HTTP 200")
+                log("%s: HTTP 200" % label)
             else:
-                log("webhook: HTTP %s" % status)
-            return
+                log("%s: HTTP %s" % (label, status))
+            return True
         except urllib.error.HTTPError as exc:
-            log("webhook: HTTP %s" % exc.code)
-            return
+            log("%s: HTTP %s" % (label, exc.code))
+            return True
         except Exception:  # noqa: BLE001
             if attempt == 0:
                 time.sleep(2)
                 continue
-            log("webhook: network error after retry")
-            return
+            log("%s: network error after retry" % label)
+            return True
+    return True
 
 
 def is_fresh_item(item, mode, now_local, now_utc):
@@ -661,6 +758,9 @@ def main():
     log("new items: %d" % len(new_items))
 
     state_dirty = bool(baseline_counts or seen_updates)
+    radar_rel_path = "00-inbox/bots/daily/%s-radar.md" % date_str
+    webhook_attempted = False
+    webhook_ready = True
 
     if lines:
         try:
@@ -671,7 +771,19 @@ def main():
         for line in lines:
             log("hit: " + line)
         if appended and not DRY_RUN:
-            post_webhook("00-inbox/bots/daily/%s-radar.md" % date_str, appended)
+            if post_webhook(radar_rel_path, appended):
+                webhook_attempted = True
+                mark_webhook_attempt(state)
+                state_dirty = True
+            else:
+                webhook_ready = False
+
+    if webhook_ready and not webhook_attempted and heartbeat_due(state.get(LAST_WEBHOOK_KEY), now_utc):
+        if DRY_RUN:
+            log("[dry-run] heartbeat webhook due (not sent)")
+        elif post_webhook(radar_rel_path, [], heartbeat=True):
+            mark_webhook_attempt(state)
+            state_dirty = True
 
     if DRY_RUN:
         if lines or state_dirty:
