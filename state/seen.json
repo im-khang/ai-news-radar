@@ -338,6 +338,7 @@
     },
     "hf-papers": {
       "seen": {
+        "https://huggingface.co/papers/2612.04365": "2026-12-18T00:00:00Z",
         "https://huggingface.co/papers/2612.09051": "2026-12-05T00:00:00Z",
         "https://huggingface.co/papers/2612.10994": "2026-12-07T12:52:03Z",
         "https://huggingface.co/papers/2612.11030": "2026-12-07T00:00:00Z",
@@ -2162,6 +2163,7 @@
         "tag:www.producthunt.com,2005:Post/1369872": "2026-12-18T15:05:40Z",
         "tag:www.producthunt.com,2005:Post/1369965": "2026-12-18T16:08:47Z",
         "tag:www.producthunt.com,2005:Post/1371368": "2026-12-19T14:15:11Z",
+        "tag:www.producthunt.com,2005:Post/1372108": "2026-12-20T02:30:17Z",
         "tag:www.producthunt.com,2005:Post/1372290": "2026-12-20T06:19:19Z",
         "tag:www.producthunt.com,2005:Post/1372935": "2026-12-20T14:19:48Z",
         "tag:www.producthunt.com,2005:Post/1373229": "2026-12-20T17:57:35Z",
