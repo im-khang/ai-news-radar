@@ -5,7 +5,7 @@
       "date": "2026-12-21"
     }
   },
-  "last_webhook_at": "2026-12-21T16:44:47Z",
+  "last_webhook_at": "2026-12-21T17:30:43Z",
   "sources": {
     "agenticcoding": {
       "seen": {
@@ -418,6 +418,7 @@
         "https://huggingface.co/papers/2612.30884": "2026-12-18T00:00:00Z",
         "https://huggingface.co/papers/2612.30946": "2026-12-18T00:00:00Z",
         "https://huggingface.co/papers/2612.31059": "2026-12-18T00:00:00Z",
+        "https://huggingface.co/papers/2612.31221": "2026-12-18T00:00:00Z",
         "https://huggingface.co/papers/2612.31262": "2026-12-18T00:00:00Z",
         "https://huggingface.co/papers/2612.31328": "2026-12-18T00:00:00Z",
         "https://huggingface.co/papers/2612.31363": "2026-12-18T00:00:00Z"
@@ -434,6 +435,7 @@
         "https://huggingface.co/spaces/MiniMaxAI/minimax-h3-image": "2026-11-09T13:26:35Z",
         "https://huggingface.co/spaces/Poij3012/Myspace": "2026-12-10T10:30:20Z",
         "https://huggingface.co/spaces/Ridinthatjawn/Wan_2.2_I2V_14B_Custom_Lora": "2026-10-12T17:24:52Z",
+        "https://huggingface.co/spaces/facebook/ActionMeshV2": "2026-12-10T11:37:59Z",
         "https://huggingface.co/spaces/harness-hub/harness-leaderboard": "2026-10-15T06:00:13Z",
         "https://huggingface.co/spaces/hugging-apps/bfs-best-face-swap": "2026-09-27T18:26:19Z",
         "https://huggingface.co/spaces/ideogram-ai/ideogram-4.6": "2026-12-07T18:46:00Z",
