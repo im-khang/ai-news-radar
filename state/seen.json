@@ -5,7 +5,7 @@
       "date": "2026-12-21"
     }
   },
-  "last_webhook_at": "2026-12-21T19:42:36Z",
+  "last_webhook_at": "2026-12-21T19:47:39Z",
   "sources": {
     "agenticcoding": {
       "seen": {
@@ -21,9 +21,12 @@
     "anthropic": {
       "seen": {
         "https://www.anthropic.com/claude-fable-and-mythos-5-2": "2026-11-09T00:00:00Z",
+        "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6": "2026-12-21T00:00:00Z",
         "https://www.anthropic.com/conjectures": "2026-12-17T00:00:00Z",
         "https://www.anthropic.com/news/joint-statement-cryptography": "2026-12-05T00:00:00Z",
         "https://www.anthropic.com/news/risk-report-updates": "2026-12-10T00:00:00Z",
+        "https://www.anthropic.com/news/updating-claudes-constitution": "2026-12-21T00:00:00Z",
+        "https://www.anthropic.com/research/aligning-claude": "2026-12-21T00:00:00Z",
         "https://www.anthropic.com/research/measuring-capabilities-pacing-frontier": "2026-12-04T00:00:00Z"
       }
     },
