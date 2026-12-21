@@ -5,7 +5,7 @@
       "date": "2026-12-21"
     }
   },
-  "last_webhook_at": "2026-12-21T16:04:00Z",
+  "last_webhook_at": "2026-12-21T16:24:19Z",
   "sources": {
     "agenticcoding": {
       "seen": {
@@ -435,7 +435,8 @@
         "https://huggingface.co/spaces/harness-hub/harness-leaderboard": "2026-10-15T06:00:13Z",
         "https://huggingface.co/spaces/hugging-apps/bfs-best-face-swap": "2026-09-27T18:26:19Z",
         "https://huggingface.co/spaces/ideogram-ai/ideogram-4.6": "2026-12-07T18:46:00Z",
-        "https://huggingface.co/spaces/kandinskylab/Kandinsky-ImageSR-2.0-Demo": "2026-11-25T12:32:06Z"
+        "https://huggingface.co/spaces/kandinskylab/Kandinsky-ImageSR-2.0-Demo": "2026-11-25T12:32:06Z",
+        "https://huggingface.co/spaces/webgpu-kernels/diffusers.js": "2026-12-15T08:50:37Z"
       }
     },
     "hn": {
