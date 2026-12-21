@@ -5,7 +5,7 @@
       "date": "2026-12-21"
     }
   },
-  "last_webhook_at": "2026-12-21T13:31:15Z",
+  "last_webhook_at": "2026-12-21T14:16:49Z",
   "sources": {
     "agenticcoding": {
       "seen": {
@@ -1232,6 +1232,7 @@
         "https://openai.com/index/gpt-6-astra-next-generation-work": "2026-09-09T11:00:00Z",
         "https://openai.com/index/gpt-6-for-everyone": "2026-10-07T00:00:00Z",
         "https://openai.com/index/gpt-6-models-demonstrate-intrinsic-protein-design-capabilities": "2026-11-24T13:00:00Z",
+        "https://openai.com/index/gpt-ada-physics": "2026-12-21T06:00:00Z",
         "https://openai.com/index/gpt-oss-model-card": "2025-08-05T00:00:00Z",
         "https://openai.com/index/gpt-oss-safeguard-technical-report": "2025-10-29T00:00:00Z",
         "https://openai.com/index/gpts-are-gpts": "2023-03-17T07:00:00Z",
@@ -1579,6 +1580,7 @@
         "https://openai.com/index/news-corp-and-openai-sign-landmark-multi-year-global-partnership": "2024-05-22T13:15:00Z",
         "https://openai.com/index/newsroom-ai-catalyst-global-program-with-wan-ifra": "2024-05-29T08:00:00Z",
         "https://openai.com/index/next-chapter-of-microsoft-openai-partnership": "2025-10-28T06:00:00Z",
+        "https://openai.com/index/next-generation-game-development": "2026-12-21T05:44:00Z",
         "https://openai.com/index/next-phase-of-enterprise-ai": "2026-04-08T14:00:00Z",
         "https://openai.com/index/next-phase-of-microsoft-partnership": "2026-04-27T06:00:00Z",
         "https://openai.com/index/nextdoor": "2026-06-09T12:00:00Z",
@@ -2040,6 +2042,7 @@
         "https://openai.com/index/virgin-atlantic": "2026-05-22T00:00:00Z",
         "https://openai.com/index/virgin-atlantic-oliver-byers": "2025-12-08T00:00:00Z",
         "https://openai.com/index/virgin-atlantic/chatgpt-work": "2026-08-10T00:00:00Z",
+        "https://openai.com/index/voyager": "2026-12-21T14:00:00Z",
         "https://openai.com/index/vpt": "2022-06-23T07:00:00Z",
         "https://openai.com/index/vulnerability-response-with-ai": "2026-12-08T18:00:00Z",
         "https://openai.com/index/warp": "2026-05-27T00:00:00Z",
