@@ -75,7 +75,7 @@ class HeartbeatStateTest(unittest.TestCase):
             "url": "https://example.invalid/old",
             "published": "2020-01-01T00:00:00Z",
         }
-        self.path = "00-inbox/bots/daily/2026-12-20-radar.md"
+        self.path = "00-inbox/bots/daily/%s-radar.md" % datetime.now(radar.TZ).strftime("%Y-%m-%d")
 
     def new_item(self):
         published = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")

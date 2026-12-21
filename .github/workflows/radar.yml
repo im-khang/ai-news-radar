@@ -48,10 +48,31 @@ jobs:
       - name: Commit state to this repo
         run: |
           set -euo pipefail
-          if [ -n "$(git status --porcelain state)" ]; then
-            git add state
-            git commit -m "state: update radar seen items"
-            git push origin HEAD:main
-          else
+          if [ -z "$(git status --porcelain state)" ]; then
             echo "No state change"
+            exit 0
           fi
+          local_state="$RUNNER_TEMP/radar-local-state.json"
+          cp state/seen.json "$local_state"
+          for attempt in 1 2 3 4 5; do
+            echo "State sync attempt $attempt/5"
+            git fetch origin main
+            git reset --hard FETCH_HEAD
+            python3 merge_state.py "$local_state" state/seen.json state/seen.json
+            cp state/seen.json "$local_state"
+            if [ -z "$(git status --porcelain state)" ]; then
+              echo "State already up to date"
+              exit 0
+            fi
+            git add state/seen.json
+            git commit -m "state: update radar seen items"
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 5 ]; then
+              echo "Push rejected; retrying with merged state"
+              sleep 2
+            fi
+          done
+          echo "Failed to persist state after 5 attempts" >&2
+          exit 1
