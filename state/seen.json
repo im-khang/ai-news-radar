@@ -5,7 +5,7 @@
       "date": "2026-12-20"
     }
   },
-  "last_webhook_at": "2026-12-21T02:51:11Z",
+  "last_webhook_at": "2026-12-21T03:06:28Z",
   "sources": {
     "agenticcoding": {
       "seen": {
@@ -330,6 +330,7 @@
         "https://huggingface.co/papers/2612.11030": "2026-12-07T00:00:00Z",
         "https://huggingface.co/papers/2612.11317": "2026-12-07T00:00:00Z",
         "https://huggingface.co/papers/2612.17766": "2026-12-10T23:14:40Z",
+        "https://huggingface.co/papers/2612.20556": "2026-12-13T00:00:00Z",
         "https://huggingface.co/papers/2612.21511": "2026-12-14T00:00:00Z",
         "https://huggingface.co/papers/2612.21677": "2026-12-14T00:00:00Z",
         "https://huggingface.co/papers/2612.22854": "2026-12-14T00:00:00Z",
@@ -422,7 +423,8 @@
         "https://news.ycombinator.com/item?id=50956920": "2026-12-18T20:30:37Z",
         "https://news.ycombinator.com/item?id=50960304": "2026-12-19T01:45:19Z",
         "https://news.ycombinator.com/item?id=50970379": "2026-12-19T21:29:21Z",
-        "https://news.ycombinator.com/item?id=50977135": "2026-12-20T14:12:38Z"
+        "https://news.ycombinator.com/item?id=50977135": "2026-12-20T14:12:38Z",
+        "https://news.ycombinator.com/item?id=50983657": "2026-12-21T00:41:17Z"
       }
     },
     "mistral": {
