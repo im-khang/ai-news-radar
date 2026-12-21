@@ -5,7 +5,7 @@
       "date": "2026-12-21"
     }
   },
-  "last_webhook_at": "2026-12-21T20:53:53Z",
+  "last_webhook_at": "2026-12-21T21:03:49Z",
   "sources": {
     "agenticcoding": {
       "seen": {
@@ -700,6 +700,7 @@
         "https://openai.com/business/learn/deploying-daybreak-red": "2026-11-19T00:00:00Z",
         "https://openai.com/business/learn/enabling-a-data-driven-workforce-webinar": "2024-08-08T00:00:00Z",
         "https://openai.com/business/learn/fine-tuning-gpt-4o-webinar": "2024-08-26T00:00:00Z",
+        "https://openai.com/business/learn/firmware-vulnerability-research-with-codex": "2026-12-10T00:00:00Z",
         "https://openai.com/business/learn/gpt-5-our-best-model-for-work": "2025-08-07T00:00:00Z",
         "https://openai.com/business/learn/how-openai-uses-chatgpt-atlas-at-work": "2025-11-18T00:00:00Z",
         "https://openai.com/business/learn/how-openai-uses-codex": "2026-01-14T21:27:09Z",
@@ -1396,6 +1397,7 @@
         "https://openai.com/index/introducing-gpt-6-1-sol": "2026-09-29T17:00:00Z",
         "https://openai.com/index/introducing-gpt-6-1-terra": "2026-10-26T18:00:00Z",
         "https://openai.com/index/introducing-gpt-6-2-astra-sol": "2026-11-17T17:45:00Z",
+        "https://openai.com/index/introducing-gpt-6-2-cyber": "2026-12-21T00:00:00Z",
         "https://openai.com/index/introducing-gpt-6-3-astra": "2026-12-11T19:00:00Z",
         "https://openai.com/index/introducing-gpt-6-cyber": "2026-11-05T09:00:00Z",
         "https://openai.com/index/introducing-gpt-6-sol-and-luna": "2026-09-22T18:00:00Z",
