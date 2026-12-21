@@ -5,7 +5,7 @@
       "date": "2026-12-21"
     }
   },
-  "last_webhook_at": "2026-12-21T19:32:37Z",
+  "last_webhook_at": "2026-12-21T19:37:33Z",
   "sources": {
     "agenticcoding": {
       "seen": {
@@ -38,7 +38,8 @@
         "tag:github.com,2008:Repository/937253475/v2.1.350": "2026-12-16T19:45:09Z",
         "tag:github.com,2008:Repository/937253475/v2.1.351": "2026-12-16T23:15:14Z",
         "tag:github.com,2008:Repository/937253475/v2.1.352": "2026-12-17T18:35:15Z",
-        "tag:github.com,2008:Repository/937253475/v2.1.353": "2026-12-18T20:34:55Z"
+        "tag:github.com,2008:Repository/937253475/v2.1.353": "2026-12-18T20:34:55Z",
+        "tag:github.com,2008:Repository/937253475/v2.1.354": "2026-12-21T19:35:06Z"
       }
     },
     "cocoindex": {
