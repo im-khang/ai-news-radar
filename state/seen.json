@@ -5,7 +5,7 @@
       "date": "2026-12-22"
     }
   },
-  "last_webhook_at": "2026-12-22T22:13:37Z",
+  "last_webhook_at": "2026-12-22T22:38:50Z",
   "sources": {
     "agenticcoding": {
       "seen": {
@@ -564,6 +564,7 @@
         "https://news.ycombinator.com/item?id=50998800": "2026-12-21T22:56:11Z",
         "https://news.ycombinator.com/item?id=51004044": "2026-12-22T09:36:14Z",
         "https://news.ycombinator.com/item?id=51008586": "2026-12-22T15:58:09Z",
+        "https://news.ycombinator.com/item?id=51011848": "2026-12-22T19:28:08Z",
         "https://news.ycombinator.com/item?id=51013474": "2026-12-22T21:02:33Z"
       }
     },
