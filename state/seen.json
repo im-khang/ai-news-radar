@@ -5,7 +5,7 @@
       "date": "2026-12-21"
     }
   },
-  "last_webhook_at": "2026-12-22T07:05:48Z",
+  "last_webhook_at": "2026-12-22T07:41:18Z",
   "sources": {
     "agenticcoding": {
       "seen": {
@@ -144,6 +144,7 @@
         "tag:github.com,2008:Repository/965415649/rust-v0.180.0-alpha.21": "2026-12-22T01:48:26Z",
         "tag:github.com,2008:Repository/965415649/rust-v0.180.0-alpha.22": "2026-12-22T04:03:20Z",
         "tag:github.com,2008:Repository/965415649/rust-v0.180.0-alpha.23": "2026-12-22T06:00:32Z",
+        "tag:github.com,2008:Repository/965415649/rust-v0.180.0-alpha.24": "2026-12-22T07:37:09Z",
         "tag:github.com,2008:Repository/965415649/rust-v0.180.0-alpha.3": "2026-12-17T21:45:47Z",
         "tag:github.com,2008:Repository/965415649/rust-v0.180.0-alpha.4": "2026-12-18T04:12:45Z",
         "tag:github.com,2008:Repository/965415649/rust-v0.180.0-alpha.5": "2026-12-18T04:24:19Z",
