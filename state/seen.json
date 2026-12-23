@@ -1,14 +1,15 @@
 {
   "daily_counts": {
     "github-trending": {
-      "count": 8,
-      "date": "2026-12-22"
+      "count": 5,
+      "date": "2026-12-24"
     }
   },
-  "last_webhook_at": "2026-12-23T22:59:53Z",
+  "last_webhook_at": "2026-12-23T23:20:44Z",
   "sent_stories": {
     "t:anthropic s ai models could get better at evading oversight ai safety researchers warn": "2026-12-23T16:08:11Z",
     "t:anthropic s shadow company of ai agents shows just how weird the future of work could get": "2026-12-23T20:27:50Z",
+    "t:appwrite appwrite the open source cloud for agents devs including auth databases storage functions messaging hosting realtime waf and more": "2026-12-23T23:20:44Z",
     "t:ars live from an ai bill of rights to state level action": "2026-12-23T16:08:11Z",
     "t:avoid americanisms drowning in ai complaints uk judge suggests better prompts": "2026-12-23T18:36:42Z",
     "t:beyond prefill decode scaling open weight multimodal llms with tepd disaggregation": "2026-12-23T20:12:38Z",
@@ -30,8 +31,11 @@
     "t:inferrax rust and metal engine runs a 95b moe in 23 gib on a mac": "2026-12-23T17:24:32Z",
     "t:inside anthropic ai agents run the show and humans try to catch up": "2026-12-23T18:56:44Z",
     "t:mcp observability now shows response sizes": "2026-12-23T19:11:44Z",
+    "t:mlflow mlflow the open source ai engineering platform for agents llms and ml models mlflow enables teams of all sizes to debug evaluate monitor and optimize production quality ai applications while controlling costs and managing access to models and data": "2026-12-23T23:20:44Z",
+    "t:n8n io n8n fair code workflow automation platform with native ai capabilities combine visual building with custom code self host or cloud 400 integrations": "2026-12-23T23:20:44Z",
     "t:openai best practices for persistent mode skydive and dots": "2026-12-23T15:02:14Z",
     "t:opencode native 0 1 0 preview 9": "2026-12-23T17:55:31Z",
+    "t:ruvnet ruview \u03c0 ruview turns commodity wifi signals into real time spatial intelligence vital sign monitoring and presence detection all without a single pixel of video": "2026-12-23T23:20:44Z",
     "t:sam altman proposes a new federal agency says ai safety requires the attention of the federal government": "2026-12-23T22:24:18Z",
     "t:seattle s inaugural aws quick user group smarter workdays with agentic ai": "2026-12-23T21:53:58Z",
     "t:show hn tracking hn sentiment on ai labs and their models": "2026-12-23T18:56:44Z",
@@ -39,6 +43,7 @@
     "t:tools for a golden library claude formalizes quantum topology in lean": "2026-12-23T22:24:18Z",
     "t:transforming raw nmr spectra into precise molecular structures": "2026-12-23T15:22:33Z",
     "t:vercel drives are now accessible without a sandbox": "2026-12-23T22:59:53Z",
+    "t:vllm project vllm a high throughput and memory efficient inference and serving engine for llms": "2026-12-23T23:20:44Z",
     "u:https://adriankrebs.ch/hn-lab-sentiment": "2026-12-23T18:56:44Z",
     "u:https://ai-tldr.dev/releases/adrian-krebs-hn-lab-sentiment": "2026-12-23T21:43:59Z",
     "u:https://ai-tldr.dev/releases/anthropic-golden-library-quantum-topology": "2026-12-23T22:24:18Z",
@@ -56,6 +61,11 @@
     "u:https://elevenlabs.io/blog/transcribe-long-audio-video-files": "2026-12-23T18:36:42Z",
     "u:https://fortressofdoors.com/the-great-ai-freakout-is-coming": "2026-12-23T15:58:19Z",
     "u:https://github.com/anomalyco/opencode/releases/tag/cli-rs-v0.1.0-preview.9": "2026-12-23T17:55:31Z",
+    "u:https://github.com/appwrite/appwrite": "2026-12-23T23:20:44Z",
+    "u:https://github.com/mlflow/mlflow": "2026-12-23T23:20:44Z",
+    "u:https://github.com/n8n-io/n8n": "2026-12-23T23:20:44Z",
+    "u:https://github.com/ruvnet/RuView": "2026-12-23T23:20:44Z",
+    "u:https://github.com/vllm-project/vllm": "2026-12-23T23:20:44Z",
     "u:https://huggingface.co/zai-org/GLM-5.4": "2026-12-23T20:12:38Z",
     "u:https://latent.space/p/openai-agentic-modes": "2026-12-23T15:02:14Z",
     "u:https://nobsai.news/p/build-a-website-that-stops-looking": "2026-12-23T17:09:20Z",
@@ -1804,6 +1814,7 @@
         "https://github.com/ag-ui-protocol/ag-ui": "2025-05-07T12:49:37Z",
         "https://github.com/alibaba/open-code-review": "2026-05-18T02:16:36Z",
         "https://github.com/antirez/ds4": "2026-05-06T17:17:05Z",
+        "https://github.com/appwrite/appwrite": "2019-04-08T16:36:25Z",
         "https://github.com/commaai/openpilot": "2016-11-24T01:33:30Z",
         "https://github.com/debpalash/VoiceStudio": "2026-04-09T21:40:26Z",
         "https://github.com/deepseek-ai/3FS": "2025-02-27T13:36:53Z",
@@ -1816,14 +1827,18 @@
         "https://github.com/immich-app/immich": "2022-02-03T15:56:27Z",
         "https://github.com/kalil0321/reverse-api-engineer": "2025-12-23T14:04:45Z",
         "https://github.com/mattpocock/skills": "2026-02-03T11:15:53Z",
+        "https://github.com/mlflow/mlflow": "2018-06-05T16:05:58Z",
+        "https://github.com/n8n-io/n8n": "2019-06-22T09:24:21Z",
         "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill": "2025-11-30T11:36:31Z",
         "https://github.com/obra/superpowers": "2025-10-09T19:45:18Z",
         "https://github.com/openai/plugins": "2026-03-04T21:52:32Z",
         "https://github.com/openhackai/OpenHack": "2026-05-23T06:52:21Z",
+        "https://github.com/ruvnet/RuView": "2025-06-07T04:32:30Z",
         "https://github.com/scenario-labs/skills": "2026-08-12T10:08:49Z",
         "https://github.com/shanraisshan/claude-code-best-practice": "2025-10-31T14:15:28Z",
         "https://github.com/sickn33/agentic-awesome-skills": "2026-01-14T17:48:09Z",
         "https://github.com/unitycatalog/unitycatalog": "2024-06-13T14:39:25Z",
+        "https://github.com/vllm-project/vllm": "2023-02-09T11:23:20Z",
         "https://github.com/vllm-project/vllm-ascend": "2025-01-29T10:44:12Z"
       }
     },
