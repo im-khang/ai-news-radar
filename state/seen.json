@@ -5,7 +5,7 @@
       "date": "2026-12-22"
     }
   },
-  "last_webhook_at": "2026-12-23T11:32:13Z",
+  "last_webhook_at": "2026-12-23T11:47:45Z",
   "sources": {
     "agenticcoding": {
       "seen": {
@@ -525,6 +525,7 @@
         "https://huggingface.co/papers/2612.34617": "2026-12-21T00:00:00Z",
         "https://huggingface.co/papers/2612.34622": "2026-12-21T00:00:00Z",
         "https://huggingface.co/papers/2612.34628": "2026-12-21T00:00:00Z",
+        "https://huggingface.co/papers/2612.34680": "2026-12-21T00:00:00Z",
         "https://huggingface.co/papers/2612.34997": "2026-12-21T00:00:00Z",
         "https://huggingface.co/papers/2612.35038": "2026-12-21T00:00:00Z",
         "https://huggingface.co/papers/2612.35146": "2026-12-21T00:00:00Z",
@@ -2683,6 +2684,7 @@
         "https://tej.as/blog/please-stop-the-slop/": "2026-10-10T13:00:00Z",
         "https://tej.as/blog/pressure-power-and-peace/": "2026-10-18T05:00:00Z",
         "https://tej.as/blog/racism-sucks-man/": "2026-11-15T06:00:00Z",
+        "https://tej.as/blog/rejected-by-y-combinator/": "2026-12-23T11:40:02Z",
         "https://tej.as/blog/source-sink-drain-ai-software-factory/": "2026-11-06T03:53:15Z",
         "https://tej.as/blog/super-intelligence-isnt-superior/": "2026-10-04T13:55:00Z",
         "https://tej.as/blog/what-are-open-weights/": "2026-10-07T16:24:58Z",
