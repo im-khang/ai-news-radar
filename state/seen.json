@@ -5,11 +5,12 @@
       "date": "2026-12-22"
     }
   },
-  "last_webhook_at": "2026-12-23T15:22:33Z",
+  "last_webhook_at": "2026-12-23T15:52:56Z",
   "sent_stories": {
     "t:claude is refusing to do a ton of math now": "2026-12-23T15:17:22Z",
     "t:coding agents can pause their own work to rewrite the software that runs them": "2026-12-23T15:12:46Z",
     "t:friend s ai pendant is now 999 per month": "2026-12-23T14:06:18Z",
+    "t:google creative lab open sources eight skills that teach ai agents music theory and browser audio": "2026-12-23T15:52:56Z",
     "t:hugging face s commit history exposed an attacker s ai infrastructure testing lab": "2026-12-23T15:02:14Z",
     "t:openai best practices for persistent mode skydive and dots": "2026-12-23T15:02:14Z",
     "t:transforming raw nmr spectra into precise molecular structures": "2026-12-23T15:22:33Z",
@@ -17,6 +18,7 @@
     "u:https://research.google/blog/transforming-raw-nmr-spectra-into-precise-molecular-structures": "2026-12-23T15:22:33Z",
     "u:https://research.jfrog.com/post/hf-commit-history-exposed-an-attackers-ai-infrastructure-testing-lab": "2026-12-23T15:02:14Z",
     "u:https://the-decoder.com/coding-agents-can-pause-their-own-work-to-rewrite-the-software-that-runs-them": "2026-12-23T15:12:46Z",
+    "u:https://the-decoder.com/google-creative-lab-open-sources-eight-skills-that-teach-ai-agents-music-theory-and-browser-audio": "2026-12-23T15:52:56Z",
     "u:https://theverge.com/ai-artificial-intelligence/1061968/friend-ai-pendant-999": "2026-12-23T14:06:18Z",
     "u:https://theverge.com/ai-artificial-intelligence/1061986/claude-is-refusing-to-do-a-ton-of-math-now": "2026-12-23T15:17:22Z"
   },
@@ -6503,6 +6505,7 @@
         "https://the-decoder.com/?p=44645": "2026-12-22T19:33:21Z",
         "https://the-decoder.com/?p=44646": "2026-12-22T19:28:55Z",
         "https://the-decoder.com/?p=44657": "2026-12-23T08:35:56Z",
+        "https://the-decoder.com/?p=44663": "2026-12-23T15:45:06Z",
         "https://the-decoder.com/?p=44667": "2026-12-23T11:25:58Z",
         "https://the-decoder.com/?p=44676": "2026-12-23T12:10:16Z",
         "https://the-decoder.com/?p=44680": "2026-12-23T15:06:09Z"
