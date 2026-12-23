@@ -5,7 +5,7 @@
       "date": "2026-12-22"
     }
   },
-  "last_webhook_at": "2026-12-23T03:39:19Z",
+  "last_webhook_at": "2026-12-23T04:40:22Z",
   "sources": {
     "agenticcoding": {
       "seen": {
@@ -380,6 +380,7 @@
         "https://huggingface.co/papers/2612.04365": "2026-12-18T00:00:00Z",
         "https://huggingface.co/papers/2612.08468": "2026-12-05T00:00:00Z",
         "https://huggingface.co/papers/2612.09051": "2026-12-05T00:00:00Z",
+        "https://huggingface.co/papers/2612.10888": "2026-12-21T00:00:00Z",
         "https://huggingface.co/papers/2612.10994": "2026-12-07T12:52:03Z",
         "https://huggingface.co/papers/2612.11030": "2026-12-07T00:00:00Z",
         "https://huggingface.co/papers/2612.11317": "2026-12-07T00:00:00Z",
