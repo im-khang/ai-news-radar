@@ -5,7 +5,7 @@
       "date": "2026-12-22"
     }
   },
-  "last_webhook_at": "2026-12-23T10:36:21Z",
+  "last_webhook_at": "2026-12-23T11:32:13Z",
   "sources": {
     "agenticcoding": {
       "seen": {
@@ -618,7 +618,8 @@
         "https://news.ycombinator.com/item?id=51008586": "2026-12-22T15:58:09Z",
         "https://news.ycombinator.com/item?id=51011848": "2026-12-22T19:28:08Z",
         "https://news.ycombinator.com/item?id=51013474": "2026-12-22T21:02:33Z",
-        "https://news.ycombinator.com/item?id=51016411": "2026-12-23T00:28:03Z"
+        "https://news.ycombinator.com/item?id=51016411": "2026-12-23T00:28:03Z",
+        "https://news.ycombinator.com/item?id=51020354": "2026-12-23T08:57:45Z"
       }
     },
     "mistral": {
