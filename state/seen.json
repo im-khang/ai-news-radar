@@ -5,7 +5,7 @@
       "date": "2026-12-22"
     }
   },
-  "last_webhook_at": "2026-12-23T20:27:50Z",
+  "last_webhook_at": "2026-12-23T20:43:08Z",
   "sent_stories": {
     "t:anthropic s ai models could get better at evading oversight ai safety researchers warn": "2026-12-23T16:08:11Z",
     "t:anthropic s shadow company of ai agents shows just how weird the future of work could get": "2026-12-23T20:27:50Z",
@@ -37,6 +37,7 @@
     "u:https://ai-tldr.dev/releases/anthropic-schema-enforcement-failed-stop-reason": "2026-12-23T16:03:14Z",
     "u:https://ai-tldr.dev/releases/erfanzar-inferrax": "2026-12-23T17:24:32Z",
     "u:https://ai-tldr.dev/releases/zai-glm-5-4-open-weights": "2026-12-23T17:24:32Z",
+    "u:https://anthropic.com/research/tools-for-a-golden-library": "2026-12-23T20:43:08Z",
     "u:https://arstechnica.com/ai/2026/12/ars-live-from-an-ai-bill-of-rights-to-state-level-action": "2026-12-23T16:08:11Z",
     "u:https://arstechnica.com/ai/2026/12/avoid-americanisms-drowning-in-ai-complaints-uk-judge-suggests-better-prompts": "2026-12-23T18:36:42Z",
     "u:https://arstechnica.com/tech-policy/2026/12/chip-crunch-expected-to-worsen-in-2027-as-trump-warns-of-large-scale-trade-war": "2026-12-23T17:24:32Z",
@@ -686,6 +687,7 @@
         "https://www.anthropic.com/research/the-anthropic-economic-index": "2026-12-01T13:28:07Z",
         "https://www.anthropic.com/research/the-capacity-for-moral-self-correction-in-large-language-models": "2026-10-23T20:56:31Z",
         "https://www.anthropic.com/research/the-missing-map-of-the-sky": "2026-10-18T17:13:06Z",
+        "https://www.anthropic.com/research/tools-for-a-golden-library": "2026-12-23T20:39:44Z",
         "https://www.anthropic.com/research/towards-measuring-the-representation-of-subjective-global-opinions-in-language-models": "2026-10-23T20:56:30Z",
         "https://www.anthropic.com/research/towards-monosemanticity-decomposing-language-models-with-dictionary-learning": "2026-09-28T03:21:43Z",
         "https://www.anthropic.com/research/towards-understanding-sycophancy-in-language-models": "2026-09-28T03:21:43Z",
