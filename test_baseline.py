@@ -100,6 +100,7 @@ class BaselineTest(unittest.TestCase):
         saved = self.read_state()
         self.assertIn("https://example.invalid/a1", saved["sources"]["hf-blog"]["seen"])
         self.assertIn("https://example.invalid/a2", saved["sources"]["hf-blog"]["seen"])
+        self.assertEqual(saved["sources"]["hf-blog"]["baseline_seen"], saved["sources"]["hf-blog"]["seen"])
         self.assertIn("https://example.invalid/b1", saved["sources"]["techcrunch-ai"]["seen"])
         self.assertEqual(saved["last_webhook_at"], state["last_webhook_at"])
         self.assertNotIn("sent_stories", saved)
@@ -188,6 +189,95 @@ class BaselineTest(unittest.TestCase):
         saved = self.read_state()
         self.assertIn("https://example.invalid/Qwen/Qwen4-35B-A3B-FP8", saved["sources"]["qwen-hf"]["seen"])
         self.assertIn("https://example.invalid/Qwen/Qwen4-35B-A3B", saved["sources"]["qwen-hf"]["seen"])
+
+
+    def undated_item(self, name):
+        return {
+            "id": "https://example.invalid/undated/" + name,
+            "title": "Undated item " + name,
+            "url": "https://example.invalid/undated/" + name,
+        }
+
+    def test_zero_items_logs_warning_and_does_not_baseline_or_clear_seen(self):
+        source = self.source("aa-articles")
+        code, output, requests = self.run_main(self.state(), [(source, [], None)])
+        self.assertEqual(code, 0)
+        self.assertEqual(requests, [])
+        self.assertIn("warning: aa-articles parsed 0 items", output)
+        self.assertNotIn("baseline recorded", output)
+        self.assertNotIn("aa-articles", self.read_state()["sources"])
+
+        state = self.state()
+        state["sources"]["aa-articles"] = {
+            "seen": {"https://artificialanalysis.ai/articles/old": "2026-12-20T00:00:00Z"},
+            "baseline_seen": {"https://artificialanalysis.ai/articles/old": "2026-12-20T00:00:00Z"},
+            "item_count": 1,
+        }
+        before = json.loads(json.dumps(state))
+        code, output, requests = self.run_main(state, [(source, [], None)])
+        self.assertEqual(code, 0)
+        self.assertEqual(requests, [])
+        self.assertIn("warning: aa-articles parsed 0 items", output)
+        self.assertNotIn("hit:", output)
+        self.assertEqual(self.read_state(), before)
+
+    def test_partial_page_count_drop_is_skipped(self):
+        source = self.source("aa-articles")
+        state = self.state()
+        old_seen = {"https://artificialanalysis.ai/articles/old%d" % index: "2026-12-20T00:00:00Z" for index in range(10)}
+        state["sources"]["aa-articles"] = {
+            "seen": dict(old_seen),
+            "baseline_seen": dict(old_seen),
+            "item_count": 10,
+        }
+        before = json.loads(json.dumps(state))
+        partial_items = [self.item("partial-%d" % index) for index in range(3)]
+        code, output, requests = self.run_main(state, [(source, partial_items, None)])
+        self.assertEqual(code, 0)
+        self.assertEqual(requests, [])
+        self.assertIn("warning: aa-articles item count dropped from 10 to 3; skipped", output)
+        self.assertNotIn("hit:", output)
+        self.assertEqual(self.read_state(), before)
+
+    def test_undated_first_seen_page_baselines_then_guards_layout_change_flood(self):
+        source = {
+            "key": "undated-demo",
+            "name": "Undated Demo",
+            "url": "https://example.invalid/undated",
+            "parser": "feed",
+            "kind": "lab",
+            "first_seen": True,
+            "page_guard": True,
+        }
+        state = self.state()
+        old_items = [self.undated_item("one"), self.undated_item("two")]
+        code, output, requests = self.run_main(state, [(source, old_items, None)])
+        self.assertEqual(code, 0)
+        self.assertIn("baseline recorded (no hits): undated-demo=2", output)
+        saved = self.read_state()
+        entry = saved["sources"]["undated-demo"]
+        self.assertEqual(set(entry["seen"]), {item["id"] for item in old_items})
+        self.assertEqual(entry["baseline_seen"], entry["seen"])
+        self.assertEqual(entry["item_count"], 2)
+        self.assertRegex(next(iter(entry["seen"].values())), r"^\d{4}-\d{2}-\d{2}T")
+
+        new_item = self.undated_item("three")
+        code, output, requests = self.run_main(self.read_state(), [(source, old_items + [new_item], None)])
+        self.assertEqual(code, 0)
+        self.assertIn("hit: ", output)
+        self.assertIn("Undated item three", output)
+        saved = self.read_state()
+        self.assertIn(new_item["id"], saved["sources"]["undated-demo"]["seen"])
+        self.assertEqual(saved["sources"]["undated-demo"]["item_count"], 3)
+
+        replaced_items = [self.undated_item("new-layout-%d" % index) for index in range(4)]
+        code, output, requests = self.run_main(self.read_state(), [(source, replaced_items, None)])
+        self.assertEqual(code, 0)
+        self.assertIn("warning: undated-demo flood guard skipped 4 new item(s)", output)
+        self.assertNotIn("hit:", output)
+        saved = self.read_state()
+        self.assertEqual(set(saved["sources"]["undated-demo"]["seen"]) & {item["id"] for item in replaced_items}, {item["id"] for item in replaced_items})
+        self.assertEqual(saved["sources"]["undated-demo"]["item_count"], 4)
 
 
 class CollectIsolationTest(unittest.TestCase):

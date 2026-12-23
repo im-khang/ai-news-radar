@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>AI/TLDR — New AI Releases</title>
+  <entry>
+    <title>OSS Scanner early results — 85,077 reports and new GitHub advisory option</title>
+    <id>https://ai-tldr.dev/releases/anthropic-oss-scanner-early-results/</id>
+    <link href="https://ai-tldr.dev/releases/anthropic-oss-scanner-early-results/" />
+    <published>2026-12-22T00:00:00.000Z</published>
+    <updated>2026-12-23T06:03:26.539Z</updated>
+    <author><name>Anthropic</name></author>
+    <category term="security" />
+    <summary>Two months in, Anthropic's free AI bug scanner has sent 85,077 reports.</summary>
+  </entry>
+  <entry>
+    <title>Mistral Vibe Max — a $74.99 plan with 5x Pro usage</title>
+    <id>https://ai-tldr.dev/releases/mistral-vibe-max-plan/</id>
+    <link href="https://ai-tldr.dev/releases/mistral-vibe-max-plan/" />
+    <published>2026-12-20T00:00:00.000Z</published>
+    <updated>2026-12-23T02:25:43.958Z</updated>
+    <author><name>Mistral AI</name></author>
+    <category term="tool" />
+    <summary>Mistral adds a top Vibe tier for all-day coding and agent work.</summary>
+  </entry>
+</feed>

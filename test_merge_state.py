@@ -240,6 +240,31 @@ class MergeStateTest(unittest.TestCase):
             },
         )
 
+    def test_baseline_seen_and_item_count_source_fields_survive_merge(self):
+        local = copy.deepcopy(self.remote)
+        remote = copy.deepcopy(self.remote)
+        local["sources"]["anthropic-research"] = {
+            "seen": {"https://www.anthropic.com/research/a": "2026-12-22T00:00:00Z"},
+            "baseline_seen": {"https://www.anthropic.com/research/a": "2026-12-22T00:00:00Z"},
+            "item_count": 100,
+        }
+        remote["sources"]["anthropic-research"] = {
+            "seen": {
+                "https://www.anthropic.com/research/a": "2026-12-22T00:00:00Z",
+                "https://www.anthropic.com/research/b": "2026-12-23T00:00:00Z",
+            },
+            "baseline_seen": {"https://www.anthropic.com/research/a": "2026-12-22T00:00:00Z"},
+            "item_count": 101,
+        }
+        merged = merge_state.merge_states(local, remote)
+        entry = merged["sources"]["anthropic-research"]
+        self.assertEqual(set(entry["seen"]), {
+            "https://www.anthropic.com/research/a",
+            "https://www.anthropic.com/research/b",
+        })
+        self.assertEqual(entry["baseline_seen"], {"https://www.anthropic.com/research/a": "2026-12-22T00:00:00Z"})
+        self.assertEqual(entry["item_count"], 101)
+
     def test_self_merge_is_byte_identical_canonical_output(self):
         remote_bytes = canonical(self.remote).encode("utf-8")
         merged = merge_state.merge_states(self.remote, self.remote)

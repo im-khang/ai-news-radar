@@ -29,9 +29,12 @@ TEST_HIT = os.environ.get("RADAR_TEST_HIT", "").strip().lower() in ("1", "true",
 
 KINDS = {"lab", "repo", "paper", "model", "space", "launch", "tips", "roundup"}
 HEARTBEAT_INTERVAL_MINUTES = 60
-STORY_DEDUPE_WINDOW_MINUTES = 24 * 60
+STORY_DEDUPE_WINDOW_MINUTES = 7 * 24 * 60
 LAST_WEBHOOK_KEY = "last_webhook_at"
 SENT_STORIES_KEY = "sent_stories"
+FLOOD_GUARD_MAX_NEW = 5
+AI_TLDR_RESOLVE_CAP = 5
+AI_TLDR_RESOLVE_TIMEOUT = 6
 
 SOURCES = [
     {"key": "claude-code", "name": "Claude Code releases", "url": "https://github.com/anthropics/claude-code/releases.atom", "parser": "feed", "kind": "lab"},
@@ -58,7 +61,6 @@ SOURCES = [
     {"key": "cocoindex", "name": "CocoIndex", "url": "https://cocoindex.io/blogs/rss.xml", "parser": "feed", "kind": "tips"},
     {"key": "tereza", "name": "Tereza Tizkova", "url": "https://www.terezatizkova.com/feed.xml", "parser": "feed", "kind": "tips"},
     {"key": "raw", "name": "RAW Works", "url": "https://raw.works/index.xml", "parser": "feed", "kind": "tips"},
-    {"key": "agenticcoding", "name": "Agentic Coding", "url": "https://agenticcoding.substack.com/feed", "parser": "feed", "kind": "tips"},
     {"key": "opencode", "name": "OpenCode releases", "url": "https://github.com/sst/opencode/releases.atom", "parser": "feed", "kind": "lab"},
     {"key": "gemini-cli", "name": "Gemini CLI releases", "url": "https://github.com/google-gemini/gemini-cli/releases.atom", "parser": "feed", "kind": "lab"},
     {"key": "ollama", "name": "Ollama releases", "url": "https://github.com/ollama/ollama/releases.atom", "parser": "feed", "kind": "repo"},
@@ -83,6 +85,33 @@ SOURCES = [
     {"key": "hn-show", "name": "Hacker News Show AI", "url": "https://hnrss.org/show?q=AI&points=30", "parser": "feed", "kind": "tips"},
     {"key": "deepseek-hf", "name": "DeepSeek on Hugging Face", "url": "https://huggingface.co/api/models?author=deepseek-ai&sort=createdAt&direction=-1&limit=50", "parser": "hf_models", "kind": "model", "top_n": 50},
     {"key": "qwen-hf", "name": "Qwen on Hugging Face", "url": "https://huggingface.co/api/models?author=Qwen&sort=createdAt&direction=-1&limit=50", "parser": "hf_models", "kind": "model", "top_n": 50},
+    {"key": "meta-news", "name": "Meta news", "url": "https://about.fb.com/news/feed/", "parser": "feed", "kind": "lab", "ai_filter": True},
+    {"key": "meta-eng", "name": "Meta Engineering blog", "url": "https://engineering.fb.com/feed/", "parser": "feed", "kind": "tips", "ai_filter": True},
+    {"key": "meta-hf", "name": "Meta on Hugging Face", "url": "https://huggingface.co/api/models?author=facebook&sort=createdAt&direction=-1&limit=50", "parser": "hf_models", "kind": "model", "top_n": 50},
+    {"key": "moonshot-hf", "name": "Moonshot AI on Hugging Face", "url": "https://huggingface.co/api/models?author=moonshotai&sort=createdAt&direction=-1&limit=50", "parser": "hf_models", "kind": "model", "top_n": 50},
+    {"key": "minimax-hf", "name": "MiniMax on Hugging Face", "url": "https://huggingface.co/api/models?author=MiniMaxAI&sort=createdAt&direction=-1&limit=50", "parser": "hf_models", "kind": "model", "top_n": 50},
+    {"key": "zai-hf", "name": "Z.ai on Hugging Face", "url": "https://huggingface.co/api/models?author=zai-org&sort=createdAt&direction=-1&limit=50", "parser": "hf_models", "kind": "model", "top_n": 50},
+    {"key": "bfl-hf", "name": "Black Forest Labs on Hugging Face", "url": "https://huggingface.co/api/models?author=black-forest-labs&sort=createdAt&direction=-1&limit=50", "parser": "hf_models", "kind": "model", "top_n": 50},
+    {"key": "runway-hf", "name": "Runway on Hugging Face", "url": "https://huggingface.co/api/models?author=runwayml&sort=createdAt&direction=-1&limit=50", "parser": "hf_models", "kind": "model", "top_n": 50},
+    {"key": "mistral-hf", "name": "Mistral on Hugging Face", "url": "https://huggingface.co/api/models?author=mistralai&sort=createdAt&direction=-1&limit=50", "parser": "hf_models", "kind": "model", "top_n": 50},
+    {"key": "elevenlabs", "name": "ElevenLabs blog", "url": "https://elevenlabs.io/blog/rss.xml", "parser": "feed", "kind": "tips"},
+    {"key": "apple-ml", "name": "Apple Machine Learning Research", "url": "https://machinelearning.apple.com/rss.xml", "parser": "feed", "kind": "lab", "freshness": "date"},
+    {"key": "kimi-blog", "name": "Kimi blog", "url": "https://www.kimi.ai/blog", "parser": "kimi_blog", "kind": "lab", "freshness": "date", "page_guard": True},
+    {"key": "runway-news", "name": "Runway news", "url": "https://runway.com/sitemap-pages.xml", "parser": "sitemap", "kind": "lab", "freshness": "date", "include": ["https://runway.com/news/"], "page_guard": True},
+    {"key": "bfl-blog", "name": "Black Forest Labs blog", "url": "https://bfl.ai/sitemap.xml", "parser": "sitemap", "kind": "lab", "freshness": "date", "include": ["https://bfl.ai/blog/"], "page_guard": True},
+    {"key": "anthropic-research", "name": "Anthropic Research", "url": "https://www.anthropic.com/sitemap.xml", "parser": "sitemap", "kind": "lab", "include": ["https://www.anthropic.com/research/"], "exclude": ["https://www.anthropic.com/research/team/"], "page_guard": True},
+    {"key": "platform-release", "name": "Claude Platform release notes", "url": "https://platform.claude.com/docs/en/release-notes/feed.xml", "parser": "feed", "kind": "lab", "freshness": "date"},
+    {"key": "claude-changelog", "name": "Claude changelog", "url": "https://claude.com/changelog/rss.xml", "parser": "feed", "kind": "lab"},
+    {"key": "openai-dev-blog", "name": "OpenAI Developers blog", "url": "https://developers.openai.com/blog", "parser": "devopenai_blog", "kind": "lab", "freshness": "date", "page_guard": True},
+    {"key": "openai-dev-changelog", "name": "OpenAI API changelog", "url": "https://developers.openai.com/api/docs/changelog", "parser": "devopenai_changelog", "kind": "lab", "freshness": "date", "page_guard": True},
+    {"key": "openai-alignment", "name": "OpenAI Safety and Alignment", "url": "https://openai.com/safety-alignment/", "parser": "openai_alignment", "kind": "lab", "freshness": "date", "page_guard": True},
+    {"key": "openai-misalignment", "name": "OpenAI misalignment reports", "url": "https://openai.com/safety-alignment/misalignment-reports/", "parser": "openai_alignment", "kind": "lab", "freshness": "date", "page_guard": True},
+    {"key": "metr", "name": "METR", "url": "https://metr.org/sitemap.xml", "parser": "sitemap", "kind": "lab", "include": ["https://metr.org/blog/", "https://metr.org/notes/"], "page_guard": True},
+    {"key": "aa-articles", "name": "Artificial Analysis", "url": "https://artificialanalysis.ai/articles", "parser": "aa_articles", "kind": "tips", "freshness": "date", "page_guard": True},
+    {"key": "antigravity", "name": "Google Antigravity blog", "url": "https://antigravity.google/blog/rss.xml", "parser": "feed", "kind": "lab"},
+    {"key": "jfrog-research", "name": "JFrog Security Research", "url": "https://research.jfrog.com/rss.xml", "parser": "feed", "kind": "tips", "freshness": "date"},
+    {"key": "anthropics-repos", "name": "Anthropic GitHub repos", "url": "https://api.github.com/orgs/anthropics/repos?sort=created&direction=desc&per_page=30&type=public", "parser": "github_org_repos", "kind": "repo"},
+    {"key": "ai-tldr", "name": "AI/TLDR", "url": "https://ai-tldr.dev/feed.xml", "parser": "feed", "kind": "tips", "prefer_updated": True, "resolve_links": True, "ai_tldr": True},
 ]
 
 AI_KEYWORDS = [
@@ -109,6 +138,10 @@ def fetch(url, tries=3, timeout=30):
         "User-Agent": "ai-news-radar/1.0 (+https://github.com/im-khang/ai-news-radar)",
         "Accept": "application/atom+xml, application/rss+xml, application/xml, text/xml, application/json, text/html;q=0.9, */*;q=0.8",
     }
+    if urllib.parse.urlsplit(url).netloc.lower() == "api.github.com":
+        token = os.environ.get("RADAR_GITHUB_TOKEN", "").strip()
+        if token:
+            headers["Authorization"] = "Bearer " + token
     for attempt in range(tries):
         try:
             req = urllib.request.Request(url, headers=headers)
@@ -281,7 +314,8 @@ def parse_feed(data, source):
             raw_id = "".join(id_el.itertext()).strip()
         item_id = clean_text(raw_id or link)
         pub_el = None
-        for name in ("pubdate", "published", "updated", "date"):
+        pub_names = ("updated", "published", "pubdate", "date") if source.get("prefer_updated") else ("pubdate", "published", "updated", "date")
+        for name in pub_names:
             candidate = first_child(element, name)
             if candidate is not None and "".join(candidate.itertext()).strip():
                 pub_el = candidate
@@ -308,6 +342,372 @@ def parse_feed(data, source):
             item["has_video"] = True
         items.append(item)
     return items
+
+
+VERSION_TOKEN_RE = re.compile(
+    r"(?i)(?<![a-z0-9])v?(\d+\.\d+(?:\.\d+)?)(?:[-._]?(alpha|beta|rc|pre|preview|nightly|canary|dev|next|snapshot|experimental)\d*(?:[-._][a-z0-9]+)*)?"
+)
+
+
+def is_prerelease_release(title, url):
+    tag = ""
+    if "/releases/tag/" in (url or ""):
+        tag = urllib.parse.unquote(url.rsplit("/tag/", 1)[-1])
+    for text in (tag, title or ""):
+        for match in VERSION_TOKEN_RE.finditer(text):
+            if match.group(2):
+                return True
+    return False
+
+
+def normalize_placeholder_text(value):
+    return re.sub(r"[^a-z0-9]+", " ", (value or "").lower()).strip()
+
+
+def is_empty_release_notes(title, url, notes):
+    notes_text = clean_text(notes or "")
+    if not notes_text:
+        return True
+    notes_norm = normalize_placeholder_text(notes_text)
+    if not notes_norm:
+        return True
+    notes_body = notes_norm[len("release "):].strip() if notes_norm.startswith("release ") else notes_norm
+    variants = set()
+    raw_values = [title or ""]
+    if "/releases/tag/" in (url or ""):
+        tag = urllib.parse.unquote(url.rsplit("/tag/", 1)[-1])
+        raw_values.append(tag)
+        for prefix in ("rust-", "cli-rs-", "proto-", "process-daemon-"):
+            if tag.lower().startswith(prefix):
+                raw_values.append(tag[len(prefix):])
+    for value in raw_values:
+        if not value:
+            continue
+        variants.add(normalize_placeholder_text(value))
+        for match in VERSION_TOKEN_RE.finditer(value):
+            token = match.group(0)
+            variants.add(normalize_placeholder_text(token))
+            variants.add(normalize_placeholder_text(token[1:] if token[:1].lower() == "v" else token))
+    placeholders = {
+        "release", "no release notes", "no release notes provided", "no notes", "none", "na",
+        "n a", "tbd", "placeholder", "automated release", "empty", "todo",
+    }
+    return notes_norm in variants or notes_body in variants or notes_norm in placeholders or notes_body in placeholders
+
+
+def is_empty_prerelease(title, url, notes):
+    return is_prerelease_release(title, url) and is_empty_release_notes(title, url, notes)
+
+
+def sitemap_title(loc):
+    path = urllib.parse.urlsplit(loc).path.rstrip("/")
+    slug = urllib.parse.unquote(path.rsplit("/", 1)[-1]) if path else loc
+    slug = re.sub(r"^\d{4}-\d{2}-\d{2}-", "", slug)
+    slug = re.sub(r"[-_]+", " ", slug).strip()
+    if slug:
+        slug = slug[0].upper() + slug[1:]
+    return slug or loc
+
+
+def parse_sitemap(data, source):
+    try:
+        root = ET.fromstring(data)
+    except Exception as exc:  # noqa: BLE001
+        raise RuntimeError("invalid sitemap XML: %s" % exc)
+    includes = source.get("include") or []
+    excludes = source.get("exclude") or []
+    items = []
+    seen = set()
+    for element in root.iter():
+        if local_name(element.tag) != "url":
+            continue
+        loc_el = first_child(element, "loc")
+        if loc_el is None:
+            continue
+        loc = "".join(loc_el.itertext()).strip()
+        if not loc:
+            continue
+        if includes and not any(part in loc for part in includes):
+            continue
+        if excludes and any(part in loc for part in excludes):
+            continue
+        lastmod_el = first_child(element, "lastmod")
+        lastmod = "".join(lastmod_el.itertext()).strip() if lastmod_el is not None else ""
+        published = parse_iso_or_rfc(lastmod)
+        if not published or loc in seen:
+            continue
+        seen.add(loc)
+        items.append({"id": loc, "title": sitemap_title(loc), "url": loc, "published": published})
+    return items
+
+
+MONTH_DAY_RE = re.compile(r"^([A-Z][a-z]{2})\.?\s+(\d{1,2})$")
+
+
+def parse_month_day_timestamp(value, now_local=None):
+    value = clean_text(value or "")
+    if not value:
+        return None
+    parsed = parse_iso_or_rfc(value)
+    if parsed:
+        return parsed
+    match = MONTH_DAY_RE.match(value)
+    if not match:
+        return None
+    now_local = now_local or datetime.now(TZ)
+    year = now_local.year
+    try:
+        dt = datetime.strptime("%s %s %d" % (match.group(1), match.group(2), year), "%b %d %Y")
+    except ValueError:
+        return None
+    if dt.date() > (now_local + timedelta(days=1)).date():
+        dt = dt.replace(year=year - 1)
+    return dt.strftime("%Y-%m-%dT00:00:00Z")
+
+
+def parse_devopenai_blog(data, now_local=None):
+    text = data.decode("utf-8", "replace")
+    items = []
+    seen = set()
+    for match in re.finditer(r"<a\b([^>]*)>(.*?)</a>", text, re.S | re.I):
+        attrs, inner = match.group(1), match.group(2)
+        if "resource-item" not in attrs:
+            continue
+        href_match = re.search(r'href="([^"]+)"', attrs)
+        if not href_match:
+            continue
+        href = href_match.group(1)
+        if not href.startswith("/blog/") or "/blog/topic/" in href:
+            continue
+        title_match = re.search(r'line-clamp-2[^>]*>(.*?)</div>', inner, re.S)
+        date_match = re.search(r'text-secondary[^>]*>\s*([^<]+?)\s*</div>', inner, re.S)
+        if not title_match or not date_match:
+            continue
+        title = clean_text(title_match.group(1))
+        published = parse_month_day_timestamp(date_match.group(1), now_local)
+        url = urllib.parse.urljoin("https://developers.openai.com", href)
+        if not title or not published or url in seen:
+            continue
+        seen.add(url)
+        items.append({"id": url, "title": title, "url": url, "published": published})
+    return items
+
+
+def parse_devopenai_changelog(data):
+    text = data.decode("utf-8", "replace")
+    months = []
+    for match in re.finditer(r"<h3[^>]*ChangelogSectionTitle[^>]*>\s*([A-Za-z]+),\s*(\d{4})\s*</h3>", text):
+        months.append((match.start(), match.group(1), int(match.group(2))))
+    entry_re = re.compile(
+        r'<div class="grid grid-cols-\[3rem_1fr\] items-start gap-x-4 gap-y-2">(.*?)'
+        r'(?=<div class="mt-5"><div class="grid grid-cols-\[3rem_1fr\]|<div class="mb-12">|<footer|</main>|$)',
+        re.S,
+    )
+    raw_entries = []
+    for match in entry_re.finditer(text):
+        month_name = None
+        year = None
+        for position, name, month_year in months:
+            if position < match.start():
+                month_name, year = name, month_year
+            else:
+                break
+        if not month_name:
+            continue
+        segment = match.group(1)
+        date_match = re.search(r'_Badge_[^>]*data-variant="outline"[^>]*>([^<]+)</div>', segment)
+        if not date_match:
+            date_match = re.search(r'<div class="[^"]*_Badge_[^"]*"[^>]*>\s*([A-Z][a-z]{2} \d{1,2})\s*</div>', segment)
+        if not date_match:
+            continue
+        date_text = clean_text(date_match.group(1))
+        try:
+            dt = datetime.strptime("%s %d" % (date_text, year), "%b %d %Y")
+        except ValueError:
+            continue
+        published = dt.strftime("%Y-%m-%dT00:00:00Z")
+        badges = []
+        for badge_html in re.findall(r'<div class="[^"]*_Badge_[^"]*"[^>]*>(.*?)</div>', segment, re.S):
+            badge = clean_text(re.sub(r"<[^>]+>", " ", badge_html))
+            if badge and badge != date_text:
+                badges.append(badge)
+        content_match = re.search(r'<div class="[^"]*_MarkdownContent_[^"]*"[^>]*>(.*)', segment, re.S)
+        content_text = clean_text(content_match.group(1)) if content_match else ""
+        if not content_text:
+            content_text = " / ".join(badges)
+        title_prefix = " / ".join(badges)
+        title = "%s: %s" % (title_prefix, content_text) if title_prefix else content_text
+        if len(title) > 180:
+            title = title[:177].rstrip() + "..."
+        raw_entries.append({"date": published[:10], "badges": badges, "published": published, "title": title})
+    counts = {}
+    for entry in reversed(raw_entries):
+        key = (entry["date"], tuple(entry["badges"]))
+        ordinal = counts.get(key, 0)
+        counts[key] = ordinal + 1
+        entry["ordinal"] = ordinal
+    items = []
+    seen = set()
+    base = "https://developers.openai.com/api/docs/changelog"
+    for entry in raw_entries:
+        badge_slug = re.sub(r"[^a-z0-9]+", "-", "-".join(entry["badges"]).lower()).strip("-")
+        fragment = entry["date"] + ("-" + badge_slug if badge_slug else "") + "-" + str(entry["ordinal"])
+        url = base + "#" + fragment
+        if url in seen:
+            continue
+        seen.add(url)
+        items.append({"id": url, "title": entry["title"], "url": url, "published": entry["published"]})
+    return items
+
+
+def parse_openai_alignment(data):
+    text = data.decode("utf-8", "replace")
+    items = []
+    seen = set()
+    for match in re.finditer(r"<li\b[^>]*>(.*?)</li>", text, re.S | re.I):
+        li = match.group(1)
+        href_match = re.search(r'<a\b[^>]*href="([^"]+)"', li)
+        if not href_match:
+            continue
+        href = html.unescape(href_match.group(1))
+        url = urllib.parse.urljoin("https://openai.com", href)
+        path = urllib.parse.urlsplit(url).path.rstrip("/")
+        if not re.match(r"^/safety-alignment/(?:misalignment-reports/)?[^/]+$", path):
+            continue
+        if path == "/safety-alignment/misalignment-reports":
+            continue
+        time_match = re.search(r'<time[^>]*dateTime="([^"]+)"', li, re.I)
+        title_match = re.search(r'<span[^>]*text-h5[^>]*>\s*<span>(.*?)</span>', li, re.S)
+        if not time_match or not title_match:
+            continue
+        title = clean_text(title_match.group(1))
+        published = parse_iso_or_rfc(time_match.group(1))
+        if not title or not published or url in seen:
+            continue
+        seen.add(url)
+        items.append({"id": url, "title": title, "url": url, "published": published})
+    return items
+
+
+def parse_aa_articles(data):
+    text = data.decode("utf-8", "replace")
+    items = []
+    seen = set()
+    for match in re.finditer(r'<a\b[^>]*href="(/articles/[^"#?]+)"[^>]*>(.*?)</a>', text, re.S | re.I):
+        inner = match.group(2)
+        heading = re.search(r"<h3[^>]*>(.*?)</h3>", inner, re.S)
+        date_match = re.search(r"text-muted-foreground[^>]*>(.*?)</p>", inner, re.S)
+        if not heading or not date_match:
+            continue
+        title = clean_text(heading.group(1))
+        published = parse_iso_or_rfc(clean_text(date_match.group(1)))
+        url = urllib.parse.urljoin("https://artificialanalysis.ai", html.unescape(match.group(1)))
+        if not title or not published or url in seen:
+            continue
+        seen.add(url)
+        items.append({"id": url, "title": title, "url": url, "published": published})
+    return items
+
+
+def parse_kimi_blog(data):
+    text = data.decode("utf-8", "replace")
+    pattern = re.compile(
+        r'<a href="(/blog/[^"#?]+)" aria-label="([^"]*)"[^>]*>\s*</a>.*?'
+        r'<h2 class="card-title[^"]*">(.*?)</h2>\s*'
+        r'<p class="card-date[^"]*">(.*?)</p>',
+        re.S,
+    )
+    items = []
+    seen = set()
+    for match in pattern.finditer(text):
+        url = urllib.parse.urljoin("https://www.kimi.ai", match.group(1))
+        title = clean_text(match.group(3))
+        published = parse_iso_or_rfc(clean_text(match.group(4)))
+        if not title or not published or url in seen:
+            continue
+        seen.add(url)
+        items.append({"id": url, "title": title, "url": url, "published": published})
+    return items
+
+
+def parse_github_org_repos(data):
+    records = json.loads(data.decode("utf-8", "replace"))
+    if not isinstance(records, list):
+        raise RuntimeError("invalid GitHub repositories payload")
+    items = []
+    seen = set()
+    for record in records:
+        if not isinstance(record, dict):
+            continue
+        url = str(record.get("html_url") or "").strip()
+        created = parse_iso_or_rfc(record.get("created_at") or "")
+        if not url or not created or url in seen:
+            continue
+        full_name = str(record.get("full_name") or record.get("name") or url).strip()
+        description = clean_text(record.get("description") or "")
+        title = ("%s: %s" % (full_name, description)) if description else full_name
+        seen.add(url)
+        items.append({"id": url, "title": clean_text(title), "url": url, "published": created})
+    return items
+
+
+def parse_ai_tldr_primary(html_text, base_url):
+    text = html_text or ""
+    scope = None
+    match = re.search(r'<ul[^>]*class="[^"]*\brls-links\b[^"]*"[^>]*>(.*?)</ul>', text, re.S | re.I)
+    if match:
+        scope = match.group(1)
+    else:
+        match = re.search(r'<section[^>]*class="[^"]*\brls-sources\b[^"]*"[^>]*>(.*?)</section>', text, re.S | re.I)
+        if match:
+            scope = match.group(1)
+    if not scope:
+        return ""
+    for link in re.finditer(r'<a\b[^>]*href="([^"]+)"', scope, re.S | re.I):
+        href = html.unescape(link.group(1)).strip()
+        if not href or href.startswith("#") or href.startswith("mailto:"):
+            continue
+        full = urllib.parse.urljoin(base_url, href)
+        parts = urllib.parse.urlsplit(full)
+        if parts.scheme not in ("http", "https"):
+            continue
+        if parts.netloc.lower().endswith("ai-tldr.dev"):
+            continue
+        return full
+    return ""
+
+
+def resolve_ai_tldr_primary(url):
+    if not url:
+        return url
+    try:
+        data = fetch(url, tries=1, timeout=AI_TLDR_RESOLVE_TIMEOUT)
+        primary = parse_ai_tldr_primary(data.decode("utf-8", "replace"), url)
+        return primary or url
+    except Exception:  # noqa: BLE001
+        return url
+
+
+def resolve_ai_tldr_links(new_items, cap=AI_TLDR_RESOLVE_CAP):
+    pending = []
+    for source, item in new_items:
+        if source.get("resolve_links") and len(pending) < cap:
+            pending.append(item)
+    if not pending:
+        return 0, 0
+    resolved = 0
+    with concurrent.futures.ThreadPoolExecutor(max_workers=min(3, len(pending))) as pool:
+        futures = {pool.submit(resolve_ai_tldr_primary, item["url"]): item for item in pending}
+        for future in concurrent.futures.as_completed(futures):
+            item = futures[future]
+            try:
+                primary = future.result()
+            except Exception:  # noqa: BLE001
+                primary = item["url"]
+            if primary and primary != item["url"]:
+                item["url"] = primary
+                resolved += 1
+    return resolved, len(pending)
 
 
 def parse_anthropic(data):
@@ -454,6 +854,7 @@ def parse_source(source, data):
     parser = source["parser"]
     if parser == "feed":
         items = parse_feed(data, source)
+        is_release_feed = bool(source.get("release_feed")) or source.get("url", "").rstrip("/").endswith("/releases.atom")
         if source.get("ai_filter"):
             items = [item for item in items if AI_RE.search(item.get("haystack") or item.get("title") or "")]
         newest_n = source.get("newest_n")
@@ -461,6 +862,12 @@ def parse_source(source, data):
             items.sort(key=lambda item: item.get("published") or "", reverse=True)
             items = items[:newest_n]
         for item in items:
+            if is_release_feed:
+                haystack = item.get("haystack") or ""
+                title = item.get("title") or ""
+                notes = haystack[len(title):].strip() if haystack.startswith(title) else haystack
+                if is_empty_prerelease(title, item.get("url") or "", notes):
+                    item["webhook_exclude"] = "empty_prerelease"
             item.pop("haystack", None)
         return items
     if parser == "anthropic":
@@ -475,6 +882,20 @@ def parse_source(source, data):
         return parse_hf_trending(data, "space", source.get("top_n", 10))
     if parser == "github_trending":
         return parse_github_trending(data)
+    if parser == "github_org_repos":
+        return parse_github_org_repos(data)
+    if parser == "sitemap":
+        return parse_sitemap(data, source)
+    if parser == "devopenai_blog":
+        return parse_devopenai_blog(data)
+    if parser == "devopenai_changelog":
+        return parse_devopenai_changelog(data)
+    if parser == "openai_alignment":
+        return parse_openai_alignment(data)
+    if parser == "aa_articles":
+        return parse_aa_articles(data)
+    if parser == "kimi_blog":
+        return parse_kimi_blog(data)
     raise ValueError("unknown parser: " + parser)
 
 
@@ -664,26 +1085,107 @@ def prune_sent_stories(stories, now_utc):
     return kept
 
 
-def filter_webhook_lines(lines, line_items, sent_stories):
-    seen = set(sent_stories)
+def webhook_exclusion_reason(source, item):
+    if source.get("kind") == "roundup":
+        return "roundup"
+    reason = item.get("webhook_exclude")
+    if reason:
+        return reason
+    return ""
+
+
+def covered_seen_urls(sources_state, results=None):
+    covered = set()
+    if not isinstance(sources_state, dict):
+        return covered
+    baseline_by_key = {}
+    for key, entry in sources_state.items():
+        if not isinstance(entry, dict):
+            continue
+        seen = entry.get("seen")
+        if not isinstance(seen, dict):
+            continue
+        baseline = entry.get("baseline_seen")
+        baseline = baseline if isinstance(baseline, dict) else {}
+        baseline_by_key[key] = baseline
+        for item_id in seen:
+            if item_id in baseline:
+                continue
+            url = normalize_story_url(item_id)
+            if url:
+                covered.add(url)
+    if results:
+        for source, items, error in results:
+            if error:
+                continue
+            key = source.get("key")
+            entry = sources_state.get(key)
+            if not isinstance(entry, dict) or not isinstance(entry.get("seen"), dict):
+                continue
+            seen = entry["seen"]
+            baseline = baseline_by_key.get(key, {})
+            for item in items:
+                item_id = item.get("id")
+                if item_id in seen and item_id not in baseline:
+                    url = normalize_story_url(item.get("url") or "")
+                    if url:
+                        covered.add(url)
+    return covered
+
+
+def filter_webhook_lines(lines, line_items, sent_stories, covered_urls=None, stats=None):
+    stats = stats if isinstance(stats, dict) else {}
+    all_other_sigs = set()
+    for line in lines:
+        meta = line_items.get(line)
+        if not meta or meta[0].get("ai_tldr"):
+            continue
+        all_other_sigs.update(story_signatures(meta[1]))
+    excluded_reasons = {}
+    candidates = []
+    for line in lines:
+        meta = line_items.get(line)
+        reason = webhook_exclusion_reason(meta[0], meta[1]) if meta else ""
+        if reason:
+            excluded_reasons[reason] = excluded_reasons.get(reason, 0) + 1
+            continue
+        candidates.append(line)
     protected = set()
-    for line in lines:
+    for line in candidates:
         meta = line_items.get(line)
-        if meta and not meta[0].get("story_dedupe"):
+        if meta and not meta[0].get("story_dedupe") and not meta[0].get("ai_tldr"):
             protected.update(story_signatures(meta[1]))
+    seen = set(sent_stories)
     seen.update(protected)
+    ai_seen = set(sent_stories)
+    ai_seen.update(all_other_sigs)
+    if covered_urls:
+        for url in covered_urls:
+            ai_seen.add("u:" + url)
     kept = []
-    dropped = 0
-    for line in lines:
+    deduped = 0
+    for line in candidates:
         meta = line_items.get(line)
+        if meta and meta[0].get("ai_tldr"):
+            signatures = story_signatures(meta[1])
+            if any(signature in ai_seen for signature in signatures):
+                deduped += 1
+                continue
+            ai_seen.update(signatures)
+            kept.append(line)
+            continue
         if meta and meta[0].get("story_dedupe"):
             signatures = story_signatures(meta[1])
             if any(signature in seen for signature in signatures):
-                dropped += 1
+                deduped += 1
                 continue
             seen.update(signatures)
         kept.append(line)
-    return kept, dropped
+    excluded_total = sum(excluded_reasons.values())
+    stats["excluded"] = excluded_total
+    stats["excluded_reasons"] = excluded_reasons
+    stats["deduped"] = deduped
+    return kept, excluded_total + deduped
 
 
 def record_sent_stories(sent_stories, lines, line_items, stamp):
@@ -800,18 +1302,42 @@ def main():
     counts = {}
     skipped_by_cap = {}
     stale_skipped = {}
+    flood_guarded = {}
+    meta_dirty = False
     for source, items, error in results:
         key = source["key"]
         if error:
             log("warning: %s failed: %s" % (key, error))
             continue
+        if source.get("first_seen"):
+            for item in items:
+                if not item.get("published"):
+                    item["published"] = utc_stamp(now_utc)
         counts[key] = len(items)
+        if not items:
+            log("warning: %s parsed 0 items" % key)
+            continue
         entry = sources_state.get(key)
         if not isinstance(entry, dict) or not isinstance(entry.get("seen"), dict):
             seen = {item["id"]: item["published"] for item in items}
-            sources_state[key] = {"seen": seen}
+            new_entry = {"seen": seen, "baseline_seen": dict(seen)}
+            if source.get("page_guard"):
+                new_entry["item_count"] = len(items)
+            sources_state[key] = new_entry
             baseline_counts[key] = len(items)
             continue
+        previous_count = entry.get("item_count")
+        if (
+            source.get("page_guard")
+            and isinstance(previous_count, int)
+            and previous_count >= 2
+            and len(items) < max(2, previous_count // 2)
+        ):
+            log("warning: %s item count dropped from %d to %d; skipped" % (key, previous_count, len(items)))
+            continue
+        if source.get("page_guard") and entry.get("item_count") != len(items):
+            entry["item_count"] = len(items)
+            meta_dirty = True
         seen = entry["seen"]
         all_new = [item for item in items if item["id"] not in seen]
         if not all_new:
@@ -826,6 +1352,16 @@ def main():
                 stale += 1
         if stale:
             stale_skipped[key] = stale
+        if fresh and source.get("page_guard"):
+            new_count = len(fresh)
+            total_count = len(items)
+            if (
+                new_count > FLOOD_GUARD_MAX_NEW
+                or (total_count >= 3 and new_count == total_count and new_count >= 3)
+                or new_count > max(3, total_count // 3)
+            ):
+                flood_guarded[key] = new_count
+                fresh = []
         if fresh:
             cap = source.get("daily_cap")
             if cap:
@@ -845,6 +1381,12 @@ def main():
             else:
                 new_items.extend((source, item) for item in fresh)
         seen_updates.extend((source, item) for item in all_new)
+
+    for key, skipped_count in flood_guarded.items():
+        log("warning: %s flood guard skipped %d new item(s)" % (key, skipped_count))
+    resolved_links, attempted_links = resolve_ai_tldr_links(new_items)
+    if attempted_links:
+        log("ai-tldr: resolved %d/%d primary link(s)" % (resolved_links, attempted_links))
 
     lines = []
     line_items = {}
@@ -872,7 +1414,7 @@ def main():
         log("stale skipped and marked seen: " + ", ".join("%s=%d" % (k, v) for k, v in stale_skipped.items()))
     log("new items: %d" % len(new_items))
 
-    state_dirty = bool(baseline_counts or seen_updates or stories_pruned)
+    state_dirty = bool(baseline_counts or seen_updates or stories_pruned or meta_dirty)
     if stories_pruned:
         state[SENT_STORIES_KEY] = sent_stories
     radar_rel_path = "00-inbox/bots/daily/%s-radar.md" % date_str
@@ -888,9 +1430,19 @@ def main():
         for line in lines:
             log("hit: " + line)
         if appended and not DRY_RUN:
-            webhook_lines, deduped = filter_webhook_lines(appended, line_items, sent_stories)
-            if deduped:
-                log("story dedupe: %d repeat(s) kept in vault, skipped webhook" % deduped)
+            filter_stats = {}
+            webhook_lines, _dropped = filter_webhook_lines(
+                appended,
+                line_items,
+                sent_stories,
+                covered_seen_urls(sources_state, results),
+                filter_stats,
+            )
+            if filter_stats.get("excluded"):
+                reasons = ", ".join("%s=%d" % (name, count) for name, count in sorted(filter_stats.get("excluded_reasons", {}).items()))
+                log("webhook exclusions: %d line(s) kept in vault only (%s)" % (filter_stats["excluded"], reasons))
+            if filter_stats.get("deduped"):
+                log("story dedupe: %d repeat(s) kept in vault, skipped webhook" % filter_stats["deduped"])
             if webhook_lines:
                 result = post_webhook(radar_rel_path, webhook_lines)
                 if result:

@@ -63,11 +63,13 @@ class StorySignatureTest(unittest.TestCase):
         self.assertEqual(radar.story_signatures(item), ["u:https://example.invalid/x"])
 
     def test_prune_drops_old_invalid_and_keeps_recent_entries(self):
+        self.assertGreaterEqual(radar.STORY_DEDUPE_WINDOW_MINUTES, 72 * 60)
         now = datetime(2026, 12, 23, 12, 0, 0, tzinfo=timezone.utc)
+        days = radar.STORY_DEDUPE_WINDOW_MINUTES / (24 * 60)
         stories = {
-            "keep_recent": radar.utc_stamp(now - timedelta(hours=23)),
-            "keep_edge": radar.utc_stamp(now - timedelta(hours=24)),
-            "drop_old": radar.utc_stamp(now - timedelta(hours=24, seconds=1)),
+            "keep_recent": radar.utc_stamp(now - timedelta(days=days) + timedelta(minutes=5)),
+            "keep_edge": radar.utc_stamp(now - timedelta(minutes=radar.STORY_DEDUPE_WINDOW_MINUTES)),
+            "drop_old": radar.utc_stamp(now - timedelta(minutes=radar.STORY_DEDUPE_WINDOW_MINUTES + 1)),
             "drop_invalid": "not-a-timestamp",
             "keep_future": radar.utc_stamp(now + timedelta(minutes=5)),
         }
@@ -75,6 +77,76 @@ class StorySignatureTest(unittest.TestCase):
         self.assertEqual(set(pruned), {"keep_recent", "keep_edge", "keep_future"})
         self.assertEqual(radar.prune_sent_stories(None, now), {})
         self.assertEqual(radar.prune_sent_stories([], now), {})
+
+    def test_covered_seen_urls_exclude_baseline_only_entries(self):
+        sources_state = {
+            "old": {"seen": {"https://www.example.com/story/": "2026-12-20T00:00:00Z"}},
+            "new": {
+                "seen": {
+                    "https://news.example/base": "2026-12-22T00:00:00Z",
+                    "https://news.example/fresh": "2026-12-23T00:00:00Z",
+                },
+                "baseline_seen": {"https://news.example/base": "2026-12-22T00:00:00Z"},
+            },
+            "tagged": {"seen": {"tag:github.com,2008:Repository/1/v1.0": "2026-12-22T00:00:00Z"}},
+            "codex": {"seen": {"tag:github.com,2008:Repository/1/v1.0": "2026-12-22T00:00:00Z"}},
+        }
+        self.assertEqual(radar.covered_seen_urls(sources_state), {"https://example.com/story", "https://news.example/fresh"})
+        self.assertEqual(radar.covered_seen_urls(None), set())
+        results = [
+            (
+                {"key": "codex"},
+                [{"id": "tag:github.com,2008:Repository/1/v1.0", "url": "https://github.com/openai/codex/releases/tag/v1.0"}],
+                None,
+            ),
+            (
+                {"key": "new"},
+                [{"id": "https://news.example/base", "url": "https://news.example/base"}],
+                None,
+            ),
+        ]
+        covered = radar.covered_seen_urls(sources_state, results)
+        self.assertIn("https://github.com/openai/codex/releases/tag/v1.0", covered)
+        self.assertNotIn("https://news.example/base", covered)
+
+    def test_ai_tldr_compares_resolved_link_and_title_with_sent_sources_and_seen(self):
+        ai_source = {"key": "ai-tldr", "name": "AI/TLDR", "kind": "tips", "ai_tldr": True, "resolve_links": True}
+        official = {"key": "openai", "name": "OpenAI news", "kind": "lab"}
+        stamp = "2026-12-23T08:00:00Z"
+        sent_item = {
+            "title": "OpenAI ships a brand new model with better reasoning",
+            "url": "https://sent.example/story/",
+        }
+        sent_stories = {signature: stamp for signature in radar.story_signatures(sent_item)}
+        entries = [
+            ("primary", official, {"title": "Primary official announcement of a new model today", "url": "https://primary.example/new-story/"}),
+            ("url-dupe", ai_source, {"title": "A different AI TLDR headline", "url": "https://sent.example/story?utm_source=feed"}),
+            ("title-dupe", ai_source, {"title": "OpenAI ships a brand new model with better reasoning", "url": "https://ai-tldr.dev/releases/title-dupe/"}),
+            ("seen-dupe", ai_source, {"title": "AINews summary of a story already seen before", "url": "https://seen.example/covered/"}),
+            ("same-run-dupe", ai_source, {"title": "AI TLDR rewrites the official primary item headline", "url": "https://primary.example/new-story"}),
+            ("unique", ai_source, {"title": "Something genuinely missing from the primary radar run", "url": "https://ai-tldr.dev/releases/unique/"}),
+        ]
+        lines = [name for name, _source, _item in entries]
+        line_items = {name: (source, item) for name, source, item in entries}
+        stats = {}
+        kept, dropped = radar.filter_webhook_lines(
+            lines, line_items, sent_stories, {"https://seen.example/covered"}, stats
+        )
+        self.assertEqual(kept, ["primary", "unique"])
+        self.assertEqual(dropped, 4)
+        self.assertEqual(stats["deduped"], 4)
+        self.assertEqual(stats["excluded"], 0)
+
+    def test_resolve_ai_tldr_links_is_capped_per_run(self):
+        source = {"key": "ai-tldr", "resolve_links": True}
+        items = [{"url": "https://ai-tldr.dev/releases/%d/" % index} for index in range(7)]
+        new_items = [(source, item) for item in items]
+        with mock.patch.object(radar, "resolve_ai_tldr_primary", side_effect=lambda url: url + "primary") as resolver:
+            resolved, attempted = radar.resolve_ai_tldr_links(new_items)
+        self.assertEqual((resolved, attempted), (5, 5))
+        self.assertEqual(resolver.call_count, 5)
+        self.assertTrue(items[4]["url"].endswith("primary"))
+        self.assertEqual(items[5]["url"], "https://ai-tldr.dev/releases/5/")
 
     def test_filter_dedupes_only_flagged_repeats_and_protects_official_lines(self):
         official = {"key": "lab", "name": "Official Lab", "kind": "lab"}
@@ -163,7 +235,7 @@ class StoryDedupeMainTest(unittest.TestCase):
         self.state_path = os.path.join(self.temp_dir.name, "seen.json")
         self.sources = {
             key: next(source for source in radar.SOURCES if source["key"] == key)
-            for key in ("openai", "techcrunch-ai", "the-decoder")
+            for key in ("openai", "techcrunch-ai", "the-decoder", "ai-tldr", "hf-blog")
         }
 
     def item(self, item_id, title, url):
@@ -273,6 +345,106 @@ class StoryDedupeMainTest(unittest.TestCase):
         self.assertIn("story dedupe: 1 repeat(s) kept in vault, skipped webhook", output)
         saved = self.read_state()
         self.assertIn("dec-repeat", saved["sources"]["the-decoder"]["seen"])
+
+    def test_ai_tldr_same_run_keeps_primary_line_and_resolves_new_link(self):
+        recent = radar.utc_stamp(datetime.now(timezone.utc) - timedelta(minutes=10))
+        state = {
+            "version": 1,
+            "last_webhook_at": recent,
+            "sources": {
+                "openai": {"seen": {"old-openai": "2020-01-01T00:00:00Z"}},
+                "ai-tldr": {"seen": {"old-ai-tldr": "2020-01-01T00:00:00Z"}},
+            },
+            "daily_counts": {},
+        }
+        primary_url = "https://openai.com/index/newmodel/"
+        official_item = self.item("official-1", "OpenAI launches NewModel with video tools", primary_url)
+        ai_item = self.item(
+            "https://ai-tldr.dev/releases/openai-newmodel/",
+            "OpenAI NewModel — a fresh summary headline from AI/TLDR",
+            "https://ai-tldr.dev/releases/openai-newmodel/",
+        )
+        pushed = []
+        with mock.patch.object(radar, "resolve_ai_tldr_primary", return_value=primary_url) as resolver:
+            code, output, requests = self.run_main(
+                state,
+                [
+                    (self.sources["openai"], [official_item], None),
+                    (self.sources["ai-tldr"], [ai_item], None),
+                ],
+                pushed,
+            )
+        self.assertEqual(code, 0)
+        self.assertEqual(resolver.call_count, 1)
+        self.assertEqual(len(pushed), 2)
+        self.assertTrue(any("AI/TLDR" in line and primary_url in line for line in pushed))
+        self.assertIn("ai-tldr: resolved 1/1 primary link(s)", output)
+        self.assertIn("story dedupe: 1 repeat(s) kept in vault, skipped webhook", output)
+        self.assertEqual(len(requests), 1)
+        payload = json.loads(requests[0].data.decode())
+        self.assertEqual(len(payload["lines"]), 1)
+        self.assertIn("OpenAI news", payload["lines"][0])
+        saved = self.read_state()
+        self.assertIn("https://ai-tldr.dev/releases/openai-newmodel/", saved["sources"]["ai-tldr"]["seen"])
+
+    def test_ai_tldr_suppressed_by_seen_entry_from_my_radar(self):
+        recent = radar.utc_stamp(datetime.now(timezone.utc) - timedelta(minutes=10))
+        covered_url = "https://www.anthropic.com/research/oss-scanner-dec-2026"
+        state = {
+            "version": 1,
+            "last_webhook_at": recent,
+            "sources": {
+                "openai": {"seen": {covered_url: "2026-12-22T00:00:00Z"}},
+                "ai-tldr": {"seen": {"old-ai-tldr": "2020-01-01T00:00:00Z"}},
+            },
+            "daily_counts": {},
+        }
+        ai_item = self.item(
+            "https://ai-tldr.dev/releases/oss-scanner/",
+            "OSS Scanner early results summary headline",
+            "https://ai-tldr.dev/releases/oss-scanner/",
+        )
+        pushed = []
+        with mock.patch.object(radar, "resolve_ai_tldr_primary", return_value=covered_url):
+            code, output, requests = self.run_main(state, [(self.sources["ai-tldr"], [ai_item], None)], pushed)
+        self.assertEqual(code, 0)
+        self.assertEqual(requests, [])
+        self.assertEqual(len(pushed), 1)
+        self.assertIn(covered_url, pushed[0])
+        self.assertIn("story dedupe: 1 repeat(s) kept in vault, skipped webhook", output)
+        saved = self.read_state()
+        self.assertIn("https://ai-tldr.dev/releases/oss-scanner/", saved["sources"]["ai-tldr"]["seen"])
+
+    def test_ai_tldr_baseline_only_seen_entry_does_not_suppress_wake(self):
+        recent = radar.utc_stamp(datetime.now(timezone.utc) - timedelta(minutes=10))
+        primary_url = "https://www.kimi.ai/blog/kimi-k3-2-flash"
+        state = {
+            "version": 1,
+            "last_webhook_at": recent,
+            "sources": {
+                "hf-blog": {
+                    "seen": {primary_url: "2026-12-22T00:00:00Z"},
+                    "baseline_seen": {primary_url: "2026-12-22T00:00:00Z"},
+                },
+                "ai-tldr": {"seen": {"old-ai-tldr": "2020-01-01T00:00:00Z"}},
+            },
+            "daily_counts": {},
+        }
+        ai_item = self.item(
+            "https://ai-tldr.dev/releases/kimi-k3-2-flash/",
+            "Kimi K3.2 Flash — fast low-cost Kimi model release",
+            "https://ai-tldr.dev/releases/kimi-k3-2-flash/",
+        )
+        pushed = []
+        with mock.patch.object(radar, "resolve_ai_tldr_primary", return_value=primary_url):
+            code, output, requests = self.run_main(state, [(self.sources["ai-tldr"], [ai_item], None)], pushed)
+        self.assertEqual(code, 0)
+        self.assertEqual(len(pushed), 1)
+        self.assertEqual(len(requests), 1)
+        payload = json.loads(requests[0].data.decode())
+        self.assertEqual(len(payload["lines"]), 1)
+        self.assertIn("AI/TLDR", payload["lines"][0])
+        self.assertIn(primary_url, payload["lines"][0])
 
 
 if __name__ == "__main__":

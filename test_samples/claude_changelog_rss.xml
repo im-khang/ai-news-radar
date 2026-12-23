@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Claude changelog</title>
+    <link>https://claude.com/changelog</link>
+    <item>
+      <title>The experimental advisor in Claude Code turns off in January</title>
+      <link>https://claude.com/changelog/claude-code-advisor-turns-off-by-default</link>
+      <guid>https://claude.com/changelog/claude-code-advisor-turns-off-by-default</guid>
+      <pubDate>Tue, 22 Dec 2026 17:09:39 GMT</pubDate>
+    </item>
+    <item>
+      <title>Console API keys can now only view and test telemetry destinations</title>
+      <link>https://claude.com/changelog/api-keys-view-telemetry-destinations</link>
+      <guid>https://claude.com/changelog/api-keys-view-telemetry-destinations</guid>
+      <pubDate>Tue, 22 Dec 2026 16:35:11 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

@@ -16,7 +16,6 @@ NEW_SOURCES = [
     ("cocoindex", "CocoIndex", "https://cocoindex.io/blogs/rss.xml", "tips"),
     ("tereza", "Tereza Tizkova", "https://www.terezatizkova.com/feed.xml", "tips"),
     ("raw", "RAW Works", "https://raw.works/index.xml", "tips"),
-    ("agenticcoding", "Agentic Coding", "https://agenticcoding.substack.com/feed", "tips"),
 ]
 
 EXPANDED_SOURCES = [
@@ -44,7 +43,80 @@ EXPANDED_SOURCES = [
     ("hn-show", "Hacker News Show AI", "https://hnrss.org/show?q=AI&points=30", "tips", False, False),
     ("deepseek-hf", "DeepSeek on Hugging Face", "https://huggingface.co/api/models?author=deepseek-ai&sort=createdAt&direction=-1&limit=50", "model", False, False),
     ("qwen-hf", "Qwen on Hugging Face", "https://huggingface.co/api/models?author=Qwen&sort=createdAt&direction=-1&limit=50", "model", False, False),
+    ("meta-news", "Meta news", "https://about.fb.com/news/feed/", "lab", True, False),
+    ("meta-eng", "Meta Engineering blog", "https://engineering.fb.com/feed/", "tips", True, False),
+    ("meta-hf", "Meta on Hugging Face", "https://huggingface.co/api/models?author=facebook&sort=createdAt&direction=-1&limit=50", "model", False, False),
+    ("moonshot-hf", "Moonshot AI on Hugging Face", "https://huggingface.co/api/models?author=moonshotai&sort=createdAt&direction=-1&limit=50", "model", False, False),
+    ("minimax-hf", "MiniMax on Hugging Face", "https://huggingface.co/api/models?author=MiniMaxAI&sort=createdAt&direction=-1&limit=50", "model", False, False),
+    ("zai-hf", "Z.ai on Hugging Face", "https://huggingface.co/api/models?author=zai-org&sort=createdAt&direction=-1&limit=50", "model", False, False),
+    ("bfl-hf", "Black Forest Labs on Hugging Face", "https://huggingface.co/api/models?author=black-forest-labs&sort=createdAt&direction=-1&limit=50", "model", False, False),
+    ("runway-hf", "Runway on Hugging Face", "https://huggingface.co/api/models?author=runwayml&sort=createdAt&direction=-1&limit=50", "model", False, False),
+    ("mistral-hf", "Mistral on Hugging Face", "https://huggingface.co/api/models?author=mistralai&sort=createdAt&direction=-1&limit=50", "model", False, False),
+    ("elevenlabs", "ElevenLabs blog", "https://elevenlabs.io/blog/rss.xml", "tips", False, False),
+    ("apple-ml", "Apple Machine Learning Research", "https://machinelearning.apple.com/rss.xml", "lab", False, False),
+    ("kimi-blog", "Kimi blog", "https://www.kimi.ai/blog", "lab", False, False),
+    ("runway-news", "Runway news", "https://runway.com/sitemap-pages.xml", "lab", False, False),
+    ("bfl-blog", "Black Forest Labs blog", "https://bfl.ai/sitemap.xml", "lab", False, False),
+    ("anthropic-research", "Anthropic Research", "https://www.anthropic.com/sitemap.xml", "lab", False, False),
+    ("platform-release", "Claude Platform release notes", "https://platform.claude.com/docs/en/release-notes/feed.xml", "lab", False, False),
+    ("claude-changelog", "Claude changelog", "https://claude.com/changelog/rss.xml", "lab", False, False),
+    ("openai-dev-blog", "OpenAI Developers blog", "https://developers.openai.com/blog", "lab", False, False),
+    ("openai-dev-changelog", "OpenAI API changelog", "https://developers.openai.com/api/docs/changelog", "lab", False, False),
+    ("openai-alignment", "OpenAI Safety and Alignment", "https://openai.com/safety-alignment/", "lab", False, False),
+    ("openai-misalignment", "OpenAI misalignment reports", "https://openai.com/safety-alignment/misalignment-reports/", "lab", False, False),
+    ("metr", "METR", "https://metr.org/sitemap.xml", "lab", False, False),
+    ("aa-articles", "Artificial Analysis", "https://artificialanalysis.ai/articles", "tips", False, False),
+    ("antigravity", "Google Antigravity blog", "https://antigravity.google/blog/rss.xml", "lab", False, False),
+    ("jfrog-research", "JFrog Security Research", "https://research.jfrog.com/rss.xml", "tips", False, False),
+    ("anthropics-repos", "Anthropic GitHub repos", "https://api.github.com/orgs/anthropics/repos?sort=created&direction=desc&per_page=30&type=public", "repo", False, False),
+    ("ai-tldr", "AI/TLDR", "https://ai-tldr.dev/feed.xml", "tips", False, False),
 ]
+
+SOURCE_PARSERS = {
+    "deepseek-hf": "hf_models",
+    "qwen-hf": "hf_models",
+    "meta-hf": "hf_models",
+    "moonshot-hf": "hf_models",
+    "minimax-hf": "hf_models",
+    "zai-hf": "hf_models",
+    "bfl-hf": "hf_models",
+    "runway-hf": "hf_models",
+    "mistral-hf": "hf_models",
+    "kimi-blog": "kimi_blog",
+    "runway-news": "sitemap",
+    "bfl-blog": "sitemap",
+    "anthropic-research": "sitemap",
+    "metr": "sitemap",
+    "openai-dev-blog": "devopenai_blog",
+    "openai-dev-changelog": "devopenai_changelog",
+    "openai-alignment": "openai_alignment",
+    "openai-misalignment": "openai_alignment",
+    "aa-articles": "aa_articles",
+    "anthropics-repos": "github_org_repos",
+}
+
+HF_ORG_SOURCES = {
+    "deepseek-hf": "deepseek-ai",
+    "qwen-hf": "Qwen",
+    "meta-hf": "facebook",
+    "moonshot-hf": "moonshotai",
+    "minimax-hf": "MiniMaxAI",
+    "zai-hf": "zai-org",
+    "bfl-hf": "black-forest-labs",
+    "runway-hf": "runwayml",
+    "mistral-hf": "mistralai",
+}
+
+DATE_ONLY_SOURCES = {
+    "apple-ml", "kimi-blog", "runway-news", "bfl-blog", "platform-release",
+    "openai-dev-blog", "openai-dev-changelog", "openai-alignment", "openai-misalignment",
+    "aa-articles", "jfrog-research",
+}
+
+PAGE_GUARD_SOURCES = {
+    "kimi-blog", "runway-news", "bfl-blog", "anthropic-research", "openai-dev-blog",
+    "openai-dev-changelog", "openai-alignment", "openai-misalignment", "metr", "aa-articles",
+}
 
 
 class SourcesTest(unittest.TestCase):
@@ -59,7 +131,7 @@ class SourcesTest(unittest.TestCase):
         keys = [source["key"] for source in radar.SOURCES]
         start = keys.index("github-blog") + 1
         self.assertEqual(keys[start:start + len(NEW_SOURCES)], [row[0] for row in NEW_SOURCES])
-        self.assertEqual(len(keys), 49)
+        self.assertEqual(len(keys), 75)
 
     def test_new_sources_have_exact_fields(self):
         for key, name, url, kind in NEW_SOURCES:
@@ -80,10 +152,12 @@ class SourcesTest(unittest.TestCase):
             self.assertEqual(source["kind"], kind)
             self.assertIn(source["kind"], radar.KINDS)
             self.assertNotEqual(source["kind"], "roundup")
-            self.assertEqual(source["parser"], "hf_models" if key in ("deepseek-hf", "qwen-hf") else "feed")
+            self.assertEqual(source["parser"], SOURCE_PARSERS.get(key, "feed"))
             self.assertEqual(bool(source.get("ai_filter")), ai_filter)
             self.assertEqual(bool(source.get("story_dedupe")), story_dedupe)
-            self.assertEqual(source.get("freshness", "exact"), "exact")
+            expected_freshness = "date" if key in DATE_ONLY_SOURCES else "exact"
+            self.assertEqual(source.get("freshness", "exact"), expected_freshness)
+            self.assertEqual(bool(source.get("page_guard")), key in PAGE_GUARD_SOURCES)
             self.assertNotIn("daily_cap", source)
 
     def test_existing_caps_and_roundup_sources_unchanged(self):
@@ -104,7 +178,7 @@ class SourcesTest(unittest.TestCase):
 <item><title>New AI agent model released</title><link>https://example.invalid/ai</link><guid>ai-1</guid><pubDate>Wed, 23 Dec 2026 03:00:00 GMT</pubDate><description>Machine learning tools for teams.</description></item>
 <item><title>Quarterly office update</title><link>https://example.invalid/office</link><guid>office-1</guid><pubDate>Wed, 23 Dec 2026 04:00:00 GMT</pubDate><description>Teams moved floors this week.</description></item>
 </channel></rss>"""
-        for key in ("vercel", "ms-research", "nvidia-blog", "nvidia-dev"):
+        for key in ("vercel", "ms-research", "nvidia-blog", "nvidia-dev", "meta-news", "meta-eng"):
             source = dict(self.source(key), url="https://example.invalid/feed")
             items = radar.parse_source(source, feed)
             self.assertEqual([item["id"] for item in items], ["ai-1"], key)
@@ -124,7 +198,7 @@ class SourcesTest(unittest.TestCase):
     def test_hf_org_model_sources_query_newest_first(self):
         import urllib.parse
 
-        for key, author in (("deepseek-hf", "deepseek-ai"), ("qwen-hf", "Qwen")):
+        for key, author in HF_ORG_SOURCES.items():
             source = self.source(key)
             query = urllib.parse.parse_qs(urllib.parse.urlsplit(source["url"]).query)
             self.assertEqual(query.get("author"), [author], key)
@@ -138,6 +212,29 @@ class SourcesTest(unittest.TestCase):
             self.assertNotIn("daily_cap", source)
             self.assertFalse(source.get("story_dedupe"))
 
+    def test_ai_tldr_source_uses_updated_and_resolves_links(self):
+        source = self.source("ai-tldr")
+        self.assertEqual(source["parser"], "feed")
+        self.assertEqual(source["kind"], "tips")
+        self.assertTrue(source.get("prefer_updated"))
+        self.assertTrue(source.get("resolve_links"))
+        self.assertTrue(source.get("ai_tldr"))
+        self.assertFalse(source.get("story_dedupe"))
+        self.assertEqual(source.get("freshness", "exact"), "exact")
+
+    def test_page_sources_filters_and_sitemap_settings(self):
+        anthropic = self.source("anthropic-research")
+        self.assertEqual(anthropic["include"], ["https://www.anthropic.com/research/"])
+        self.assertEqual(anthropic["exclude"], ["https://www.anthropic.com/research/team/"])
+        metr = self.source("metr")
+        self.assertEqual(metr["include"], ["https://metr.org/blog/", "https://metr.org/notes/"])
+        runway = self.source("runway-news")
+        self.assertEqual(runway["include"], ["https://runway.com/news/"])
+        bfl = self.source("bfl-blog")
+        self.assertEqual(bfl["include"], ["https://bfl.ai/blog/"])
+        self.assertEqual(self.source("anthropics-repos")["parser"], "github_org_repos")
+        self.assertEqual(self.source("openai-dev-changelog")["parser"], "devopenai_changelog")
+
     def test_qwen_hf_source_parses_models_newest_first(self):
         payload = b"""[
           {"id":"Qwen/Qwen4-35B-A3B-FP8","createdAt":"2026-12-03T02:46:44.000Z","likes":10},
@@ -150,10 +247,11 @@ class SourcesTest(unittest.TestCase):
         self.assertEqual(items[0]["url"], "https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8")
         self.assertEqual(items[0]["id"], items[0]["url"])
 
-    def test_six_tips_and_thursdai_roundup(self):
+    def test_five_tips_and_thursdai_roundup(self):
         kinds = [self.source(key)["kind"] for key, _name, _url, _kind in NEW_SOURCES]
-        self.assertEqual(kinds.count("tips"), 6)
+        self.assertEqual(kinds.count("tips"), 5)
         self.assertEqual(self.source("thursdai")["kind"], "roundup")
+        self.assertNotIn("agenticcoding", [source["key"] for source in radar.SOURCES])
 
     def test_new_sources_use_default_exact_freshness_without_cap(self):
         old = {"id": "old", "published": (self.now_utc - timedelta(days=2)).strftime("%Y-%m-%dT%H:%M:%SZ")}
