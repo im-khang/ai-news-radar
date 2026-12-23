@@ -5,9 +5,13 @@
       "date": "2026-12-22"
     }
   },
-  "last_webhook_at": "2026-12-23T14:06:18Z",
+  "last_webhook_at": "2026-12-23T15:02:14Z",
   "sent_stories": {
     "t:friend s ai pendant is now 999 per month": "2026-12-23T14:06:18Z",
+    "t:hugging face s commit history exposed an attacker s ai infrastructure testing lab": "2026-12-23T15:02:14Z",
+    "t:openai best practices for persistent mode skydive and dots": "2026-12-23T15:02:14Z",
+    "u:https://latent.space/p/openai-agentic-modes": "2026-12-23T15:02:14Z",
+    "u:https://research.jfrog.com/post/hf-commit-history-exposed-an-attackers-ai-infrastructure-testing-lab": "2026-12-23T15:02:14Z",
     "u:https://theverge.com/ai-artificial-intelligence/1061968/friend-ai-pendant-999": "2026-12-23T14:06:18Z"
   },
   "sources": {
@@ -1319,6 +1323,7 @@
         "tag:github.com,2008:Repository/965415649/rust-v0.180.0-alpha.8": "2026-12-18T22:23:08Z",
         "tag:github.com,2008:Repository/965415649/rust-v0.180.0-alpha.9": "2026-12-18T22:34:06Z",
         "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.1": "2026-12-22T19:20:38Z",
+        "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.10": "2026-12-23T14:58:17Z",
         "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.2": "2026-12-22T21:16:53Z",
         "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.3": "2026-12-22T22:56:36Z",
         "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.4": "2026-12-23T01:58:18Z",
@@ -2308,6 +2313,7 @@
       "seen": {
         "https://research.jfrog.com/post/agent-akeout-hugging-face-model-delivers-a-ret-and-monero-miner-exclusively-to-agents/": "2026-12-15T00:00:00Z",
         "https://research.jfrog.com/post/all-you-need-to-know-about-cve-2026-143945/": "2026-12-17T00:00:00Z",
+        "https://research.jfrog.com/post/hf-commit-history-exposed-an-attackers-ai-infrastructure-testing-lab/": "2026-12-23T00:00:00Z",
         "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/": "2026-12-21T00:00:00Z",
         "https://research.jfrog.com/post/port-scanner-to-telegram-backdoor/": "2026-12-16T00:00:00Z",
         "https://research.jfrog.com/post/pymilvus-pypi-compromise/": "2026-12-22T00:00:00Z",
@@ -2367,6 +2373,7 @@
         "urn:latent-space:post:post_7d0f3d91-202f-425b-bcdd-ccff36c01bc3": "2026-12-17T15:00:00Z",
         "urn:latent-space:post:post_92737ffe-f24e-4730-8e56-69bc4c4bbd91": "2026-12-17T08:45:17Z",
         "urn:latent-space:post:post_a31d579b-d44b-4d9c-bc4e-493469d27fff": "2026-12-12T04:30:34Z",
+        "urn:latent-space:post:post_ce6a9ef5-b132-4827-81b2-0a6c89ad89ea": "2026-12-23T15:00:00Z",
         "urn:latent-space:post:post_f58d054c-a12a-475e-bd66-05e99bd712af": "2026-12-16T05:10:37Z"
       }
     },
