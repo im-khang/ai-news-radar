@@ -5,7 +5,11 @@
       "date": "2026-12-22"
     }
   },
-  "last_webhook_at": "2026-12-23T13:55:32Z",
+  "last_webhook_at": "2026-12-23T14:06:18Z",
+  "sent_stories": {
+    "t:friend s ai pendant is now 999 per month": "2026-12-23T14:06:18Z",
+    "u:https://theverge.com/ai-artificial-intelligence/1061968/friend-ai-pendant-999": "2026-12-23T14:06:18Z"
+  },
   "sources": {
     "agenticcoding": {
       "seen": {
@@ -3565,7 +3569,8 @@
         "https://www.theverge.com/?p=1061155": "2026-12-23T12:30:00Z",
         "https://www.theverge.com/?p=1061344": "2026-12-22T19:43:10Z",
         "https://www.theverge.com/?p=1061790": "2026-12-22T22:54:35Z",
-        "https://www.theverge.com/?p=1061905": "2026-12-23T10:39:56Z"
+        "https://www.theverge.com/?p=1061905": "2026-12-23T10:39:56Z",
+        "https://www.theverge.com/?p=1061968": "2026-12-23T14:03:21Z"
       }
     },
     "vllm": {
