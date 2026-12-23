@@ -5,11 +5,12 @@
       "date": "2026-12-22"
     }
   },
-  "last_webhook_at": "2026-12-23T19:11:44Z",
+  "last_webhook_at": "2026-12-23T20:12:38Z",
   "sent_stories": {
     "t:anthropic s ai models could get better at evading oversight ai safety researchers warn": "2026-12-23T16:08:11Z",
     "t:ars live from an ai bill of rights to state level action": "2026-12-23T16:08:11Z",
     "t:avoid americanisms drowning in ai complaints uk judge suggests better prompts": "2026-12-23T18:36:42Z",
+    "t:beyond prefill decode scaling open weight multimodal llms with tepd disaggregation": "2026-12-23T20:12:38Z",
     "t:build a website that stops looking like ai slop in 32 minutes": "2026-12-23T17:09:20Z",
     "t:centralize your dashboards in aws quick with agentic bi migration": "2026-12-23T16:23:47Z",
     "t:chip crunch expected to worsen in 2027 as trump warns of large scale trade war": "2026-12-23T17:24:32Z",
@@ -39,9 +40,11 @@
     "u:https://arstechnica.com/ai/2026/12/avoid-americanisms-drowning-in-ai-complaints-uk-judge-suggests-better-prompts": "2026-12-23T18:36:42Z",
     "u:https://arstechnica.com/tech-policy/2026/12/chip-crunch-expected-to-worsen-in-2027-as-trump-warns-of-large-scale-trade-war": "2026-12-23T17:24:32Z",
     "u:https://aws.amazon.com/blogs/machine-learning/centralize-your-dashboards-in-aws-quick-with-agentic-bi-migration": "2026-12-23T16:23:47Z",
+    "u:https://blog.cloudflare.com/tepd-disaggregation": "2026-12-23T20:12:38Z",
     "u:https://elevenlabs.io/blog/transcribe-long-audio-video-files": "2026-12-23T18:36:42Z",
     "u:https://fortressofdoors.com/the-great-ai-freakout-is-coming": "2026-12-23T15:58:19Z",
     "u:https://github.com/anomalyco/opencode/releases/tag/cli-rs-v0.1.0-preview.9": "2026-12-23T17:55:31Z",
+    "u:https://huggingface.co/zai-org/GLM-5.4": "2026-12-23T20:12:38Z",
     "u:https://latent.space/p/openai-agentic-modes": "2026-12-23T15:02:14Z",
     "u:https://nobsai.news/p/build-a-website-that-stops-looking": "2026-12-23T17:09:20Z",
     "u:https://openai.com/index/animating-worlds": "2026-12-23T17:09:20Z",
@@ -1256,7 +1259,8 @@
         "01M9XTXXDZWVABSFD09CHG3BWB": "2026-12-16T14:00:00Z",
         "01M9XX5NJ8NNKGBV1F4T5F9V3H": "2026-12-16T14:01:07Z",
         "01MAFBE9Y3Q6P5T5T6T1D3RJBV": "2026-12-22T17:10:18Z",
-        "01MAFQBDWXXVWJMYWVG0KB51M4": "2026-12-22T20:50:57Z"
+        "01MAFQBDWXXVWJMYWVG0KB51M4": "2026-12-22T20:50:57Z",
+        "01MAJ6J2FRJKHAMR2R7EGAATC3": "2026-12-23T20:11:04Z"
       }
     },
     "cocoindex": {
@@ -2052,7 +2056,8 @@
         "https://huggingface.co/nvidia/Nemotron-Labs-Cascade-3-30B-A3B": "2026-12-18T05:31:50Z",
         "https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B": "2026-12-07T18:55:29Z",
         "https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF": "2026-12-18T22:10:22Z",
-        "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF": "2026-12-03T04:11:31Z"
+        "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF": "2026-12-03T04:11:31Z",
+        "https://huggingface.co/zai-org/GLM-5.4": "2026-12-01T12:44:53Z"
       }
     },
     "hf-papers": {
