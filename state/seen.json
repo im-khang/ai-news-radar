@@ -5,7 +5,7 @@
       "date": "2026-12-22"
     }
   },
-  "last_webhook_at": "2026-12-23T11:47:45Z",
+  "last_webhook_at": "2026-12-23T11:52:57Z",
   "sources": {
     "agenticcoding": {
       "seen": {
@@ -168,7 +168,8 @@
         "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.5": "2026-12-23T03:36:58Z",
         "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.6": "2026-12-23T05:14:18Z",
         "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.7": "2026-12-23T07:59:14Z",
-        "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.8": "2026-12-23T09:34:54Z"
+        "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.8": "2026-12-23T09:34:54Z",
+        "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.9": "2026-12-23T11:47:25Z"
       }
     },
     "deepmind": {
@@ -557,6 +558,7 @@
         "https://huggingface.co/papers/2612.36998": "2026-12-22T00:00:00Z",
         "https://huggingface.co/papers/2612.37373": "2026-12-22T00:00:00Z",
         "https://huggingface.co/papers/2612.37516": "2026-12-22T00:00:00Z",
+        "https://huggingface.co/papers/2612.37522": "2026-12-22T00:00:00Z",
         "https://huggingface.co/papers/2612.37602": "2026-12-22T00:00:00Z",
         "https://huggingface.co/papers/2612.37715": "2026-12-22T00:00:00Z",
         "https://huggingface.co/papers/2612.37736": "2026-12-22T00:00:00Z",
