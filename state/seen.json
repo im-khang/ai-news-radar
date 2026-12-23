@@ -5,13 +5,15 @@
       "date": "2026-12-22"
     }
   },
-  "last_webhook_at": "2026-12-23T15:02:14Z",
+  "last_webhook_at": "2026-12-23T15:12:46Z",
   "sent_stories": {
+    "t:coding agents can pause their own work to rewrite the software that runs them": "2026-12-23T15:12:46Z",
     "t:friend s ai pendant is now 999 per month": "2026-12-23T14:06:18Z",
     "t:hugging face s commit history exposed an attacker s ai infrastructure testing lab": "2026-12-23T15:02:14Z",
     "t:openai best practices for persistent mode skydive and dots": "2026-12-23T15:02:14Z",
     "u:https://latent.space/p/openai-agentic-modes": "2026-12-23T15:02:14Z",
     "u:https://research.jfrog.com/post/hf-commit-history-exposed-an-attackers-ai-infrastructure-testing-lab": "2026-12-23T15:02:14Z",
+    "u:https://the-decoder.com/coding-agents-can-pause-their-own-work-to-rewrite-the-software-that-runs-them": "2026-12-23T15:12:46Z",
     "u:https://theverge.com/ai-artificial-intelligence/1061968/friend-ai-pendant-999": "2026-12-23T14:06:18Z"
   },
   "sources": {
@@ -6495,7 +6497,8 @@
         "https://the-decoder.com/?p=44646": "2026-12-22T19:28:55Z",
         "https://the-decoder.com/?p=44657": "2026-12-23T08:35:56Z",
         "https://the-decoder.com/?p=44667": "2026-12-23T11:25:58Z",
-        "https://the-decoder.com/?p=44676": "2026-12-23T12:10:16Z"
+        "https://the-decoder.com/?p=44676": "2026-12-23T12:10:16Z",
+        "https://the-decoder.com/?p=44680": "2026-12-23T15:06:09Z"
       }
     },
     "thursdai": {
