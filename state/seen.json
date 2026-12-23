@@ -5,13 +5,14 @@
       "date": "2026-12-22"
     }
   },
-  "last_webhook_at": "2026-12-23T16:23:47Z",
+  "last_webhook_at": "2026-12-23T16:45:38Z",
   "sent_stories": {
     "t:anthropic s ai models could get better at evading oversight ai safety researchers warn": "2026-12-23T16:08:11Z",
     "t:ars live from an ai bill of rights to state level action": "2026-12-23T16:08:11Z",
     "t:centralize your dashboards in aws quick with agentic bi migration": "2026-12-23T16:23:47Z",
     "t:claude 5 6 structured outputs new stop reason when json misses the schema": "2026-12-23T16:03:14Z",
     "t:claude is refusing to do a ton of math now": "2026-12-23T15:17:22Z",
+    "t:cloudflare reports 3 000 jump in cyberattack response calls in december as ai hacking takes off": "2026-12-23T16:45:38Z",
     "t:coding agents can pause their own work to rewrite the software that runs them": "2026-12-23T15:12:46Z",
     "t:friend s ai pendant is now 999 per month": "2026-12-23T14:06:18Z",
     "t:google creative lab open sources eight skills that teach ai agents music theory and browser audio": "2026-12-23T15:52:56Z",
@@ -26,6 +27,7 @@
     "u:https://latent.space/p/openai-agentic-modes": "2026-12-23T15:02:14Z",
     "u:https://research.google/blog/transforming-raw-nmr-spectra-into-precise-molecular-structures": "2026-12-23T15:22:33Z",
     "u:https://research.jfrog.com/post/hf-commit-history-exposed-an-attackers-ai-infrastructure-testing-lab": "2026-12-23T15:02:14Z",
+    "u:https://techcrunch.com/2026/12/23/cloudflare-reports-3000-jump-in-cyberattack-response-calls-in-december-as-ai-hacking-takes-off": "2026-12-23T16:45:38Z",
     "u:https://the-decoder.com/coding-agents-can-pause-their-own-work-to-rewrite-the-software-that-runs-them": "2026-12-23T15:12:46Z",
     "u:https://the-decoder.com/google-creative-lab-open-sources-eight-skills-that-teach-ai-agents-music-theory-and-browser-audio": "2026-12-23T15:52:56Z",
     "u:https://theverge.com/ai-artificial-intelligence/1061968/friend-ai-pendant-999": "2026-12-23T14:06:18Z",
@@ -2150,6 +2152,7 @@
         "https://huggingface.co/papers/2612.32326": "2026-12-19T00:00:00Z",
         "https://huggingface.co/papers/2612.32383": "2026-12-19T00:00:00Z",
         "https://huggingface.co/papers/2612.32684": "2026-12-20T00:00:00Z",
+        "https://huggingface.co/papers/2612.32866": "2026-12-20T00:00:00Z",
         "https://huggingface.co/papers/2612.33016": "2026-12-20T00:00:00Z",
         "https://huggingface.co/papers/2612.33053": "2026-12-20T00:00:00Z",
         "https://huggingface.co/papers/2612.33075": "2026-12-20T00:00:00Z",
@@ -6438,7 +6441,8 @@
         "https://techcrunch.com/?p=3202534": "2026-12-22T15:45:15Z",
         "https://techcrunch.com/?p=3202558": "2026-12-22T16:41:50Z",
         "https://techcrunch.com/?p=3202768": "2026-12-22T20:43:51Z",
-        "https://techcrunch.com/?p=3202787": "2026-12-22T21:13:30Z"
+        "https://techcrunch.com/?p=3202787": "2026-12-22T21:13:30Z",
+        "https://techcrunch.com/?p=3203042": "2026-12-23T16:43:29Z"
       }
     },
     "tej": {
