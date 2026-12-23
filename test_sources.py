@@ -19,6 +19,32 @@ NEW_SOURCES = [
     ("agenticcoding", "Agentic Coding", "https://agenticcoding.substack.com/feed", "tips"),
 ]
 
+EXPANDED_SOURCES = [
+    ("opencode", "OpenCode releases", "https://github.com/sst/opencode/releases.atom", "lab", False, False),
+    ("gemini-cli", "Gemini CLI releases", "https://github.com/google-gemini/gemini-cli/releases.atom", "lab", False, False),
+    ("ollama", "Ollama releases", "https://github.com/ollama/ollama/releases.atom", "repo", False, False),
+    ("vllm", "vLLM releases", "https://github.com/vllm-project/vllm/releases.atom", "repo", False, False),
+    ("cursor", "Cursor changelog", "https://cursor.com/changelog/rss.xml", "lab", False, False),
+    ("vercel", "Vercel changelog", "https://vercel.com/atom", "tips", True, False),
+    ("hf-blog", "Hugging Face blog", "https://huggingface.co/blog/feed.xml", "tips", False, False),
+    ("google-research", "Google Research blog", "https://research.google/blog/rss/", "lab", False, False),
+    ("ms-research", "Microsoft Research blog", "https://www.microsoft.com/en-us/research/feed/", "lab", True, False),
+    ("nvidia-blog", "NVIDIA blog", "https://blogs.nvidia.com/feed/", "tips", True, False),
+    ("nvidia-dev", "NVIDIA Developer blog", "https://developer.nvidia.com/blog/feed", "tips", True, False),
+    ("aws-ml", "AWS Machine Learning blog", "https://aws.amazon.com/blogs/machine-learning/feed/", "tips", False, False),
+    ("cloudflare-ai", "Cloudflare AI blog", "https://blog.cloudflare.com/tag/ai/rss/", "tips", False, False),
+    ("techcrunch-ai", "TechCrunch AI", "https://techcrunch.com/category/artificial-intelligence/feed/", "tips", False, True),
+    ("verge-ai", "The Verge AI", "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", "tips", False, True),
+    ("ars-ai", "Ars Technica AI", "https://arstechnica.com/ai/feed/", "tips", False, True),
+    ("the-decoder", "The Decoder", "https://the-decoder.com/feed/", "tips", False, True),
+    ("marktechpost", "MarkTechPost", "https://www.marktechpost.com/feed/", "tips", False, True),
+    ("latent-space", "Latent Space", "https://www.latent.space/feed", "tips", False, False),
+    ("interconnects", "Interconnects", "https://www.interconnects.ai/feed", "tips", False, False),
+    ("dailydose", "DailyDose of DS", "https://blog.dailydoseofds.com/feed", "tips", False, False),
+    ("hn-show", "Hacker News Show AI", "https://hnrss.org/show?q=AI&points=30", "tips", False, False),
+    ("deepseek-hf", "DeepSeek on Hugging Face", "https://huggingface.co/api/models?author=deepseek-ai&sort=createdAt&direction=-1&limit=50", "model", False, False),
+]
+
 
 class SourcesTest(unittest.TestCase):
     def setUp(self):
@@ -30,8 +56,9 @@ class SourcesTest(unittest.TestCase):
 
     def test_new_sources_are_appended_after_github_blog(self):
         keys = [source["key"] for source in radar.SOURCES]
-        self.assertEqual(keys[-len(NEW_SOURCES):], [row[0] for row in NEW_SOURCES])
-        self.assertEqual(keys[keys.index("github-blog") + 1:], [row[0] for row in NEW_SOURCES])
+        start = keys.index("github-blog") + 1
+        self.assertEqual(keys[start:start + len(NEW_SOURCES)], [row[0] for row in NEW_SOURCES])
+        self.assertEqual(len(keys), 48)
 
     def test_new_sources_have_exact_fields(self):
         for key, name, url, kind in NEW_SOURCES:
@@ -40,6 +67,58 @@ class SourcesTest(unittest.TestCase):
             self.assertEqual(source["url"], url)
             self.assertEqual(source["parser"], "feed")
             self.assertEqual(source["kind"], kind)
+
+    def test_expanded_sources_have_exact_config_and_no_daily_cap(self):
+        keys = [source["key"] for source in radar.SOURCES]
+        self.assertEqual(len(keys), len(set(keys)))
+        self.assertEqual(keys[-len(EXPANDED_SOURCES):], [row[0] for row in EXPANDED_SOURCES])
+        for key, name, url, kind, ai_filter, story_dedupe in EXPANDED_SOURCES:
+            source = self.source(key)
+            self.assertEqual(source["name"], name)
+            self.assertEqual(source["url"], url)
+            self.assertEqual(source["kind"], kind)
+            self.assertIn(source["kind"], radar.KINDS)
+            self.assertNotEqual(source["kind"], "roundup")
+            self.assertEqual(source["parser"], "hf_models" if key == "deepseek-hf" else "feed")
+            self.assertEqual(bool(source.get("ai_filter")), ai_filter)
+            self.assertEqual(bool(source.get("story_dedupe")), story_dedupe)
+            self.assertEqual(source.get("freshness", "exact"), "exact")
+            self.assertNotIn("daily_cap", source)
+
+    def test_existing_caps_and_roundup_sources_unchanged(self):
+        self.assertEqual(self.source("github-trending")["daily_cap"], 10)
+        self.assertEqual(self.source("hn")["story_dedupe"], True)
+        for key in ("simon", "smol", "github-blog", "thursdai"):
+            self.assertNotIn("daily_cap", self.source(key))
+        self.assertEqual(self.source("smol")["kind"], "roundup")
+        self.assertEqual(self.source("thursdai")["kind"], "roundup")
+
+    def test_story_dedupe_only_on_aggregator_and_news_outlets(self):
+        flagged = {source["key"] for source in radar.SOURCES if source.get("story_dedupe")}
+        self.assertEqual(flagged, {"hn", "techcrunch-ai", "verge-ai", "ars-ai", "the-decoder", "marktechpost"})
+
+    def test_ai_filter_drops_non_ai_items_only_for_filtered_sources(self):
+        feed = b"""<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+<item><title>New AI agent model released</title><link>https://example.invalid/ai</link><guid>ai-1</guid><pubDate>Wed, 23 Dec 2026 03:00:00 GMT</pubDate><description>Machine learning tools for teams.</description></item>
+<item><title>Quarterly office update</title><link>https://example.invalid/office</link><guid>office-1</guid><pubDate>Wed, 23 Dec 2026 04:00:00 GMT</pubDate><description>Teams moved floors this week.</description></item>
+</channel></rss>"""
+        for key in ("vercel", "ms-research", "nvidia-blog", "nvidia-dev"):
+            source = dict(self.source(key), url="https://example.invalid/feed")
+            items = radar.parse_source(source, feed)
+            self.assertEqual([item["id"] for item in items], ["ai-1"], key)
+        unfiltered = dict(self.source("hf-blog"), url="https://example.invalid/feed")
+        self.assertEqual([item["id"] for item in radar.parse_source(unfiltered, feed)], ["ai-1", "office-1"])
+
+    def test_deepseek_hf_source_parses_models_and_dates(self):
+        payload = b"""[{"id":"deepseek-ai/DeepSeek-Test","createdAt":"2026-12-22T10:00:00.000Z","likes":1}]"""
+        source = self.source("deepseek-hf")
+        items = radar.parse_source(source, payload)
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["published"], "2026-12-22T10:00:00Z")
+        self.assertEqual(items[0]["url"], "https://huggingface.co/deepseek-ai/DeepSeek-Test")
+        self.assertEqual(items[0]["id"], items[0]["url"])
+        self.assertEqual(items[0]["title"], "deepseek-ai/DeepSeek-Test")
 
     def test_six_tips_and_thursdai_roundup(self):
         kinds = [self.source(key)["kind"] for key, _name, _url, _kind in NEW_SOURCES]

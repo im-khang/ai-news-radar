@@ -171,6 +171,7 @@ class HeartbeatStateTest(unittest.TestCase):
         saved = self.read_state()
         self.assertNotEqual(saved.get(radar.LAST_WEBHOOK_KEY), "2026-01-01T00:00:00Z")
         self.assertIsNotNone(radar.parse_utc_stamp(saved.get(radar.LAST_WEBHOOK_KEY)))
+        self.assertNotIn(radar.SENT_STORIES_KEY, saved)
 
     def test_heartbeat_sends_when_no_new_items_and_state_has_no_timestamp(self):
         state = self.base_state(seen={self.old_item["id"]: self.old_item["published"]})

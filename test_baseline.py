@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""Unit checks for first-run baselining and source failure isolation (no network)."""
+
+import contextlib
+import io
+import json
+import os
+import sys
+import tempfile
+import unittest
+from datetime import datetime, timedelta, timezone
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import radar  # noqa: E402
+
+
+class FakeResponse:
+    status = 200
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+
+class BaselineTest(unittest.TestCase):
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp_dir.cleanup)
+        self.state_path = os.path.join(self.temp_dir.name, "seen.json")
+
+    def source(self, key):
+        return next(source for source in radar.SOURCES if source["key"] == key)
+
+    def state(self):
+        recent = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        return {
+            "version": 1,
+            "sources": {},
+            "daily_counts": {},
+            "last_webhook_at": recent,
+        }
+
+    def write_state(self, state):
+        with open(self.state_path, "w", encoding="utf-8") as handle:
+            json.dump(state, handle)
+
+    def read_state(self):
+        with open(self.state_path, encoding="utf-8") as handle:
+            return json.load(handle)
+
+    def item(self, name):
+        return {
+            "id": "https://example.invalid/" + name,
+            "title": "Item " + name,
+            "url": "https://example.invalid/" + name,
+            "published": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        }
+
+    def run_main(self, state, results):
+        self.write_state(state)
+        output = io.StringIO()
+        requests = []
+
+        def fake_urlopen(request, timeout=0):
+            requests.append(request)
+            return FakeResponse()
+
+        with mock.patch.dict(os.environ, {"GROK_RADAR_WEBHOOK_URL": ""}, clear=False), mock.patch.object(
+            radar, "STATE_PATH", self.state_path
+        ), mock.patch.object(radar, "DRY_RUN", False), mock.patch.object(
+            radar, "TEST_HIT", False
+        ), mock.patch.object(
+            radar, "collect", return_value=results
+        ), mock.patch.object(
+            radar, "push_vault_lines", side_effect=lambda lines, date_str: list(lines)
+        ), mock.patch.object(
+            radar.urllib.request, "urlopen", side_effect=fake_urlopen
+        ), contextlib.redirect_stdout(output):
+            os.environ.pop("GROK_RADAR_WEBHOOK_KEY", None)
+            code = radar.main()
+        return code, output.getvalue(), requests
+
+    def test_first_run_baselines_new_sources_without_hits(self):
+        feed_source = self.source("hf-blog")
+        news_source = self.source("techcrunch-ai")
+        results = [
+            (feed_source, [self.item("a1"), self.item("a2")], None),
+            (news_source, [self.item("b1")], None),
+        ]
+        state = self.state()
+        code, output, requests = self.run_main(state, results)
+        self.assertEqual(code, 0)
+        self.assertEqual(requests, [])
+        self.assertIn("baseline recorded (no hits): hf-blog=2, techcrunch-ai=1", output)
+        self.assertNotIn("hit:", output)
+        self.assertIn("new items: 0", output)
+        saved = self.read_state()
+        self.assertIn("https://example.invalid/a1", saved["sources"]["hf-blog"]["seen"])
+        self.assertIn("https://example.invalid/a2", saved["sources"]["hf-blog"]["seen"])
+        self.assertIn("https://example.invalid/b1", saved["sources"]["techcrunch-ai"]["seen"])
+        self.assertEqual(saved["last_webhook_at"], state["last_webhook_at"])
+        self.assertNotIn("sent_stories", saved)
+
+        before = self.read_state()
+        code, output, requests = self.run_main(before, results)
+        self.assertEqual(code, 0)
+        self.assertEqual(requests, [])
+        self.assertNotIn("baseline recorded", output)
+        self.assertNotIn("new items: 1", output)
+        self.assertIn("new items: 0", output)
+        self.assertNotIn("state updated:", output)
+        self.assertEqual(self.read_state(), before)
+
+    def test_source_failing_on_first_fetch_baselines_on_first_later_success(self):
+        failing = self.source("nvidia-dev")
+        healthy = self.source("hf-blog")
+        healthy_items = [self.item("healthy")]
+        state = self.state()
+        code, output, requests = self.run_main(
+            state,
+            [(failing, [], "HTTP Error 500"), (healthy, healthy_items, None)],
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(requests, [])
+        self.assertIn("warning: nvidia-dev failed", output)
+        self.assertIn("baseline recorded (no hits): hf-blog=1", output)
+        self.assertNotIn("hit:", output)
+        saved = self.read_state()
+        self.assertNotIn("nvidia-dev", saved["sources"])
+        self.assertIn("https://example.invalid/healthy", saved["sources"]["hf-blog"]["seen"])
+
+        later_items = [self.item("late1"), self.item("late2")]
+        code, output, requests = self.run_main(
+            self.read_state(),
+            [(failing, later_items, None), (healthy, healthy_items, None)],
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(requests, [])
+        self.assertIn("baseline recorded (no hits): nvidia-dev=2", output)
+        self.assertNotIn("hit:", output)
+        saved = self.read_state()
+        self.assertIn("https://example.invalid/late1", saved["sources"]["nvidia-dev"]["seen"])
+        self.assertIn("https://example.invalid/late2", saved["sources"]["nvidia-dev"]["seen"])
+
+
+class CollectIsolationTest(unittest.TestCase):
+    def test_one_failing_source_does_not_fail_collect(self):
+        good = {"key": "good", "name": "Good", "url": "https://good.invalid/feed", "parser": "feed", "kind": "tips"}
+        bad = {"key": "bad", "name": "Bad", "url": "https://bad.invalid/feed", "parser": "feed", "kind": "tips"}
+        feed = b"""<?xml version="1.0"?><rss version="2.0"><channel><item>
+<title>Good item</title><link>https://example.invalid/good</link><guid>good-1</guid>
+<pubDate>Wed, 23 Dec 2026 03:00:00 GMT</pubDate></item></channel></rss>"""
+
+        def fake_fetch(url, tries=3, timeout=30):
+            if url == bad["url"]:
+                raise RuntimeError("boom")
+            return feed
+
+        with mock.patch.object(radar, "SOURCES", [bad, good]), mock.patch.object(radar, "fetch", side_effect=fake_fetch):
+            results = radar.collect()
+        self.assertEqual([row[0]["key"] for row in results], ["bad", "good"])
+        self.assertEqual(results[0][1], [])
+        self.assertTrue(results[0][2])
+        self.assertIsNone(results[1][2])
+        self.assertEqual([item["id"] for item in results[1][1]], ["good-1"])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

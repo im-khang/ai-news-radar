@@ -29,7 +29,9 @@ TEST_HIT = os.environ.get("RADAR_TEST_HIT", "").strip().lower() in ("1", "true",
 
 KINDS = {"lab", "repo", "paper", "model", "space", "launch", "tips", "roundup"}
 HEARTBEAT_INTERVAL_MINUTES = 60
+STORY_DEDUPE_WINDOW_MINUTES = 24 * 60
 LAST_WEBHOOK_KEY = "last_webhook_at"
+SENT_STORIES_KEY = "sent_stories"
 
 SOURCES = [
     {"key": "claude-code", "name": "Claude Code releases", "url": "https://github.com/anthropics/claude-code/releases.atom", "parser": "feed", "kind": "lab"},
@@ -40,7 +42,7 @@ SOURCES = [
     {"key": "mistral", "name": "Mistral news", "url": "https://mistral.ai/news/rss", "parser": "feed", "kind": "lab"},
     {"key": "anthropic", "name": "Anthropic news", "url": "https://www.anthropic.com/news", "parser": "anthropic", "kind": "lab", "freshness": "date"},
     {"key": "xai", "name": "xAI news", "url": "https://x.ai/news", "parser": "xai", "kind": "lab", "freshness": "date"},
-    {"key": "hn", "name": "Hacker News AI", "url": "https://hnrss.org/newest?q=AI&points=100", "parser": "feed", "kind": "tips"},
+    {"key": "hn", "name": "Hacker News AI", "url": "https://hnrss.org/newest?q=AI&points=100", "parser": "feed", "kind": "tips", "story_dedupe": True},
     {"key": "hf-papers", "name": "Hugging Face daily papers", "url": "https://huggingface.co/api/daily_papers", "parser": "hf_papers", "kind": "paper"},
     {"key": "hf-models", "name": "Hugging Face trending models", "url": "https://huggingface.co/api/models?sort=trendingScore&limit=20", "parser": "hf_models", "kind": "model", "top_n": 10, "freshness": "none"},
     {"key": "hf-spaces", "name": "Hugging Face trending spaces", "url": "https://huggingface.co/api/spaces?sort=trendingScore&limit=20", "parser": "hf_spaces", "kind": "space", "top_n": 10, "freshness": "none"},
@@ -57,6 +59,29 @@ SOURCES = [
     {"key": "tereza", "name": "Tereza Tizkova", "url": "https://www.terezatizkova.com/feed.xml", "parser": "feed", "kind": "tips"},
     {"key": "raw", "name": "RAW Works", "url": "https://raw.works/index.xml", "parser": "feed", "kind": "tips"},
     {"key": "agenticcoding", "name": "Agentic Coding", "url": "https://agenticcoding.substack.com/feed", "parser": "feed", "kind": "tips"},
+    {"key": "opencode", "name": "OpenCode releases", "url": "https://github.com/sst/opencode/releases.atom", "parser": "feed", "kind": "lab"},
+    {"key": "gemini-cli", "name": "Gemini CLI releases", "url": "https://github.com/google-gemini/gemini-cli/releases.atom", "parser": "feed", "kind": "lab"},
+    {"key": "ollama", "name": "Ollama releases", "url": "https://github.com/ollama/ollama/releases.atom", "parser": "feed", "kind": "repo"},
+    {"key": "vllm", "name": "vLLM releases", "url": "https://github.com/vllm-project/vllm/releases.atom", "parser": "feed", "kind": "repo"},
+    {"key": "cursor", "name": "Cursor changelog", "url": "https://cursor.com/changelog/rss.xml", "parser": "feed", "kind": "lab"},
+    {"key": "vercel", "name": "Vercel changelog", "url": "https://vercel.com/atom", "parser": "feed", "kind": "tips", "ai_filter": True},
+    {"key": "hf-blog", "name": "Hugging Face blog", "url": "https://huggingface.co/blog/feed.xml", "parser": "feed", "kind": "tips"},
+    {"key": "google-research", "name": "Google Research blog", "url": "https://research.google/blog/rss/", "parser": "feed", "kind": "lab"},
+    {"key": "ms-research", "name": "Microsoft Research blog", "url": "https://www.microsoft.com/en-us/research/feed/", "parser": "feed", "kind": "lab", "ai_filter": True},
+    {"key": "nvidia-blog", "name": "NVIDIA blog", "url": "https://blogs.nvidia.com/feed/", "parser": "feed", "kind": "tips", "ai_filter": True},
+    {"key": "nvidia-dev", "name": "NVIDIA Developer blog", "url": "https://developer.nvidia.com/blog/feed", "parser": "feed", "kind": "tips", "ai_filter": True},
+    {"key": "aws-ml", "name": "AWS Machine Learning blog", "url": "https://aws.amazon.com/blogs/machine-learning/feed/", "parser": "feed", "kind": "tips"},
+    {"key": "cloudflare-ai", "name": "Cloudflare AI blog", "url": "https://blog.cloudflare.com/tag/ai/rss/", "parser": "feed", "kind": "tips"},
+    {"key": "techcrunch-ai", "name": "TechCrunch AI", "url": "https://techcrunch.com/category/artificial-intelligence/feed/", "parser": "feed", "kind": "tips", "story_dedupe": True},
+    {"key": "verge-ai", "name": "The Verge AI", "url": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", "parser": "feed", "kind": "tips", "story_dedupe": True},
+    {"key": "ars-ai", "name": "Ars Technica AI", "url": "https://arstechnica.com/ai/feed/", "parser": "feed", "kind": "tips", "story_dedupe": True},
+    {"key": "the-decoder", "name": "The Decoder", "url": "https://the-decoder.com/feed/", "parser": "feed", "kind": "tips", "story_dedupe": True},
+    {"key": "marktechpost", "name": "MarkTechPost", "url": "https://www.marktechpost.com/feed/", "parser": "feed", "kind": "tips", "story_dedupe": True},
+    {"key": "latent-space", "name": "Latent Space", "url": "https://www.latent.space/feed", "parser": "feed", "kind": "tips"},
+    {"key": "interconnects", "name": "Interconnects", "url": "https://www.interconnects.ai/feed", "parser": "feed", "kind": "tips"},
+    {"key": "dailydose", "name": "DailyDose of DS", "url": "https://blog.dailydoseofds.com/feed", "parser": "feed", "kind": "tips"},
+    {"key": "hn-show", "name": "Hacker News Show AI", "url": "https://hnrss.org/show?q=AI&points=30", "parser": "feed", "kind": "tips"},
+    {"key": "deepseek-hf", "name": "DeepSeek on Hugging Face", "url": "https://huggingface.co/api/models?author=deepseek-ai&sort=createdAt&direction=-1&limit=50", "parser": "hf_models", "kind": "model", "top_n": 50},
 ]
 
 AI_KEYWORDS = [
@@ -586,6 +611,89 @@ def parse_utc_stamp(value):
         return None
 
 
+def normalize_story_url(url):
+    try:
+        parts = urllib.parse.urlsplit((url or "").strip())
+    except Exception:  # noqa: BLE001
+        return ""
+    if parts.scheme.lower() not in ("http", "https") or not parts.netloc:
+        return ""
+    host = parts.netloc.lower()
+    if host.startswith("www."):
+        host = host[4:]
+    path = parts.path.rstrip("/") or "/"
+    pairs = []
+    for key, value in urllib.parse.parse_qsl(parts.query, keep_blank_values=True):
+        lower = key.lower()
+        if lower.startswith("utm_") or lower in ("fbclid", "gclid", "mc_cid", "mc_eid"):
+            continue
+        pairs.append((key, value))
+    pairs.sort()
+    return urllib.parse.urlunsplit((parts.scheme.lower(), host, path, urllib.parse.urlencode(pairs), ""))
+
+
+def normalize_story_title(title):
+    text = clean_text(title or "").lower()
+    text = re.sub(r"[^\w\s]", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def story_signatures(item):
+    signatures = []
+    url = normalize_story_url(item.get("url") or "")
+    if url:
+        signatures.append("u:" + url)
+    title = normalize_story_title(item.get("title") or "")
+    if len(title) >= 30 and len(title.split()) >= 5:
+        signatures.append("t:" + title)
+    return signatures
+
+
+def prune_sent_stories(stories, now_utc):
+    if not isinstance(stories, dict):
+        return {}
+    if now_utc.tzinfo is None:
+        now_utc = now_utc.replace(tzinfo=timezone.utc)
+    cutoff = now_utc.astimezone(timezone.utc) - timedelta(minutes=STORY_DEDUPE_WINDOW_MINUTES)
+    kept = {}
+    for key, stamp in stories.items():
+        when = parse_utc_stamp(stamp)
+        if when is not None and when >= cutoff:
+            kept[key] = stamp
+    return kept
+
+
+def filter_webhook_lines(lines, line_items, sent_stories):
+    seen = set(sent_stories)
+    protected = set()
+    for line in lines:
+        meta = line_items.get(line)
+        if meta and not meta[0].get("story_dedupe"):
+            protected.update(story_signatures(meta[1]))
+    seen.update(protected)
+    kept = []
+    dropped = 0
+    for line in lines:
+        meta = line_items.get(line)
+        if meta and meta[0].get("story_dedupe"):
+            signatures = story_signatures(meta[1])
+            if any(signature in seen for signature in signatures):
+                dropped += 1
+                continue
+            seen.update(signatures)
+        kept.append(line)
+    return kept, dropped
+
+
+def record_sent_stories(sent_stories, lines, line_items, stamp):
+    for line in lines:
+        meta = line_items.get(line)
+        if not meta:
+            continue
+        for signature in story_signatures(meta[1]):
+            sent_stories[signature] = stamp
+
+
 def heartbeat_due(last_webhook_at, now_utc):
     last = parse_utc_stamp(last_webhook_at)
     if last is None:
@@ -636,19 +744,19 @@ def post_webhook(radar_rel_path, lines, heartbeat=False):
                 status = response.status
             if status == 200:
                 log("%s: HTTP 200" % label)
-            else:
-                log("%s: HTTP %s" % (label, status))
-            return True
+                return True
+            log("%s: HTTP %s" % (label, status))
+            return "attempted"
         except urllib.error.HTTPError as exc:
             log("%s: HTTP %s" % (label, exc.code))
-            return True
+            return "attempted"
         except Exception:  # noqa: BLE001
             if attempt == 0:
                 time.sleep(2)
                 continue
             log("%s: network error after retry" % label)
-            return True
-    return True
+            return "attempted"
+    return "attempted"
 
 
 def is_fresh_item(item, mode, now_local, now_utc):
@@ -674,6 +782,9 @@ def main():
     state = load_state()
     sources_state = state["sources"]
     daily_counts = state["daily_counts"]
+    raw_sent_stories = state.get(SENT_STORIES_KEY)
+    sent_stories = prune_sent_stories(raw_sent_stories, now_utc)
+    stories_pruned = raw_sent_stories is not None and sent_stories != raw_sent_stories
     results = collect()
 
     failed = [source["key"] for source, _items, error in results if error]
@@ -735,8 +846,11 @@ def main():
         seen_updates.extend((source, item) for item in all_new)
 
     lines = []
+    line_items = {}
     for source, item in new_items:
-        lines.append(make_line(source["name"], item, now_local, source["kind"]))
+        line = make_line(source["name"], item, now_local, source["kind"])
+        lines.append(line)
+        line_items[line] = (source, item)
 
     if TEST_HIT:
         test_item = {
@@ -757,7 +871,9 @@ def main():
         log("stale skipped and marked seen: " + ", ".join("%s=%d" % (k, v) for k, v in stale_skipped.items()))
     log("new items: %d" % len(new_items))
 
-    state_dirty = bool(baseline_counts or seen_updates)
+    state_dirty = bool(baseline_counts or seen_updates or stories_pruned)
+    if stories_pruned:
+        state[SENT_STORIES_KEY] = sent_stories
     radar_rel_path = "00-inbox/bots/daily/%s-radar.md" % date_str
     webhook_attempted = False
     webhook_ready = True
@@ -771,12 +887,20 @@ def main():
         for line in lines:
             log("hit: " + line)
         if appended and not DRY_RUN:
-            if post_webhook(radar_rel_path, appended):
-                webhook_attempted = True
-                mark_webhook_attempt(state)
-                state_dirty = True
-            else:
-                webhook_ready = False
+            webhook_lines, deduped = filter_webhook_lines(appended, line_items, sent_stories)
+            if deduped:
+                log("story dedupe: %d repeat(s) kept in vault, skipped webhook" % deduped)
+            if webhook_lines:
+                result = post_webhook(radar_rel_path, webhook_lines)
+                if result:
+                    webhook_attempted = True
+                    mark_webhook_attempt(state)
+                    state_dirty = True
+                    if result is True:
+                        record_sent_stories(sent_stories, webhook_lines, line_items, state[LAST_WEBHOOK_KEY])
+                        state[SENT_STORIES_KEY] = sent_stories
+                else:
+                    webhook_ready = False
 
     if webhook_ready and not webhook_attempted and heartbeat_due(state.get(LAST_WEBHOOK_KEY), now_utc):
         if DRY_RUN:

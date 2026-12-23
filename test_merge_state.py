@@ -219,6 +219,27 @@ class MergeStateTest(unittest.TestCase):
         self.assertEqual(merged["local_only"], ["a"])
         self.assertEqual(merged["remote_only"], {"x": 1})
 
+    def test_sent_stories_unknown_state_key_is_unioned_with_remote_winning_conflicts(self):
+        local = copy.deepcopy(self.remote)
+        remote = copy.deepcopy(self.remote)
+        local["sent_stories"] = {
+            "u:https://local.example/a": "2026-12-20T01:00:00Z",
+            "t:shared headline": "2026-12-20T00:00:00Z",
+        }
+        remote["sent_stories"] = {
+            "u:https://remote.example/b": "2026-12-20T02:00:00Z",
+            "t:shared headline": "2026-12-20T03:00:00Z",
+        }
+        merged = merge_state.merge_states(local, remote)
+        self.assertEqual(
+            merged["sent_stories"],
+            {
+                "u:https://local.example/a": "2026-12-20T01:00:00Z",
+                "u:https://remote.example/b": "2026-12-20T02:00:00Z",
+                "t:shared headline": "2026-12-20T03:00:00Z",
+            },
+        )
+
     def test_self_merge_is_byte_identical_canonical_output(self):
         remote_bytes = canonical(self.remote).encode("utf-8")
         merged = merge_state.merge_states(self.remote, self.remote)
