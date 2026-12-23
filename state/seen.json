@@ -5,7 +5,7 @@
       "date": "2026-12-22"
     }
   },
-  "last_webhook_at": "2026-12-23T07:17:58Z",
+  "last_webhook_at": "2026-12-23T08:03:56Z",
   "sources": {
     "agenticcoding": {
       "seen": {
@@ -166,7 +166,8 @@
         "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.3": "2026-12-22T22:56:36Z",
         "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.4": "2026-12-23T01:58:18Z",
         "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.5": "2026-12-23T03:36:58Z",
-        "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.6": "2026-12-23T05:14:18Z"
+        "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.6": "2026-12-23T05:14:18Z",
+        "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.7": "2026-12-23T07:59:14Z"
       }
     },
     "deepmind": {
@@ -2249,6 +2250,7 @@
         "tag:www.producthunt.com,2005:Post/1348792": "2026-12-07T22:52:51Z",
         "tag:www.producthunt.com,2005:Post/1349448": "2026-12-08T07:37:47Z",
         "tag:www.producthunt.com,2005:Post/1350663": "2026-12-08T17:52:40Z",
+        "tag:www.producthunt.com,2005:Post/1353649": "2026-12-10T08:46:55Z",
         "tag:www.producthunt.com,2005:Post/1353771": "2026-12-10T09:50:29Z",
         "tag:www.producthunt.com,2005:Post/1354824": "2026-12-10T20:30:29Z",
         "tag:www.producthunt.com,2005:Post/1355196": "2026-12-11T03:48:42Z",
@@ -2312,6 +2314,7 @@
         "tag:www.producthunt.com,2005:Post/1368152": "2026-12-17T20:56:12Z",
         "tag:www.producthunt.com,2005:Post/1368318": "2026-12-17T22:35:20Z",
         "tag:www.producthunt.com,2005:Post/1368384": "2026-12-17T23:41:09Z",
+        "tag:www.producthunt.com,2005:Post/1368467": "2026-12-18T01:03:13Z",
         "tag:www.producthunt.com,2005:Post/1368474": "2026-12-18T01:10:03Z",
         "tag:www.producthunt.com,2005:Post/1368526": "2026-12-18T02:05:17Z",
         "tag:www.producthunt.com,2005:Post/1368533": "2026-12-18T02:10:14Z",
@@ -2325,18 +2328,23 @@
         "tag:www.producthunt.com,2005:Post/1369847": "2026-12-18T14:53:02Z",
         "tag:www.producthunt.com,2005:Post/1369872": "2026-12-18T15:05:40Z",
         "tag:www.producthunt.com,2005:Post/1369965": "2026-12-18T16:08:47Z",
+        "tag:www.producthunt.com,2005:Post/1371279": "2026-12-19T13:15:18Z",
         "tag:www.producthunt.com,2005:Post/1371368": "2026-12-19T14:15:11Z",
         "tag:www.producthunt.com,2005:Post/1372108": "2026-12-20T02:30:17Z",
         "tag:www.producthunt.com,2005:Post/1372290": "2026-12-20T06:19:19Z",
+        "tag:www.producthunt.com,2005:Post/1372456": "2026-12-20T08:33:55Z",
+        "tag:www.producthunt.com,2005:Post/1372498": "2026-12-20T09:21:54Z",
         "tag:www.producthunt.com,2005:Post/1372935": "2026-12-20T14:19:48Z",
         "tag:www.producthunt.com,2005:Post/1373229": "2026-12-20T17:57:35Z",
         "tag:www.producthunt.com,2005:Post/1373303": "2026-12-20T18:44:55Z",
+        "tag:www.producthunt.com,2005:Post/1373612": "2026-12-20T23:08:44Z",
         "tag:www.producthunt.com,2005:Post/1374112": "2026-12-21T07:15:09Z",
         "tag:www.producthunt.com,2005:Post/1374482": "2026-12-21T11:13:39Z",
         "tag:www.producthunt.com,2005:Post/1374553": "2026-12-21T11:48:01Z",
         "tag:www.producthunt.com,2005:Post/1374681": "2026-12-21T12:58:41Z",
         "tag:www.producthunt.com,2005:Post/1374724": "2026-12-21T13:17:55Z",
         "tag:www.producthunt.com,2005:Post/1374917": "2026-12-21T14:55:25Z",
+        "tag:www.producthunt.com,2005:Post/1375024": "2026-12-21T16:03:01Z",
         "tag:www.producthunt.com,2005:Post/1375102": "2026-12-21T16:43:31Z",
         "tag:www.producthunt.com,2005:Post/1375338": "2026-12-21T19:08:42Z",
         "tag:www.producthunt.com,2005:Post/1375340": "2026-12-21T19:09:53Z",
@@ -2347,7 +2355,15 @@
         "tag:www.producthunt.com,2005:Post/1375701": "2026-12-22T01:27:09Z",
         "tag:www.producthunt.com,2005:Post/1375804": "2026-12-22T02:49:14Z",
         "tag:www.producthunt.com,2005:Post/1375891": "2026-12-22T04:08:05Z",
-        "tag:www.producthunt.com,2005:Post/1376100": "2026-12-22T06:55:12Z"
+        "tag:www.producthunt.com,2005:Post/1376100": "2026-12-22T06:55:12Z",
+        "tag:www.producthunt.com,2005:Post/1376114": "2026-12-22T07:01:36Z",
+        "tag:www.producthunt.com,2005:Post/1376805": "2026-12-22T13:29:56Z",
+        "tag:www.producthunt.com,2005:Post/1377233": "2026-12-22T17:38:42Z",
+        "tag:www.producthunt.com,2005:Post/1377353": "2026-12-22T18:59:34Z",
+        "tag:www.producthunt.com,2005:Post/1377568": "2026-12-22T21:58:12Z",
+        "tag:www.producthunt.com,2005:Post/1377569": "2026-12-22T21:58:17Z",
+        "tag:www.producthunt.com,2005:Post/1377893": "2026-12-23T03:26:03Z",
+        "tag:www.producthunt.com,2005:Post/1378161": "2026-12-23T06:23:35Z"
       }
     },
     "raw": {
