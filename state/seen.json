@@ -5,7 +5,7 @@
       "date": "2026-12-22"
     }
   },
-  "last_webhook_at": "2026-12-23T09:40:20Z",
+  "last_webhook_at": "2026-12-23T10:36:21Z",
   "sources": {
     "agenticcoding": {
       "seen": {
@@ -557,6 +557,7 @@
         "https://huggingface.co/papers/2612.37516": "2026-12-22T00:00:00Z",
         "https://huggingface.co/papers/2612.37602": "2026-12-22T00:00:00Z",
         "https://huggingface.co/papers/2612.37715": "2026-12-22T00:00:00Z",
+        "https://huggingface.co/papers/2612.37736": "2026-12-22T00:00:00Z",
         "https://huggingface.co/papers/2612.37737": "2026-12-22T00:00:00Z",
         "https://huggingface.co/papers/2612.37744": "2026-12-22T00:00:00Z",
         "https://huggingface.co/papers/2612.37754": "2026-12-22T00:00:00Z"
@@ -2616,7 +2617,8 @@
         "https://simonwillison.net/2026/Dec/22/asgi-gzip/": "2026-12-22T23:49:26Z",
         "https://simonwillison.net/2026/Dec/22/datasette-export-database/": "2026-12-22T23:57:20Z",
         "https://simonwillison.net/2026/Dec/22/llm-anthropic/": "2026-12-22T23:53:09Z",
-        "https://simonwillison.net/2026/Dec/22/opentelemetry-traces/": "2026-12-22T23:58:27Z"
+        "https://simonwillison.net/2026/Dec/22/opentelemetry-traces/": "2026-12-22T23:58:27Z",
+        "https://simonwillison.net/2026/Dec/23/boris-cherny/": "2026-12-23T10:29:47Z"
       }
     },
     "smol": {
