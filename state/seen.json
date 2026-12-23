@@ -5,7 +5,7 @@
       "date": "2026-12-22"
     }
   },
-  "last_webhook_at": "2026-12-23T20:43:08Z",
+  "last_webhook_at": "2026-12-23T21:43:59Z",
   "sent_stories": {
     "t:anthropic s ai models could get better at evading oversight ai safety researchers warn": "2026-12-23T16:08:11Z",
     "t:anthropic s shadow company of ai agents shows just how weird the future of work could get": "2026-12-23T20:27:50Z",
@@ -22,6 +22,7 @@
     "t:friend s ai pendant is now 999 per month": "2026-12-23T14:06:18Z",
     "t:glm 5 4 weights released z ai opens its first loop transformer": "2026-12-23T17:24:32Z",
     "t:google creative lab open sources eight skills that teach ai agents music theory and browser audio": "2026-12-23T15:52:56Z",
+    "t:hn lab sentiment a tracker of how hacker news rates ai labs and models": "2026-12-23T21:43:59Z",
     "t:how to transcribe long audio and video files with an api": "2026-12-23T18:36:42Z",
     "t:how we built vercel racing club": "2026-12-23T17:24:32Z",
     "t:hugging face s commit history exposed an attacker s ai infrastructure testing lab": "2026-12-23T15:02:14Z",
@@ -34,6 +35,7 @@
     "t:the great ai freakout is coming": "2026-12-23T15:58:19Z",
     "t:transforming raw nmr spectra into precise molecular structures": "2026-12-23T15:22:33Z",
     "u:https://adriankrebs.ch/hn-lab-sentiment": "2026-12-23T18:56:44Z",
+    "u:https://ai-tldr.dev/releases/adrian-krebs-hn-lab-sentiment": "2026-12-23T21:43:59Z",
     "u:https://ai-tldr.dev/releases/anthropic-schema-enforcement-failed-stop-reason": "2026-12-23T16:03:14Z",
     "u:https://ai-tldr.dev/releases/erfanzar-inferrax": "2026-12-23T17:24:32Z",
     "u:https://ai-tldr.dev/releases/zai-glm-5-4-open-weights": "2026-12-23T17:24:32Z",
@@ -161,6 +163,7 @@
       },
       "seen": {
         "https://ai-tldr.dev/releases/adam-larios-ai-infinite-beach-mathematics/": "2026-12-22T02:04:31Z",
+        "https://ai-tldr.dev/releases/adrian-krebs-hn-lab-sentiment/": "2026-12-23T21:17:20Z",
         "https://ai-tldr.dev/releases/anthropic-aligning-claude-reports/": "2026-12-22T02:04:31Z",
         "https://ai-tldr.dev/releases/anthropic-claude-3d-builds/": "2026-12-21T20:49:07Z",
         "https://ai-tldr.dev/releases/anthropic-claude-code-2-1-354/": "2026-12-21T20:03:32Z",
