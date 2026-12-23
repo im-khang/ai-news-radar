@@ -5,10 +5,11 @@
       "date": "2026-12-22"
     }
   },
-  "last_webhook_at": "2026-12-23T16:45:38Z",
+  "last_webhook_at": "2026-12-23T17:09:20Z",
   "sent_stories": {
     "t:anthropic s ai models could get better at evading oversight ai safety researchers warn": "2026-12-23T16:08:11Z",
     "t:ars live from an ai bill of rights to state level action": "2026-12-23T16:08:11Z",
+    "t:build a website that stops looking like ai slop in 32 minutes": "2026-12-23T17:09:20Z",
     "t:centralize your dashboards in aws quick with agentic bi migration": "2026-12-23T16:23:47Z",
     "t:claude 5 6 structured outputs new stop reason when json misses the schema": "2026-12-23T16:03:14Z",
     "t:claude is refusing to do a ton of math now": "2026-12-23T15:17:22Z",
@@ -25,6 +26,8 @@
     "u:https://aws.amazon.com/blogs/machine-learning/centralize-your-dashboards-in-aws-quick-with-agentic-bi-migration": "2026-12-23T16:23:47Z",
     "u:https://fortressofdoors.com/the-great-ai-freakout-is-coming": "2026-12-23T15:58:19Z",
     "u:https://latent.space/p/openai-agentic-modes": "2026-12-23T15:02:14Z",
+    "u:https://nobsai.news/p/build-a-website-that-stops-looking": "2026-12-23T17:09:20Z",
+    "u:https://openai.com/index/animating-worlds": "2026-12-23T17:09:20Z",
     "u:https://research.google/blog/transforming-raw-nmr-spectra-into-precise-molecular-structures": "2026-12-23T15:22:33Z",
     "u:https://research.jfrog.com/post/hf-commit-history-exposed-an-attackers-ai-infrastructure-testing-lab": "2026-12-23T15:02:14Z",
     "u:https://techcrunch.com/2026/12/23/cloudflare-reports-3000-jump-in-cyberattack-response-calls-in-december-as-ai-hacking-takes-off": "2026-12-23T16:45:38Z",
@@ -3093,6 +3096,7 @@
         "https://www.nobsai.news/p/1-post-week-of-new-leads": "2026-09-30T16:04:05Z",
         "https://www.nobsai.news/p/3-things-to-build-with-claude-before": "2026-12-16T17:02:26Z",
         "https://www.nobsai.news/p/3-title-fixes-that-doubled-my-substack": "2026-09-16T16:03:43Z",
+        "https://www.nobsai.news/p/build-a-website-that-stops-looking": "2026-12-23T17:02:10Z",
         "https://www.nobsai.news/p/build-an-awesome-website-in-59-minutes": "2026-12-09T17:02:14Z",
         "https://www.nobsai.news/p/get-500-leads-for-0-in-25-minutes": "2026-09-23T16:02:35Z",
         "https://www.nobsai.news/p/how-i-craft-a-proposal-in-10-minutes": "2026-08-25T16:04:15Z",
@@ -3426,6 +3430,7 @@
         "https://openai.com/index/amp-beyond-coding": "2026-10-14T12:00:00Z",
         "https://openai.com/index/an-alien-mind": "2026-09-06T09:00:00Z",
         "https://openai.com/index/anima": "2026-10-23T00:00:00Z",
+        "https://openai.com/index/animating-worlds": "2026-12-23T00:00:00Z",
         "https://openai.com/index/announcing-devday-2025": "2025-07-23T00:00:00Z",
         "https://openai.com/index/announcing-openai-devday": "2023-09-06T07:00:00Z",
         "https://openai.com/index/announcing-the-stargate-project": "2025-01-21T13:30:00Z",
