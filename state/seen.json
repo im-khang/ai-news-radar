@@ -5,14 +5,16 @@
       "date": "2026-12-22"
     }
   },
-  "last_webhook_at": "2026-12-23T15:17:22Z",
+  "last_webhook_at": "2026-12-23T15:22:33Z",
   "sent_stories": {
     "t:claude is refusing to do a ton of math now": "2026-12-23T15:17:22Z",
     "t:coding agents can pause their own work to rewrite the software that runs them": "2026-12-23T15:12:46Z",
     "t:friend s ai pendant is now 999 per month": "2026-12-23T14:06:18Z",
     "t:hugging face s commit history exposed an attacker s ai infrastructure testing lab": "2026-12-23T15:02:14Z",
     "t:openai best practices for persistent mode skydive and dots": "2026-12-23T15:02:14Z",
+    "t:transforming raw nmr spectra into precise molecular structures": "2026-12-23T15:22:33Z",
     "u:https://latent.space/p/openai-agentic-modes": "2026-12-23T15:02:14Z",
+    "u:https://research.google/blog/transforming-raw-nmr-spectra-into-precise-molecular-structures": "2026-12-23T15:22:33Z",
     "u:https://research.jfrog.com/post/hf-commit-history-exposed-an-attackers-ai-infrastructure-testing-lab": "2026-12-23T15:02:14Z",
     "u:https://the-decoder.com/coding-agents-can-pause-their-own-work-to-rewrite-the-software-that-runs-them": "2026-12-23T15:12:46Z",
     "u:https://theverge.com/ai-artificial-intelligence/1061968/friend-ai-pendant-999": "2026-12-23T14:06:18Z",
@@ -1847,6 +1849,7 @@
         "https://research.google/blog/towards-developing-future-ready-skills-with-generative-ai/": "2026-04-13T18:15:59Z",
         "https://research.google/blog/towards-passive-heart-health-monitoring-via-smartphone-camera/": "2026-06-04T19:47:00Z",
         "https://research.google/blog/transfer-learning-for-genomic-prediction-in-underrepresented-populations/": "2026-09-03T18:20:31Z",
+        "https://research.google/blog/transforming-raw-nmr-spectra-into-precise-molecular-structures/": "2026-12-23T15:21:10Z",
         "https://research.google/blog/turboquant-redefining-ai-efficiency-with-extreme-compression/": "2026-03-24T19:54:00Z",
         "https://research.google/blog/unlocking-dependable-responses-with-gemini-enterprise-agent-platforms-agentic-rag/": "2026-06-05T11:26:00Z",
         "https://research.google/blog/using-wearables-to-enable-cardiovascular-kidney-metabolic-ckm-risk-profiling-for-personalized-coaching/": "2026-11-11T19:54:00Z",
@@ -2190,6 +2193,7 @@
         "https://huggingface.co/papers/2612.37516": "2026-12-22T00:00:00Z",
         "https://huggingface.co/papers/2612.37522": "2026-12-22T00:00:00Z",
         "https://huggingface.co/papers/2612.37602": "2026-12-22T00:00:00Z",
+        "https://huggingface.co/papers/2612.37697": "2026-12-22T00:00:00Z",
         "https://huggingface.co/papers/2612.37715": "2026-12-22T00:00:00Z",
         "https://huggingface.co/papers/2612.37736": "2026-12-22T00:00:00Z",
         "https://huggingface.co/papers/2612.37737": "2026-12-22T00:00:00Z",
