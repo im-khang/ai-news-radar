@@ -5,7 +5,7 @@
       "date": "2026-12-22"
     }
   },
-  "last_webhook_at": "2026-12-23T18:36:42Z",
+  "last_webhook_at": "2026-12-23T18:56:44Z",
   "sent_stories": {
     "t:anthropic s ai models could get better at evading oversight ai safety researchers warn": "2026-12-23T16:08:11Z",
     "t:ars live from an ai bill of rights to state level action": "2026-12-23T16:08:11Z",
@@ -24,10 +24,13 @@
     "t:how we built vercel racing club": "2026-12-23T17:24:32Z",
     "t:hugging face s commit history exposed an attacker s ai infrastructure testing lab": "2026-12-23T15:02:14Z",
     "t:inferrax rust and metal engine runs a 95b moe in 23 gib on a mac": "2026-12-23T17:24:32Z",
+    "t:inside anthropic ai agents run the show and humans try to catch up": "2026-12-23T18:56:44Z",
     "t:openai best practices for persistent mode skydive and dots": "2026-12-23T15:02:14Z",
     "t:opencode native 0 1 0 preview 9": "2026-12-23T17:55:31Z",
+    "t:show hn tracking hn sentiment on ai labs and their models": "2026-12-23T18:56:44Z",
     "t:the great ai freakout is coming": "2026-12-23T15:58:19Z",
     "t:transforming raw nmr spectra into precise molecular structures": "2026-12-23T15:22:33Z",
+    "u:https://adriankrebs.ch/hn-lab-sentiment": "2026-12-23T18:56:44Z",
     "u:https://ai-tldr.dev/releases/anthropic-schema-enforcement-failed-stop-reason": "2026-12-23T16:03:14Z",
     "u:https://ai-tldr.dev/releases/erfanzar-inferrax": "2026-12-23T17:24:32Z",
     "u:https://ai-tldr.dev/releases/zai-glm-5-4-open-weights": "2026-12-23T17:24:32Z",
@@ -44,6 +47,7 @@
     "u:https://research.google/blog/transforming-raw-nmr-spectra-into-precise-molecular-structures": "2026-12-23T15:22:33Z",
     "u:https://research.jfrog.com/post/hf-commit-history-exposed-an-attackers-ai-infrastructure-testing-lab": "2026-12-23T15:02:14Z",
     "u:https://techcrunch.com/2026/12/23/cloudflare-reports-3000-jump-in-cyberattack-response-calls-in-december-as-ai-hacking-takes-off": "2026-12-23T16:45:38Z",
+    "u:https://techcrunch.com/2026/12/23/inside-anthropic-ai-agents-run-the-show-and-humans-try-to-catch-up": "2026-12-23T18:56:44Z",
     "u:https://the-decoder.com/coding-agents-can-pause-their-own-work-to-rewrite-the-software-that-runs-them": "2026-12-23T15:12:46Z",
     "u:https://the-decoder.com/google-creative-lab-open-sources-eight-skills-that-teach-ai-agents-music-theory-and-browser-audio": "2026-12-23T15:52:56Z",
     "u:https://theverge.com/ai-artificial-intelligence/1061968/friend-ai-pendant-999": "2026-12-23T14:06:18Z",
@@ -2324,7 +2328,8 @@
         "https://news.ycombinator.com/item?id=50807502": "2026-12-08T12:47:36Z",
         "https://news.ycombinator.com/item?id=50840628": "2026-12-10T16:47:56Z",
         "https://news.ycombinator.com/item?id=50861666": "2026-12-12T01:34:36Z",
-        "https://news.ycombinator.com/item?id=50927560": "2026-12-16T23:02:25Z"
+        "https://news.ycombinator.com/item?id=50927560": "2026-12-16T23:02:25Z",
+        "https://news.ycombinator.com/item?id=51026332": "2026-12-23T17:46:50Z"
       }
     },
     "interconnects": {
@@ -6470,7 +6475,8 @@
         "https://techcrunch.com/?p=3202558": "2026-12-22T16:41:50Z",
         "https://techcrunch.com/?p=3202768": "2026-12-22T20:43:51Z",
         "https://techcrunch.com/?p=3202787": "2026-12-22T21:13:30Z",
-        "https://techcrunch.com/?p=3203042": "2026-12-23T16:43:29Z"
+        "https://techcrunch.com/?p=3203042": "2026-12-23T16:43:29Z",
+        "https://techcrunch.com/?p=3203045": "2026-12-23T18:51:10Z"
       }
     },
     "tej": {
