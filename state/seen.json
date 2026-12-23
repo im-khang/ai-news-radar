@@ -5,7 +5,7 @@
       "date": "2026-12-22"
     }
   },
-  "last_webhook_at": "2026-12-23T21:43:59Z",
+  "last_webhook_at": "2026-12-23T21:53:58Z",
   "sent_stories": {
     "t:anthropic s ai models could get better at evading oversight ai safety researchers warn": "2026-12-23T16:08:11Z",
     "t:anthropic s shadow company of ai agents shows just how weird the future of work could get": "2026-12-23T20:27:50Z",
@@ -31,6 +31,7 @@
     "t:mcp observability now shows response sizes": "2026-12-23T19:11:44Z",
     "t:openai best practices for persistent mode skydive and dots": "2026-12-23T15:02:14Z",
     "t:opencode native 0 1 0 preview 9": "2026-12-23T17:55:31Z",
+    "t:seattle s inaugural aws quick user group smarter workdays with agentic ai": "2026-12-23T21:53:58Z",
     "t:show hn tracking hn sentiment on ai labs and their models": "2026-12-23T18:56:44Z",
     "t:the great ai freakout is coming": "2026-12-23T15:58:19Z",
     "t:transforming raw nmr spectra into precise molecular structures": "2026-12-23T15:22:33Z",
@@ -44,6 +45,7 @@
     "u:https://arstechnica.com/ai/2026/12/avoid-americanisms-drowning-in-ai-complaints-uk-judge-suggests-better-prompts": "2026-12-23T18:36:42Z",
     "u:https://arstechnica.com/tech-policy/2026/12/chip-crunch-expected-to-worsen-in-2027-as-trump-warns-of-large-scale-trade-war": "2026-12-23T17:24:32Z",
     "u:https://aws.amazon.com/blogs/machine-learning/centralize-your-dashboards-in-aws-quick-with-agentic-bi-migration": "2026-12-23T16:23:47Z",
+    "u:https://aws.amazon.com/blogs/machine-learning/seattles-inaugural-aws-quick-user-group-smarter-workdays-with-agentic-ai": "2026-12-23T21:53:58Z",
     "u:https://blog.cloudflare.com/tepd-disaggregation": "2026-12-23T20:12:38Z",
     "u:https://elevenlabs.io/blog/transcribe-long-audio-video-files": "2026-12-23T18:36:42Z",
     "u:https://fortressofdoors.com/the-great-ai-freakout-is-coming": "2026-12-23T15:58:19Z",
@@ -950,6 +952,7 @@
         "b8a5b6c4bac0e9cc78120cb6baa1567bceab2a00": "2026-12-17T18:31:34Z",
         "bef1777e0d406965051b9bf738e8969bfbe200bf": "2026-12-17T18:12:48Z",
         "c555e402a3d99a45a136bd93eb21cb03724109c9": "2026-12-22T23:26:22Z",
+        "c7317fdd04e692e5e911db87d387b3f54afe5bcd": "2026-12-23T21:52:19Z",
         "daa8192ae654f241568accfccf9384e738626334": "2026-12-22T23:03:22Z",
         "e4018eeac353e82a4fc4e83ebef2ac1c030d3520": "2026-12-22T19:42:53Z"
       }
