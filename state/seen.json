@@ -5,9 +5,10 @@
       "date": "2026-12-22"
     }
   },
-  "last_webhook_at": "2026-12-23T20:12:38Z",
+  "last_webhook_at": "2026-12-23T20:27:50Z",
   "sent_stories": {
     "t:anthropic s ai models could get better at evading oversight ai safety researchers warn": "2026-12-23T16:08:11Z",
+    "t:anthropic s shadow company of ai agents shows just how weird the future of work could get": "2026-12-23T20:27:50Z",
     "t:ars live from an ai bill of rights to state level action": "2026-12-23T16:08:11Z",
     "t:avoid americanisms drowning in ai complaints uk judge suggests better prompts": "2026-12-23T18:36:42Z",
     "t:beyond prefill decode scaling open weight multimodal llms with tepd disaggregation": "2026-12-23T20:12:38Z",
@@ -52,6 +53,7 @@
     "u:https://research.jfrog.com/post/hf-commit-history-exposed-an-attackers-ai-infrastructure-testing-lab": "2026-12-23T15:02:14Z",
     "u:https://techcrunch.com/2026/12/23/cloudflare-reports-3000-jump-in-cyberattack-response-calls-in-december-as-ai-hacking-takes-off": "2026-12-23T16:45:38Z",
     "u:https://techcrunch.com/2026/12/23/inside-anthropic-ai-agents-run-the-show-and-humans-try-to-catch-up": "2026-12-23T18:56:44Z",
+    "u:https://the-decoder.com/anthropics-shadow-company-of-ai-agents-shows-just-how-weird-the-future-of-work-could-get": "2026-12-23T20:27:50Z",
     "u:https://the-decoder.com/coding-agents-can-pause-their-own-work-to-rewrite-the-software-that-runs-them": "2026-12-23T15:12:46Z",
     "u:https://the-decoder.com/google-creative-lab-open-sources-eight-skills-that-teach-ai-agents-music-theory-and-browser-audio": "2026-12-23T15:52:56Z",
     "u:https://theverge.com/ai-artificial-intelligence/1061968/friend-ai-pendant-999": "2026-12-23T14:06:18Z",
@@ -6569,7 +6571,8 @@
         "https://the-decoder.com/?p=44663": "2026-12-23T15:45:06Z",
         "https://the-decoder.com/?p=44667": "2026-12-23T11:25:58Z",
         "https://the-decoder.com/?p=44676": "2026-12-23T12:10:16Z",
-        "https://the-decoder.com/?p=44680": "2026-12-23T15:06:09Z"
+        "https://the-decoder.com/?p=44680": "2026-12-23T15:06:09Z",
+        "https://the-decoder.com/?p=44696": "2026-12-23T20:23:10Z"
       }
     },
     "thursdai": {
