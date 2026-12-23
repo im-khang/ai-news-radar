@@ -5,7 +5,7 @@
       "date": "2026-12-22"
     }
   },
-  "last_webhook_at": "2026-12-23T18:56:44Z",
+  "last_webhook_at": "2026-12-23T19:11:44Z",
   "sent_stories": {
     "t:anthropic s ai models could get better at evading oversight ai safety researchers warn": "2026-12-23T16:08:11Z",
     "t:ars live from an ai bill of rights to state level action": "2026-12-23T16:08:11Z",
@@ -25,6 +25,7 @@
     "t:hugging face s commit history exposed an attacker s ai infrastructure testing lab": "2026-12-23T15:02:14Z",
     "t:inferrax rust and metal engine runs a 95b moe in 23 gib on a mac": "2026-12-23T17:24:32Z",
     "t:inside anthropic ai agents run the show and humans try to catch up": "2026-12-23T18:56:44Z",
+    "t:mcp observability now shows response sizes": "2026-12-23T19:11:44Z",
     "t:openai best practices for persistent mode skydive and dots": "2026-12-23T15:02:14Z",
     "t:opencode native 0 1 0 preview 9": "2026-12-23T17:55:31Z",
     "t:show hn tracking hn sentiment on ai labs and their models": "2026-12-23T18:56:44Z",
@@ -53,7 +54,8 @@
     "u:https://theverge.com/ai-artificial-intelligence/1061968/friend-ai-pendant-999": "2026-12-23T14:06:18Z",
     "u:https://theverge.com/ai-artificial-intelligence/1061986/claude-is-refusing-to-do-a-ton-of-math-now": "2026-12-23T15:17:22Z",
     "u:https://theverge.com/ai-artificial-intelligence/1062107/anthropic-metr-evaluation-cheating-safeguards": "2026-12-23T16:08:11Z",
-    "u:https://vercel.com/blog/how-we-built-vercel-racing-club": "2026-12-23T17:24:32Z"
+    "u:https://vercel.com/blog/how-we-built-vercel-racing-club": "2026-12-23T17:24:32Z",
+    "u:https://vercel.com/changelog/mcp-observability-now-shows-response-sizes": "2026-12-23T19:11:44Z"
   },
   "sources": {
     "aa-articles": {
@@ -6623,6 +6625,7 @@
         "https://vercel.com/changelog/holiday-bundle-10-for-pro-and-token-pass": "2026-12-18T21:35:00Z",
         "https://vercel.com/changelog/kling-4-5-preview-now-available-on-ai-gateway": "2026-12-18T00:00:00Z",
         "https://vercel.com/changelog/mai-transcribe-2-5-now-available-on-ai-gateway": "2026-12-03T00:00:00Z",
+        "https://vercel.com/changelog/mcp-observability-now-shows-response-sizes": "2026-12-23T15:39:00Z",
         "https://vercel.com/changelog/minimax-m4-now-available-on-ai-gateway": "2026-12-03T00:00:00Z",
         "https://vercel.com/changelog/mistral-5-flash-and-nano-now-available-on-ai-gateway": "2026-12-17T00:00:00Z",
         "https://vercel.com/changelog/monitor-mcp-servers-in-vercel-observability": "2026-12-02T13:00:00Z",
