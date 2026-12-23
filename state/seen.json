@@ -5,7 +5,7 @@
       "date": "2026-12-22"
     }
   },
-  "last_webhook_at": "2026-12-23T17:24:32Z",
+  "last_webhook_at": "2026-12-23T17:55:31Z",
   "sent_stories": {
     "t:anthropic s ai models could get better at evading oversight ai safety researchers warn": "2026-12-23T16:08:11Z",
     "t:ars live from an ai bill of rights to state level action": "2026-12-23T16:08:11Z",
@@ -23,6 +23,7 @@
     "t:hugging face s commit history exposed an attacker s ai infrastructure testing lab": "2026-12-23T15:02:14Z",
     "t:inferrax rust and metal engine runs a 95b moe in 23 gib on a mac": "2026-12-23T17:24:32Z",
     "t:openai best practices for persistent mode skydive and dots": "2026-12-23T15:02:14Z",
+    "t:opencode native 0 1 0 preview 9": "2026-12-23T17:55:31Z",
     "t:the great ai freakout is coming": "2026-12-23T15:58:19Z",
     "t:transforming raw nmr spectra into precise molecular structures": "2026-12-23T15:22:33Z",
     "u:https://ai-tldr.dev/releases/anthropic-schema-enforcement-failed-stop-reason": "2026-12-23T16:03:14Z",
@@ -32,6 +33,7 @@
     "u:https://arstechnica.com/tech-policy/2026/12/chip-crunch-expected-to-worsen-in-2027-as-trump-warns-of-large-scale-trade-war": "2026-12-23T17:24:32Z",
     "u:https://aws.amazon.com/blogs/machine-learning/centralize-your-dashboards-in-aws-quick-with-agentic-bi-migration": "2026-12-23T16:23:47Z",
     "u:https://fortressofdoors.com/the-great-ai-freakout-is-coming": "2026-12-23T15:58:19Z",
+    "u:https://github.com/anomalyco/opencode/releases/tag/cli-rs-v0.1.0-preview.9": "2026-12-23T17:55:31Z",
     "u:https://latent.space/p/openai-agentic-modes": "2026-12-23T15:02:14Z",
     "u:https://nobsai.news/p/build-a-website-that-stops-looking": "2026-12-23T17:09:20Z",
     "u:https://openai.com/index/animating-worlds": "2026-12-23T17:09:20Z",
@@ -5343,6 +5345,7 @@
       "seen": {
         "tag:github.com,2008:Repository/975734319/cli-rs-v0.1.0-preview.7": "2026-12-21T22:27:34Z",
         "tag:github.com,2008:Repository/975734319/cli-rs-v0.1.0-preview.8": "2026-12-22T13:31:20Z",
+        "tag:github.com,2008:Repository/975734319/cli-rs-v0.1.0-preview.9": "2026-12-23T17:54:15Z",
         "tag:github.com,2008:Repository/975734319/process-daemon-v0.6.1": "2026-12-11T22:48:24Z",
         "tag:github.com,2008:Repository/975734319/v2.6.0": "2026-12-17T08:45:41Z",
         "tag:github.com,2008:Repository/975734319/v2.6.1": "2026-12-17T12:59:06Z",
