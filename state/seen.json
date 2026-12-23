@@ -5,7 +5,7 @@
       "date": "2026-12-22"
     }
   },
-  "last_webhook_at": "2026-12-23T21:53:58Z",
+  "last_webhook_at": "2026-12-23T22:24:18Z",
   "sent_stories": {
     "t:anthropic s ai models could get better at evading oversight ai safety researchers warn": "2026-12-23T16:08:11Z",
     "t:anthropic s shadow company of ai agents shows just how weird the future of work could get": "2026-12-23T20:27:50Z",
@@ -18,6 +18,7 @@
     "t:claude 5 6 structured outputs new stop reason when json misses the schema": "2026-12-23T16:03:14Z",
     "t:claude is refusing to do a ton of math now": "2026-12-23T15:17:22Z",
     "t:cloudflare reports 3 000 jump in cyberattack response calls in december as ai hacking takes off": "2026-12-23T16:45:38Z",
+    "t:codex cli 0 180 0 reasoning effort flags and live mcp task progress": "2026-12-23T22:24:18Z",
     "t:coding agents can pause their own work to rewrite the software that runs them": "2026-12-23T15:12:46Z",
     "t:friend s ai pendant is now 999 per month": "2026-12-23T14:06:18Z",
     "t:glm 5 4 weights released z ai opens its first loop transformer": "2026-12-23T17:24:32Z",
@@ -31,14 +32,18 @@
     "t:mcp observability now shows response sizes": "2026-12-23T19:11:44Z",
     "t:openai best practices for persistent mode skydive and dots": "2026-12-23T15:02:14Z",
     "t:opencode native 0 1 0 preview 9": "2026-12-23T17:55:31Z",
+    "t:sam altman proposes a new federal agency says ai safety requires the attention of the federal government": "2026-12-23T22:24:18Z",
     "t:seattle s inaugural aws quick user group smarter workdays with agentic ai": "2026-12-23T21:53:58Z",
     "t:show hn tracking hn sentiment on ai labs and their models": "2026-12-23T18:56:44Z",
     "t:the great ai freakout is coming": "2026-12-23T15:58:19Z",
+    "t:tools for a golden library claude formalizes quantum topology in lean": "2026-12-23T22:24:18Z",
     "t:transforming raw nmr spectra into precise molecular structures": "2026-12-23T15:22:33Z",
     "u:https://adriankrebs.ch/hn-lab-sentiment": "2026-12-23T18:56:44Z",
     "u:https://ai-tldr.dev/releases/adrian-krebs-hn-lab-sentiment": "2026-12-23T21:43:59Z",
+    "u:https://ai-tldr.dev/releases/anthropic-golden-library-quantum-topology": "2026-12-23T22:24:18Z",
     "u:https://ai-tldr.dev/releases/anthropic-schema-enforcement-failed-stop-reason": "2026-12-23T16:03:14Z",
     "u:https://ai-tldr.dev/releases/erfanzar-inferrax": "2026-12-23T17:24:32Z",
+    "u:https://ai-tldr.dev/releases/openai-codex-cli-0-180": "2026-12-23T22:24:18Z",
     "u:https://ai-tldr.dev/releases/zai-glm-5-4-open-weights": "2026-12-23T17:24:32Z",
     "u:https://anthropic.com/research/tools-for-a-golden-library": "2026-12-23T20:43:08Z",
     "u:https://arstechnica.com/ai/2026/12/ars-live-from-an-ai-bill-of-rights-to-state-level-action": "2026-12-23T16:08:11Z",
@@ -58,6 +63,7 @@
     "u:https://research.jfrog.com/post/hf-commit-history-exposed-an-attackers-ai-infrastructure-testing-lab": "2026-12-23T15:02:14Z",
     "u:https://techcrunch.com/2026/12/23/cloudflare-reports-3000-jump-in-cyberattack-response-calls-in-december-as-ai-hacking-takes-off": "2026-12-23T16:45:38Z",
     "u:https://techcrunch.com/2026/12/23/inside-anthropic-ai-agents-run-the-show-and-humans-try-to-catch-up": "2026-12-23T18:56:44Z",
+    "u:https://techcrunch.com/2026/12/23/sam-altman-proposes-a-new-federal-agency-says-ai-safety-requires-the-attention-of-the-federal-government": "2026-12-23T22:24:18Z",
     "u:https://the-decoder.com/anthropics-shadow-company-of-ai-agents-shows-just-how-weird-the-future-of-work-could-get": "2026-12-23T20:27:50Z",
     "u:https://the-decoder.com/coding-agents-can-pause-their-own-work-to-rewrite-the-software-that-runs-them": "2026-12-23T15:12:46Z",
     "u:https://the-decoder.com/google-creative-lab-open-sources-eight-skills-that-teach-ai-agents-music-theory-and-browser-audio": "2026-12-23T15:52:56Z",
@@ -176,6 +182,7 @@
         "https://ai-tldr.dev/releases/anthropic-claude-thinking-titles/": "2026-12-22T02:04:31Z",
         "https://ai-tldr.dev/releases/anthropic-claudes-constitution-v2/": "2026-12-21T18:06:20Z",
         "https://ai-tldr.dev/releases/anthropic-crypto-notes/": "2026-12-23T01:48:32Z",
+        "https://ai-tldr.dev/releases/anthropic-golden-library-quantum-topology/": "2026-12-23T22:03:31Z",
         "https://ai-tldr.dev/releases/anthropic-how-ai-is-changing-ai-research/": "2026-12-22T12:06:38Z",
         "https://ai-tldr.dev/releases/anthropic-oss-scanner-early-results/": "2026-12-23T06:03:26Z",
         "https://ai-tldr.dev/releases/anthropic-resumable-messages-beta/": "2026-12-22T19:18:01Z",
@@ -205,6 +212,7 @@
         "https://ai-tldr.dev/releases/nvidia-noca/": "2026-12-22T12:06:38Z",
         "https://ai-tldr.dev/releases/openai-chatgpt-dot-meetings/": "2026-12-22T20:11:42Z",
         "https://ai-tldr.dev/releases/openai-chatgpt-financial-services-gpt-6-3-astra/": "2026-12-22T19:18:01Z",
+        "https://ai-tldr.dev/releases/openai-codex-cli-0-180/": "2026-12-23T22:03:31Z",
         "https://ai-tldr.dev/releases/openai-gpt-6-2-cyber/": "2026-12-21T20:49:07Z",
         "https://ai-tldr.dev/releases/openai-gpt-ada-physics/": "2026-12-21T15:16:51Z",
         "https://ai-tldr.dev/releases/openai-gpt-ada/": "2026-12-21T14:05:24Z",
@@ -6495,7 +6503,8 @@
         "https://techcrunch.com/?p=3202768": "2026-12-22T20:43:51Z",
         "https://techcrunch.com/?p=3202787": "2026-12-22T21:13:30Z",
         "https://techcrunch.com/?p=3203042": "2026-12-23T16:43:29Z",
-        "https://techcrunch.com/?p=3203045": "2026-12-23T18:51:10Z"
+        "https://techcrunch.com/?p=3203045": "2026-12-23T18:51:10Z",
+        "https://techcrunch.com/?p=3203388": "2026-12-23T22:19:38Z"
       }
     },
     "tej": {
