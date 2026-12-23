@@ -5,10 +5,11 @@
       "date": "2026-12-22"
     }
   },
-  "last_webhook_at": "2026-12-23T17:55:31Z",
+  "last_webhook_at": "2026-12-23T18:36:42Z",
   "sent_stories": {
     "t:anthropic s ai models could get better at evading oversight ai safety researchers warn": "2026-12-23T16:08:11Z",
     "t:ars live from an ai bill of rights to state level action": "2026-12-23T16:08:11Z",
+    "t:avoid americanisms drowning in ai complaints uk judge suggests better prompts": "2026-12-23T18:36:42Z",
     "t:build a website that stops looking like ai slop in 32 minutes": "2026-12-23T17:09:20Z",
     "t:centralize your dashboards in aws quick with agentic bi migration": "2026-12-23T16:23:47Z",
     "t:chip crunch expected to worsen in 2027 as trump warns of large scale trade war": "2026-12-23T17:24:32Z",
@@ -19,6 +20,7 @@
     "t:friend s ai pendant is now 999 per month": "2026-12-23T14:06:18Z",
     "t:glm 5 4 weights released z ai opens its first loop transformer": "2026-12-23T17:24:32Z",
     "t:google creative lab open sources eight skills that teach ai agents music theory and browser audio": "2026-12-23T15:52:56Z",
+    "t:how to transcribe long audio and video files with an api": "2026-12-23T18:36:42Z",
     "t:how we built vercel racing club": "2026-12-23T17:24:32Z",
     "t:hugging face s commit history exposed an attacker s ai infrastructure testing lab": "2026-12-23T15:02:14Z",
     "t:inferrax rust and metal engine runs a 95b moe in 23 gib on a mac": "2026-12-23T17:24:32Z",
@@ -30,8 +32,10 @@
     "u:https://ai-tldr.dev/releases/erfanzar-inferrax": "2026-12-23T17:24:32Z",
     "u:https://ai-tldr.dev/releases/zai-glm-5-4-open-weights": "2026-12-23T17:24:32Z",
     "u:https://arstechnica.com/ai/2026/12/ars-live-from-an-ai-bill-of-rights-to-state-level-action": "2026-12-23T16:08:11Z",
+    "u:https://arstechnica.com/ai/2026/12/avoid-americanisms-drowning-in-ai-complaints-uk-judge-suggests-better-prompts": "2026-12-23T18:36:42Z",
     "u:https://arstechnica.com/tech-policy/2026/12/chip-crunch-expected-to-worsen-in-2027-as-trump-warns-of-large-scale-trade-war": "2026-12-23T17:24:32Z",
     "u:https://aws.amazon.com/blogs/machine-learning/centralize-your-dashboards-in-aws-quick-with-agentic-bi-migration": "2026-12-23T16:23:47Z",
+    "u:https://elevenlabs.io/blog/transcribe-long-audio-video-files": "2026-12-23T18:36:42Z",
     "u:https://fortressofdoors.com/the-great-ai-freakout-is-coming": "2026-12-23T15:58:19Z",
     "u:https://github.com/anomalyco/opencode/releases/tag/cli-rs-v0.1.0-preview.9": "2026-12-23T17:55:31Z",
     "u:https://latent.space/p/openai-agentic-modes": "2026-12-23T15:02:14Z",
@@ -885,6 +889,7 @@
     "ars-ai": {
       "seen": {
         "https://arstechnica.com/ai/2026/12/ars-live-from-an-ai-bill-of-rights-to-state-level-action/": "2026-12-23T16:01:07Z",
+        "https://arstechnica.com/ai/2026/12/avoid-americanisms-drowning-in-ai-complaints-uk-judge-suggests-better-prompts/": "2026-12-23T18:30:32Z",
         "https://arstechnica.com/ai/2026/12/drone-swarm-talks-like-dolphins-to-hide-military-comms-while-hunting-subs/": "2026-12-18T17:59:32Z",
         "https://arstechnica.com/ai/2026/12/google-drops-ai-version-numbers-announces-gemini-helium-as-new-lightweight-option/": "2026-12-18T16:33:45Z",
         "https://arstechnica.com/ai/2026/12/open-models-had-a-moment-this-year-heres-what-you-need-to-know-about-them/": "2026-12-17T12:00:05Z",
@@ -1708,6 +1713,7 @@
         "https://elevenlabs.io/blog/sdks-rust-go-java-csharp-ruby-php": "2026-12-11T12:00:00Z",
         "https://elevenlabs.io/blog/session-border-controller": "2026-12-15T12:00:00Z",
         "https://elevenlabs.io/blog/spring-financial": "2026-12-10T12:00:00Z",
+        "https://elevenlabs.io/blog/transcribe-long-audio-video-files": "2026-12-23T18:30:00Z",
         "https://elevenlabs.io/blog/unicredit": "2026-12-11T12:00:00Z",
         "https://elevenlabs.io/blog/urbancompany": "2026-12-10T11:30:00Z",
         "https://elevenlabs.io/blog/voice-agent-downtime": "2026-12-17T12:00:00Z",
