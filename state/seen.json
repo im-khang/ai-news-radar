@@ -5,10 +5,11 @@
       "date": "2026-12-22"
     }
   },
-  "last_webhook_at": "2026-12-23T16:08:11Z",
+  "last_webhook_at": "2026-12-23T16:23:47Z",
   "sent_stories": {
     "t:anthropic s ai models could get better at evading oversight ai safety researchers warn": "2026-12-23T16:08:11Z",
     "t:ars live from an ai bill of rights to state level action": "2026-12-23T16:08:11Z",
+    "t:centralize your dashboards in aws quick with agentic bi migration": "2026-12-23T16:23:47Z",
     "t:claude 5 6 structured outputs new stop reason when json misses the schema": "2026-12-23T16:03:14Z",
     "t:claude is refusing to do a ton of math now": "2026-12-23T15:17:22Z",
     "t:coding agents can pause their own work to rewrite the software that runs them": "2026-12-23T15:12:46Z",
@@ -20,6 +21,7 @@
     "t:transforming raw nmr spectra into precise molecular structures": "2026-12-23T15:22:33Z",
     "u:https://ai-tldr.dev/releases/anthropic-schema-enforcement-failed-stop-reason": "2026-12-23T16:03:14Z",
     "u:https://arstechnica.com/ai/2026/12/ars-live-from-an-ai-bill-of-rights-to-state-level-action": "2026-12-23T16:08:11Z",
+    "u:https://aws.amazon.com/blogs/machine-learning/centralize-your-dashboards-in-aws-quick-with-agentic-bi-migration": "2026-12-23T16:23:47Z",
     "u:https://fortressofdoors.com/the-great-ai-freakout-is-coming": "2026-12-23T15:58:19Z",
     "u:https://latent.space/p/openai-agentic-modes": "2026-12-23T15:02:14Z",
     "u:https://research.google/blog/transforming-raw-nmr-spectra-into-precise-molecular-structures": "2026-12-23T15:22:33Z",
@@ -905,6 +907,7 @@
         "6e8b3b59873c4d5a895d8626c98bcd10d7c7daf1": "2026-12-22T19:38:45Z",
         "71100dd8dd1c7fdaee58365af8d639a7aaac5a69": "2026-12-18T18:44:55Z",
         "a8e71540110ae211cbf0e13283620b7281c0ca62": "2026-12-21T19:58:28Z",
+        "ae039921a6b38b3a66b537ca2038c918b3e9bbe6": "2026-12-23T16:21:50Z",
         "b8a5b6c4bac0e9cc78120cb6baa1567bceab2a00": "2026-12-17T18:31:34Z",
         "bef1777e0d406965051b9bf738e8969bfbe200bf": "2026-12-17T18:12:48Z",
         "c555e402a3d99a45a136bd93eb21cb03724109c9": "2026-12-22T23:26:22Z",
