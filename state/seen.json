@@ -5,8 +5,9 @@
       "date": "2026-12-22"
     }
   },
-  "last_webhook_at": "2026-12-23T15:58:19Z",
+  "last_webhook_at": "2026-12-23T16:03:14Z",
   "sent_stories": {
+    "t:claude 5 6 structured outputs new stop reason when json misses the schema": "2026-12-23T16:03:14Z",
     "t:claude is refusing to do a ton of math now": "2026-12-23T15:17:22Z",
     "t:coding agents can pause their own work to rewrite the software that runs them": "2026-12-23T15:12:46Z",
     "t:friend s ai pendant is now 999 per month": "2026-12-23T14:06:18Z",
@@ -15,6 +16,7 @@
     "t:openai best practices for persistent mode skydive and dots": "2026-12-23T15:02:14Z",
     "t:the great ai freakout is coming": "2026-12-23T15:58:19Z",
     "t:transforming raw nmr spectra into precise molecular structures": "2026-12-23T15:22:33Z",
+    "u:https://ai-tldr.dev/releases/anthropic-schema-enforcement-failed-stop-reason": "2026-12-23T16:03:14Z",
     "u:https://fortressofdoors.com/the-great-ai-freakout-is-coming": "2026-12-23T15:58:19Z",
     "u:https://latent.space/p/openai-agentic-modes": "2026-12-23T15:02:14Z",
     "u:https://research.google/blog/transforming-raw-nmr-spectra-into-precise-molecular-structures": "2026-12-23T15:22:33Z",
@@ -135,6 +137,7 @@
         "https://ai-tldr.dev/releases/anthropic-how-ai-is-changing-ai-research/": "2026-12-22T12:06:38Z",
         "https://ai-tldr.dev/releases/anthropic-oss-scanner-early-results/": "2026-12-23T06:03:26Z",
         "https://ai-tldr.dev/releases/anthropic-resumable-messages-beta/": "2026-12-22T19:18:01Z",
+        "https://ai-tldr.dev/releases/anthropic-schema-enforcement-failed-stop-reason/": "2026-12-23T15:47:24Z",
         "https://ai-tldr.dev/releases/anthropic-speed-limit-pilot-results/": "2026-12-22T00:05:59Z",
         "https://ai-tldr.dev/releases/artificial-analysis-claude-opus-5-6-number-one/": "2026-12-22T00:05:59Z",
         "https://ai-tldr.dev/releases/commontraces-agent-logs-dataset/": "2026-12-21T23:46:59Z",
