@@ -33,6 +33,7 @@ STORY_DEDUPE_WINDOW_MINUTES = 7 * 24 * 60
 LAST_WEBHOOK_KEY = "last_webhook_at"
 SENT_STORIES_KEY = "sent_stories"
 FLOOD_GUARD_MAX_NEW = 5
+PAGE_COUNT_DROP_SKIP_LIMIT = 3
 AI_TLDR_RESOLVE_CAP = 5
 AI_TLDR_RESOLVE_TIMEOUT = 6
 
@@ -1094,53 +1095,8 @@ def webhook_exclusion_reason(source, item):
     return ""
 
 
-def covered_seen_urls(sources_state, results=None):
-    covered = set()
-    if not isinstance(sources_state, dict):
-        return covered
-    baseline_by_key = {}
-    for key, entry in sources_state.items():
-        if not isinstance(entry, dict):
-            continue
-        seen = entry.get("seen")
-        if not isinstance(seen, dict):
-            continue
-        baseline = entry.get("baseline_seen")
-        baseline = baseline if isinstance(baseline, dict) else {}
-        baseline_by_key[key] = baseline
-        for item_id in seen:
-            if item_id in baseline:
-                continue
-            url = normalize_story_url(item_id)
-            if url:
-                covered.add(url)
-    if results:
-        for source, items, error in results:
-            if error:
-                continue
-            key = source.get("key")
-            entry = sources_state.get(key)
-            if not isinstance(entry, dict) or not isinstance(entry.get("seen"), dict):
-                continue
-            seen = entry["seen"]
-            baseline = baseline_by_key.get(key, {})
-            for item in items:
-                item_id = item.get("id")
-                if item_id in seen and item_id not in baseline:
-                    url = normalize_story_url(item.get("url") or "")
-                    if url:
-                        covered.add(url)
-    return covered
-
-
-def filter_webhook_lines(lines, line_items, sent_stories, covered_urls=None, stats=None):
+def filter_webhook_lines(lines, line_items, sent_stories, stats=None):
     stats = stats if isinstance(stats, dict) else {}
-    all_other_sigs = set()
-    for line in lines:
-        meta = line_items.get(line)
-        if not meta or meta[0].get("ai_tldr"):
-            continue
-        all_other_sigs.update(story_signatures(meta[1]))
     excluded_reasons = {}
     candidates = []
     for line in lines:
@@ -1157,22 +1113,12 @@ def filter_webhook_lines(lines, line_items, sent_stories, covered_urls=None, sta
             protected.update(story_signatures(meta[1]))
     seen = set(sent_stories)
     seen.update(protected)
-    ai_seen = set(sent_stories)
-    ai_seen.update(all_other_sigs)
-    if covered_urls:
-        for url in covered_urls:
-            ai_seen.add("u:" + url)
-    kept = []
+    kept_flags = [False] * len(candidates)
+    delivered_run_sigs = set()
     deduped = 0
-    for line in candidates:
+    for index, line in enumerate(candidates):
         meta = line_items.get(line)
         if meta and meta[0].get("ai_tldr"):
-            signatures = story_signatures(meta[1])
-            if any(signature in ai_seen for signature in signatures):
-                deduped += 1
-                continue
-            ai_seen.update(signatures)
-            kept.append(line)
             continue
         if meta and meta[0].get("story_dedupe"):
             signatures = story_signatures(meta[1])
@@ -1180,7 +1126,22 @@ def filter_webhook_lines(lines, line_items, sent_stories, covered_urls=None, sta
                 deduped += 1
                 continue
             seen.update(signatures)
-        kept.append(line)
+        kept_flags[index] = True
+        if meta:
+            delivered_run_sigs.update(story_signatures(meta[1]))
+    ai_seen = set(sent_stories)
+    ai_seen.update(delivered_run_sigs)
+    for index, line in enumerate(candidates):
+        meta = line_items.get(line)
+        if not (meta and meta[0].get("ai_tldr")):
+            continue
+        signatures = story_signatures(meta[1])
+        if any(signature in ai_seen for signature in signatures):
+            deduped += 1
+            continue
+        ai_seen.update(signatures)
+        kept_flags[index] = True
+    kept = [line for index, line in enumerate(candidates) if kept_flags[index]]
     excluded_total = sum(excluded_reasons.values())
     stats["excluded"] = excluded_total
     stats["excluded_reasons"] = excluded_reasons
@@ -1313,6 +1274,8 @@ def main():
             for item in items:
                 if not item.get("published"):
                     item["published"] = utc_stamp(now_utc)
+                    item["first_seen"] = True
+        page_guarded = bool(source.get("page_guard") or source.get("first_seen"))
         counts[key] = len(items)
         if not items:
             log("warning: %s parsed 0 items" % key)
@@ -1321,23 +1284,41 @@ def main():
         if not isinstance(entry, dict) or not isinstance(entry.get("seen"), dict):
             seen = {item["id"]: item["published"] for item in items}
             new_entry = {"seen": seen, "baseline_seen": dict(seen)}
-            if source.get("page_guard"):
+            if page_guarded:
                 new_entry["item_count"] = len(items)
             sources_state[key] = new_entry
             baseline_counts[key] = len(items)
             continue
         previous_count = entry.get("item_count")
-        if (
-            source.get("page_guard")
+        low_count = (
+            page_guarded
             and isinstance(previous_count, int)
             and previous_count >= 2
             and len(items) < max(2, previous_count // 2)
-        ):
-            log("warning: %s item count dropped from %d to %d; skipped" % (key, previous_count, len(items)))
-            continue
-        if source.get("page_guard") and entry.get("item_count") != len(items):
-            entry["item_count"] = len(items)
-            meta_dirty = True
+        )
+        if low_count:
+            streak = entry.get("low_count_runs")
+            streak = streak if isinstance(streak, int) and streak >= 0 else 0
+            if streak < PAGE_COUNT_DROP_SKIP_LIMIT:
+                entry["low_count_runs"] = streak + 1
+                meta_dirty = True
+                log("warning: %s item count dropped from %d to %d; skipped (%d/%d)" % (
+                    key, previous_count, len(items), streak + 1, PAGE_COUNT_DROP_SKIP_LIMIT
+                ))
+                continue
+            log("warning: %s item count dropped from %d to %d; accepting new count after %d low run(s)" % (
+                key, previous_count, len(items), streak
+            ))
+        if page_guarded:
+            changed = False
+            if entry.get("item_count") != len(items):
+                entry["item_count"] = len(items)
+                changed = True
+            if entry.get("low_count_runs") not in (None, 0):
+                entry["low_count_runs"] = 0
+                changed = True
+            if changed:
+                meta_dirty = True
         seen = entry["seen"]
         all_new = [item for item in items if item["id"] not in seen]
         if not all_new:
@@ -1352,16 +1333,24 @@ def main():
                 stale += 1
         if stale:
             stale_skipped[key] = stale
-        if fresh and source.get("page_guard"):
-            new_count = len(fresh)
-            total_count = len(items)
-            if (
-                new_count > FLOOD_GUARD_MAX_NEW
-                or (total_count >= 3 and new_count == total_count and new_count >= 3)
-                or new_count > max(3, total_count // 3)
-            ):
-                flood_guarded[key] = new_count
-                fresh = []
+        if fresh and page_guarded:
+            ids_mostly_new = (
+                len(items) >= 3
+                and len(all_new) >= 3
+                and len(all_new) * 5 >= len(items) * 4
+            )
+            undated_fresh = [item for item in fresh if item.get("first_seen")]
+            if ids_mostly_new:
+                held = list(fresh)
+            elif len(undated_fresh) > FLOOD_GUARD_MAX_NEW:
+                held = undated_fresh
+            else:
+                held = []
+            if held:
+                for item in held:
+                    if not item.get("webhook_exclude"):
+                        item["webhook_exclude"] = "flood_guard"
+                flood_guarded[key] = len(held)
         if fresh:
             cap = source.get("daily_cap")
             if cap:
@@ -1382,8 +1371,8 @@ def main():
                 new_items.extend((source, item) for item in fresh)
         seen_updates.extend((source, item) for item in all_new)
 
-    for key, skipped_count in flood_guarded.items():
-        log("warning: %s flood guard skipped %d new item(s)" % (key, skipped_count))
+    for key, held_count in flood_guarded.items():
+        log("warning: %s flood guard held %d new item(s) back from webhook (written to vault)" % (key, held_count))
     resolved_links, attempted_links = resolve_ai_tldr_links(new_items)
     if attempted_links:
         log("ai-tldr: resolved %d/%d primary link(s)" % (resolved_links, attempted_links))
@@ -1435,7 +1424,6 @@ def main():
                 appended,
                 line_items,
                 sent_stories,
-                covered_seen_urls(sources_state, results),
                 filter_stats,
             )
             if filter_stats.get("excluded"):

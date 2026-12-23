@@ -221,23 +221,66 @@ class BaselineTest(unittest.TestCase):
         self.assertNotIn("hit:", output)
         self.assertEqual(self.read_state(), before)
 
-    def test_partial_page_count_drop_is_skipped(self):
+    def test_persistent_page_count_drop_skips_three_then_accepts_new_count(self):
         source = self.source("aa-articles")
-        state = self.state()
+        today = datetime.now(radar.TZ).strftime("%Y-%m-%d")
         old_seen = {"https://artificialanalysis.ai/articles/old%d" % index: "2026-12-20T00:00:00Z" for index in range(10)}
+        state = self.state()
         state["sources"]["aa-articles"] = {
             "seen": dict(old_seen),
             "baseline_seen": dict(old_seen),
             "item_count": 10,
         }
-        before = json.loads(json.dumps(state))
-        partial_items = [self.item("partial-%d" % index) for index in range(3)]
-        code, output, requests = self.run_main(state, [(source, partial_items, None)])
+        known_item = {
+            "id": "https://artificialanalysis.ai/articles/old0",
+            "title": "Known old",
+            "url": "https://artificialanalysis.ai/articles/old0",
+            "published": "2026-12-20T00:00:00Z",
+        }
+        fresh_item = {
+            "id": "https://artificialanalysis.ai/articles/fresh-after-drop",
+            "title": "Fresh after count drop",
+            "url": "https://artificialanalysis.ai/articles/fresh-after-drop",
+            "published": today + "T00:00:00Z",
+        }
+        stale_items = [
+            {
+                "id": "https://artificialanalysis.ai/articles/stale-new-%d" % index,
+                "title": "Stale new %d" % index,
+                "url": "https://artificialanalysis.ai/articles/stale-new-%d" % index,
+                "published": "2020-01-01T00:00:00Z",
+            }
+            for index in range(2)
+        ]
+        new_items = [known_item, fresh_item] + stale_items
+        self.write_state(state)
+        for run_index in range(1, 4):
+            code, output, requests = self.run_main(self.read_state(), [(source, new_items, None)])
+            self.assertEqual(code, 0)
+            self.assertEqual(requests, [])
+            self.assertIn(
+                "warning: aa-articles item count dropped from 10 to 4; skipped (%d/3)" % run_index,
+                output,
+            )
+            self.assertNotIn("hit:", output)
+            saved = self.read_state()
+            self.assertEqual(saved["sources"]["aa-articles"]["item_count"], 10)
+            self.assertEqual(saved["sources"]["aa-articles"]["low_count_runs"], run_index)
+            self.assertNotIn(fresh_item["id"], saved["sources"]["aa-articles"]["seen"])
+
+        code, output, requests = self.run_main(self.read_state(), [(source, new_items, None)])
         self.assertEqual(code, 0)
         self.assertEqual(requests, [])
-        self.assertIn("warning: aa-articles item count dropped from 10 to 3; skipped", output)
-        self.assertNotIn("hit:", output)
-        self.assertEqual(self.read_state(), before)
+        self.assertIn("item count dropped from 10 to 4; accepting new count after 3 low run(s)", output)
+        self.assertIn("hit:", output)
+        self.assertIn("Fresh after count drop", output)
+        self.assertNotIn("Stale new 0", output)
+        self.assertIn("stale skipped and marked seen: aa-articles=2", output)
+        saved = self.read_state()
+        self.assertEqual(saved["sources"]["aa-articles"]["item_count"], 4)
+        self.assertEqual(saved["sources"]["aa-articles"]["low_count_runs"], 0)
+        for item in new_items:
+            self.assertIn(item["id"], saved["sources"]["aa-articles"]["seen"])
 
     def test_undated_first_seen_page_baselines_then_guards_layout_change_flood(self):
         source = {
@@ -273,8 +316,9 @@ class BaselineTest(unittest.TestCase):
         replaced_items = [self.undated_item("new-layout-%d" % index) for index in range(4)]
         code, output, requests = self.run_main(self.read_state(), [(source, replaced_items, None)])
         self.assertEqual(code, 0)
-        self.assertIn("warning: undated-demo flood guard skipped 4 new item(s)", output)
-        self.assertNotIn("hit:", output)
+        self.assertIn("warning: undated-demo flood guard held 4 new item(s) back from webhook (written to vault)", output)
+        self.assertEqual(output.count("hit: "), 4)
+        self.assertIn("webhook exclusions: 4 line(s) kept in vault only (flood_guard=4)", output)
         saved = self.read_state()
         self.assertEqual(set(saved["sources"]["undated-demo"]["seen"]) & {item["id"] for item in replaced_items}, {item["id"] for item in replaced_items})
         self.assertEqual(saved["sources"]["undated-demo"]["item_count"], 4)

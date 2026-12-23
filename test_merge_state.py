@@ -265,6 +265,25 @@ class MergeStateTest(unittest.TestCase):
         self.assertEqual(entry["baseline_seen"], {"https://www.anthropic.com/research/a": "2026-12-22T00:00:00Z"})
         self.assertEqual(entry["item_count"], 101)
 
+    def test_low_count_runs_survives_merge_and_remote_wins_conflicts(self):
+        local = copy.deepcopy(self.remote)
+        remote = copy.deepcopy(self.remote)
+        local["sources"]["aa-articles"] = {
+            "seen": {"https://artificialanalysis.ai/articles/a": "2026-12-22T00:00:00Z"},
+            "item_count": 10,
+            "low_count_runs": 2,
+        }
+        merged = merge_state.merge_states(local, remote)
+        self.assertEqual(merged["sources"]["aa-articles"]["item_count"], 10)
+        self.assertEqual(merged["sources"]["aa-articles"]["low_count_runs"], 2)
+        remote["sources"]["aa-articles"] = {
+            "seen": {"https://artificialanalysis.ai/articles/a": "2026-12-22T00:00:00Z"},
+            "item_count": 10,
+            "low_count_runs": 3,
+        }
+        merged = merge_state.merge_states(local, remote)
+        self.assertEqual(merged["sources"]["aa-articles"]["low_count_runs"], 3)
+
     def test_self_merge_is_byte_identical_canonical_output(self):
         remote_bytes = canonical(self.remote).encode("utf-8")
         merged = merge_state.merge_states(self.remote, self.remote)
