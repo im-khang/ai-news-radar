@@ -82,6 +82,7 @@ SOURCES = [
     {"key": "dailydose", "name": "DailyDose of DS", "url": "https://blog.dailydoseofds.com/feed", "parser": "feed", "kind": "tips"},
     {"key": "hn-show", "name": "Hacker News Show AI", "url": "https://hnrss.org/show?q=AI&points=30", "parser": "feed", "kind": "tips"},
     {"key": "deepseek-hf", "name": "DeepSeek on Hugging Face", "url": "https://huggingface.co/api/models?author=deepseek-ai&sort=createdAt&direction=-1&limit=50", "parser": "hf_models", "kind": "model", "top_n": 50},
+    {"key": "qwen-hf", "name": "Qwen on Hugging Face", "url": "https://huggingface.co/api/models?author=Qwen&sort=createdAt&direction=-1&limit=50", "parser": "hf_models", "kind": "model", "top_n": 50},
 ]
 
 AI_KEYWORDS = [

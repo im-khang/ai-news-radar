@@ -146,6 +146,50 @@ class BaselineTest(unittest.TestCase):
         self.assertIn("https://example.invalid/late2", saved["sources"]["nvidia-dev"]["seen"])
 
 
+    def test_qwen_hf_first_run_baselines_models_without_hits(self):
+        source = self.source("qwen-hf")
+        items = [self.item("Qwen/Qwen4-35B-A3B-FP8"), self.item("Qwen/Qwen4-35B-A3B")]
+        code, output, requests = self.run_main(self.state(), [(source, items, None)])
+        self.assertEqual(code, 0)
+        self.assertEqual(requests, [])
+        self.assertIn("baseline recorded (no hits): qwen-hf=2", output)
+        self.assertNotIn("hit:", output)
+        self.assertIn("new items: 0", output)
+        saved = self.read_state()
+        self.assertIn("https://example.invalid/Qwen/Qwen4-35B-A3B-FP8", saved["sources"]["qwen-hf"]["seen"])
+        self.assertIn("https://example.invalid/Qwen/Qwen4-35B-A3B", saved["sources"]["qwen-hf"]["seen"])
+        self.assertNotIn("sent_stories", saved)
+
+    def test_qwen_hf_failed_first_fetch_baselines_on_first_later_success(self):
+        source = self.source("qwen-hf")
+        healthy = self.source("hf-blog")
+        healthy_items = [self.item("healthy")]
+        code, output, requests = self.run_main(
+            self.state(),
+            [(source, [], "HTTP Error 503"), (healthy, healthy_items, None)],
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(requests, [])
+        self.assertIn("warning: qwen-hf failed", output)
+        self.assertIn("baseline recorded (no hits): hf-blog=1", output)
+        self.assertNotIn("hit:", output)
+        saved = self.read_state()
+        self.assertNotIn("qwen-hf", saved["sources"])
+
+        later_items = [self.item("Qwen/Qwen4-35B-A3B-FP8"), self.item("Qwen/Qwen4-35B-A3B")]
+        code, output, requests = self.run_main(
+            self.read_state(),
+            [(source, later_items, None), (healthy, healthy_items, None)],
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(requests, [])
+        self.assertIn("baseline recorded (no hits): qwen-hf=2", output)
+        self.assertNotIn("hit:", output)
+        saved = self.read_state()
+        self.assertIn("https://example.invalid/Qwen/Qwen4-35B-A3B-FP8", saved["sources"]["qwen-hf"]["seen"])
+        self.assertIn("https://example.invalid/Qwen/Qwen4-35B-A3B", saved["sources"]["qwen-hf"]["seen"])
+
+
 class CollectIsolationTest(unittest.TestCase):
     def test_one_failing_source_does_not_fail_collect(self):
         good = {"key": "good", "name": "Good", "url": "https://good.invalid/feed", "parser": "feed", "kind": "tips"}

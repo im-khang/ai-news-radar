@@ -43,6 +43,7 @@ EXPANDED_SOURCES = [
     ("dailydose", "DailyDose of DS", "https://blog.dailydoseofds.com/feed", "tips", False, False),
     ("hn-show", "Hacker News Show AI", "https://hnrss.org/show?q=AI&points=30", "tips", False, False),
     ("deepseek-hf", "DeepSeek on Hugging Face", "https://huggingface.co/api/models?author=deepseek-ai&sort=createdAt&direction=-1&limit=50", "model", False, False),
+    ("qwen-hf", "Qwen on Hugging Face", "https://huggingface.co/api/models?author=Qwen&sort=createdAt&direction=-1&limit=50", "model", False, False),
 ]
 
 
@@ -58,7 +59,7 @@ class SourcesTest(unittest.TestCase):
         keys = [source["key"] for source in radar.SOURCES]
         start = keys.index("github-blog") + 1
         self.assertEqual(keys[start:start + len(NEW_SOURCES)], [row[0] for row in NEW_SOURCES])
-        self.assertEqual(len(keys), 48)
+        self.assertEqual(len(keys), 49)
 
     def test_new_sources_have_exact_fields(self):
         for key, name, url, kind in NEW_SOURCES:
@@ -79,7 +80,7 @@ class SourcesTest(unittest.TestCase):
             self.assertEqual(source["kind"], kind)
             self.assertIn(source["kind"], radar.KINDS)
             self.assertNotEqual(source["kind"], "roundup")
-            self.assertEqual(source["parser"], "hf_models" if key == "deepseek-hf" else "feed")
+            self.assertEqual(source["parser"], "hf_models" if key in ("deepseek-hf", "qwen-hf") else "feed")
             self.assertEqual(bool(source.get("ai_filter")), ai_filter)
             self.assertEqual(bool(source.get("story_dedupe")), story_dedupe)
             self.assertEqual(source.get("freshness", "exact"), "exact")
@@ -119,6 +120,35 @@ class SourcesTest(unittest.TestCase):
         self.assertEqual(items[0]["url"], "https://huggingface.co/deepseek-ai/DeepSeek-Test")
         self.assertEqual(items[0]["id"], items[0]["url"])
         self.assertEqual(items[0]["title"], "deepseek-ai/DeepSeek-Test")
+
+    def test_hf_org_model_sources_query_newest_first(self):
+        import urllib.parse
+
+        for key, author in (("deepseek-hf", "deepseek-ai"), ("qwen-hf", "Qwen")):
+            source = self.source(key)
+            query = urllib.parse.parse_qs(urllib.parse.urlsplit(source["url"]).query)
+            self.assertEqual(query.get("author"), [author], key)
+            self.assertEqual(query.get("sort"), ["createdAt"], key)
+            self.assertEqual(query.get("direction"), ["-1"], key)
+            self.assertEqual(query.get("limit"), ["50"], key)
+            self.assertEqual(source["parser"], "hf_models")
+            self.assertEqual(source["kind"], "model")
+            self.assertEqual(source["top_n"], 50)
+            self.assertEqual(source.get("freshness", "exact"), "exact")
+            self.assertNotIn("daily_cap", source)
+            self.assertFalse(source.get("story_dedupe"))
+
+    def test_qwen_hf_source_parses_models_newest_first(self):
+        payload = b"""[
+          {"id":"Qwen/Qwen4-35B-A3B-FP8","createdAt":"2026-12-03T02:46:44.000Z","likes":10},
+          {"id":"Qwen/Qwen-Image-2.1-Turbo","createdAt":"2026-10-09T04:50:01.000Z","likes":5}
+        ]"""
+        source = self.source("qwen-hf")
+        items = radar.parse_source(source, payload)
+        self.assertEqual([item["title"] for item in items], ["Qwen/Qwen4-35B-A3B-FP8", "Qwen/Qwen-Image-2.1-Turbo"])
+        self.assertEqual([item["published"] for item in items], ["2026-12-03T02:46:44Z", "2026-10-09T04:50:01Z"])
+        self.assertEqual(items[0]["url"], "https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8")
+        self.assertEqual(items[0]["id"], items[0]["url"])
 
     def test_six_tips_and_thursdai_roundup(self):
         kinds = [self.source(key)["kind"] for key, _name, _url, _kind in NEW_SOURCES]
