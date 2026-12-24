@@ -5,7 +5,7 @@
       "date": "2026-12-24"
     }
   },
-  "last_webhook_at": "2026-12-24T12:29:27Z",
+  "last_webhook_at": "2026-12-24T13:05:21Z",
   "sent_stories": {
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
     "t:a sonnet for another machine openai s full report on its eim 1 agents": "2026-12-24T04:22:26Z",
@@ -53,6 +53,7 @@
     "t:mathematicians call for boycott of anthropic researcher over millions spent on supposedly historic proofs they dismiss as leanslop": "2026-12-24T09:51:45Z",
     "t:mcp observability now shows response sizes": "2026-12-23T19:11:44Z",
     "t:mlflow mlflow the open source ai engineering platform for agents llms and ml models mlflow enables teams of all sizes to debug evaluate monitor and optimize production quality ai applications while controlling costs and managing access to models and data": "2026-12-23T23:20:44Z",
+    "t:monitor delivery health for vercel drains": "2026-12-24T13:05:21Z",
     "t:n8n io n8n fair code workflow automation platform with native ai capabilities combine visual building with custom code self host or cloud 400 integrations": "2026-12-23T23:20:44Z",
     "t:neutrino 2 26b reasoning model compressed to 4 8 gb": "2026-12-24T09:31:59Z",
     "t:openai best practices for persistent mode skydive and dots": "2026-12-23T15:02:14Z",
@@ -152,6 +153,7 @@
     "u:https://vectorwire.ai/article/jensen-huang-says-nvidia-will-now-be-a-frontier-ai-model-company-9abdda": "2026-12-24T12:24:31Z",
     "u:https://vercel.com/blog/how-we-built-vercel-racing-club": "2026-12-23T17:24:32Z",
     "u:https://vercel.com/changelog/mcp-observability-now-shows-response-sizes": "2026-12-23T19:11:44Z",
+    "u:https://vercel.com/changelog/monitor-delivery-health-for-vercel-drains": "2026-12-24T13:05:21Z",
     "u:https://vercel.com/changelog/vercel-drives-are-now-accessible-without-a-sandbox": "2026-12-23T22:59:53Z"
   },
   "sources": {
@@ -6824,6 +6826,7 @@
         "https://vercel.com/changelog/mcp-observability-now-shows-response-sizes": "2026-12-23T15:39:00Z",
         "https://vercel.com/changelog/minimax-m4-now-available-on-ai-gateway": "2026-12-03T00:00:00Z",
         "https://vercel.com/changelog/mistral-5-flash-and-nano-now-available-on-ai-gateway": "2026-12-17T00:00:00Z",
+        "https://vercel.com/changelog/monitor-delivery-health-for-vercel-drains": "2026-12-24T05:00:00Z",
         "https://vercel.com/changelog/monitor-mcp-servers-in-vercel-observability": "2026-12-02T13:00:00Z",
         "https://vercel.com/changelog/muse-ember-1-1-now-available-on-ai-gateway-for-free": "2026-12-08T00:00:00Z",
         "https://vercel.com/changelog/muse-glimmer-1-5-now-available-on-ai-gateway": "2026-12-19T00:00:00Z",
