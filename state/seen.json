@@ -5,7 +5,7 @@
       "date": "2026-12-24"
     }
   },
-  "last_webhook_at": "2026-12-24T03:27:57Z",
+  "last_webhook_at": "2026-12-24T03:31:25Z",
   "sent_stories": {
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
     "t:anthropic s ai models could get better at evading oversight ai safety researchers warn": "2026-12-23T16:08:11Z",
@@ -81,6 +81,7 @@
     "u:https://github.com/appwrite/appwrite": "2026-12-23T23:20:44Z",
     "u:https://github.com/mlflow/mlflow": "2026-12-23T23:20:44Z",
     "u:https://github.com/n8n-io/n8n": "2026-12-23T23:20:44Z",
+    "u:https://github.com/ollama/ollama/releases/tag/v0.40.26-rc0": "2026-12-24T03:31:25Z",
     "u:https://github.com/ruvnet/RuView": "2026-12-23T23:20:44Z",
     "u:https://github.com/vllm-project/vllm": "2026-12-23T23:20:44Z",
     "u:https://huggingface.co/zai-org/GLM-5.4": "2026-12-23T20:12:38Z",
@@ -3334,7 +3335,8 @@
         "tag:github.com,2008:Repository/658928958/v0.40.24-rc1": "2026-12-18T00:39:27Z",
         "tag:github.com,2008:Repository/658928958/v0.40.24-rc2": "2026-12-18T01:35:11Z",
         "tag:github.com,2008:Repository/658928958/v0.40.25": "2026-12-19T21:04:12Z",
-        "tag:github.com,2008:Repository/658928958/v0.40.25-rc0": "2026-12-19T07:55:59Z"
+        "tag:github.com,2008:Repository/658928958/v0.40.25-rc0": "2026-12-19T07:55:59Z",
+        "tag:github.com,2008:Repository/658928958/v0.40.26-rc0": "2026-12-24T01:23:21Z"
       }
     },
     "openai": {
