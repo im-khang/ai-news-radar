@@ -5,7 +5,7 @@
       "date": "2026-12-24"
     }
   },
-  "last_webhook_at": "2026-12-24T15:07:36Z",
+  "last_webhook_at": "2026-12-24T15:32:44Z",
   "sent_stories": {
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
     "t:a sonnet for another machine openai s full report on its eim 1 agents": "2026-12-24T04:22:26Z",
@@ -66,9 +66,11 @@
     "t:opencode native 0 1 0 preview 9": "2026-12-23T17:55:31Z",
     "t:palo alto networks to acquire terra security to tackle ai security threats": "2026-12-24T03:51:46Z",
     "t:pcp an open protocol that gives web ai agents app access through a link": "2026-12-24T14:26:13Z",
+    "t:popular to do app things now works with chatgpt and claude": "2026-12-24T15:32:44Z",
     "t:reverse api engineer 0 19 0 local only runs and an mcp server per site": "2026-12-24T02:24:28Z",
     "t:ruvnet ruview \u03c0 ruview turns commodity wifi signals into real time spatial intelligence vital sign monitoring and presence detection all without a single pixel of video": "2026-12-23T23:20:44Z",
     "t:sam altman proposes a new federal agency says ai safety requires the attention of the federal government": "2026-12-23T22:24:18Z",
+    "t:sam witteveen dory 2 nvidia s new looped transformer": "2026-12-24T15:32:44Z",
     "t:seattle s inaugural aws quick user group smarter workdays with agentic ai": "2026-12-23T21:53:58Z",
     "t:show hn tracking hn sentiment on ai labs and their models": "2026-12-23T18:56:44Z",
     "t:stablyai orca orca lets you run a fleet of bots with your own subscription e g claude code grok agy codex available on desktop mobile and remote runtime": "2026-12-24T11:02:46Z",
@@ -92,6 +94,7 @@
     "u:https://ai-tldr.dev/releases/openai-chatgpt-codex-sound-generation": "2026-12-24T01:38:35Z",
     "u:https://ai-tldr.dev/releases/openai-codex-cli-0-180": "2026-12-23T22:24:18Z",
     "u:https://ai-tldr.dev/releases/openai-eim1-sonnet-for-another-machine": "2026-12-24T04:22:26Z",
+    "u:https://ai-tldr.dev/releases/sam-witteveen-dory-2-looped-transformer-dec24": "2026-12-24T15:32:44Z",
     "u:https://ai-tldr.dev/releases/thom-heinrich-pcp": "2026-12-24T14:26:13Z",
     "u:https://ai-tldr.dev/releases/zai-glm-5-4-open-weights": "2026-12-23T17:24:32Z",
     "u:https://anthropic.com/research/tools-for-a-golden-library": "2026-12-23T20:43:08Z",
@@ -143,6 +146,7 @@
     "u:https://techcrunch.com/2026/12/23/inside-anthropic-ai-agents-run-the-show-and-humans-try-to-catch-up": "2026-12-23T18:56:44Z",
     "u:https://techcrunch.com/2026/12/23/palo-alto-networks-to-acquire-terra-security-to-tackle-ai-security-threats": "2026-12-24T03:51:46Z",
     "u:https://techcrunch.com/2026/12/23/sam-altman-proposes-a-new-federal-agency-says-ai-safety-requires-the-attention-of-the-federal-government": "2026-12-23T22:24:18Z",
+    "u:https://techcrunch.com/2026/12/24/popular-to-do-app-things-now-works-with-chatgpt-and-claude": "2026-12-24T15:32:44Z",
     "u:https://the-decoder.com/anthropic-requires-claude-grant-applicants-to-waive-claims-over-similar-independent-research": "2026-12-24T11:28:22Z",
     "u:https://the-decoder.com/anthropics-shadow-company-of-ai-agents-shows-just-how-weird-the-future-of-work-could-get": "2026-12-23T20:27:50Z",
     "u:https://the-decoder.com/chatgpt-and-codex-now-turn-text-prompts-into-layered-stereo-audio-tracks": "2026-12-24T08:55:51Z",
@@ -316,6 +320,7 @@
         "https://ai-tldr.dev/releases/openai-gpt-ada/": "2026-12-21T14:05:24Z",
         "https://ai-tldr.dev/releases/openai-safety-cases-update/": "2026-12-22T20:11:42Z",
         "https://ai-tldr.dev/releases/openrouter-verified-zdr/": "2026-12-22T22:03:56Z",
+        "https://ai-tldr.dev/releases/sam-witteveen-dory-2-looped-transformer-dec24/": "2026-12-24T15:17:27Z",
         "https://ai-tldr.dev/releases/sam-witteveen-pack-of-pups-qwen4-35b-dec21/": "2026-12-22T00:05:59Z",
         "https://ai-tldr.dev/releases/sam-witteveen-rattle-verification-dec22/": "2026-12-22T16:06:28Z",
         "https://ai-tldr.dev/releases/simon-willison-claude-5-6-dec21/": "2026-12-22T04:03:22Z",
@@ -6686,6 +6691,7 @@
         "https://techcrunch.com/?p=3203042": "2026-12-23T16:43:29Z",
         "https://techcrunch.com/?p=3203045": "2026-12-23T18:51:10Z",
         "https://techcrunch.com/?p=3203112": "2026-12-23T18:12:10Z",
+        "https://techcrunch.com/?p=3203144": "2026-12-24T15:00:00Z",
         "https://techcrunch.com/?p=3203388": "2026-12-23T22:19:38Z"
       }
     },
