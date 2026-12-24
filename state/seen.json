@@ -5,7 +5,7 @@
       "date": "2026-12-24"
     }
   },
-  "last_webhook_at": "2026-12-24T00:26:45Z",
+  "last_webhook_at": "2026-12-24T00:36:58Z",
   "sent_stories": {
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
     "t:anthropic s ai models could get better at evading oversight ai safety researchers warn": "2026-12-23T16:08:11Z",
@@ -22,6 +22,7 @@
     "t:cloudflare reports 3 000 jump in cyberattack response calls in december as ai hacking takes off": "2026-12-23T16:45:38Z",
     "t:codex cli 0 180 0 reasoning effort flags and live mcp task progress": "2026-12-23T22:24:18Z",
     "t:coding agents can pause their own work to rewrite the software that runs them": "2026-12-23T15:12:46Z",
+    "t:datasette edit datasette advent day 23": "2026-12-24T00:36:58Z",
     "t:firecracker vs gvisor for ai agent sandboxes": "2026-12-24T00:21:43Z",
     "t:friend s ai pendant is now 999 per month": "2026-12-23T14:06:18Z",
     "t:glm 5 4 weights released z ai opens its first loop transformer": "2026-12-23T17:24:32Z",
@@ -80,6 +81,7 @@
     "u:https://openai.com/index/animating-worlds": "2026-12-23T17:09:20Z",
     "u:https://research.google/blog/transforming-raw-nmr-spectra-into-precise-molecular-structures": "2026-12-23T15:22:33Z",
     "u:https://research.jfrog.com/post/hf-commit-history-exposed-an-attackers-ai-infrastructure-testing-lab": "2026-12-23T15:02:14Z",
+    "u:https://simonwillison.net/2026/Dec/23/datasette-edit": "2026-12-24T00:36:58Z",
     "u:https://techcrunch.com/2026/12/23/cloudflare-reports-3000-jump-in-cyberattack-response-calls-in-december-as-ai-hacking-takes-off": "2026-12-23T16:45:38Z",
     "u:https://techcrunch.com/2026/12/23/inside-anthropic-ai-agents-run-the-show-and-humans-try-to-catch-up": "2026-12-23T18:56:44Z",
     "u:https://techcrunch.com/2026/12/23/sam-altman-proposes-a-new-federal-agency-says-ai-safety-requires-the-attention-of-the-federal-government": "2026-12-23T22:24:18Z",
@@ -6491,7 +6493,8 @@
         "https://simonwillison.net/2026/Dec/22/datasette-export-database/": "2026-12-22T23:57:20Z",
         "https://simonwillison.net/2026/Dec/22/llm-anthropic/": "2026-12-22T23:53:09Z",
         "https://simonwillison.net/2026/Dec/22/opentelemetry-traces/": "2026-12-22T23:58:27Z",
-        "https://simonwillison.net/2026/Dec/23/boris-cherny/": "2026-12-23T10:29:47Z"
+        "https://simonwillison.net/2026/Dec/23/boris-cherny/": "2026-12-23T10:29:47Z",
+        "https://simonwillison.net/2026/Dec/23/datasette-edit/": "2026-12-23T23:55:15Z"
       }
     },
     "smol": {
