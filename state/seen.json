@@ -5,8 +5,9 @@
       "date": "2026-12-24"
     }
   },
-  "last_webhook_at": "2026-12-24T00:21:43Z",
+  "last_webhook_at": "2026-12-24T00:26:45Z",
   "sent_stories": {
+    "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
     "t:anthropic s ai models could get better at evading oversight ai safety researchers warn": "2026-12-23T16:08:11Z",
     "t:anthropic s shadow company of ai agents shows just how weird the future of work could get": "2026-12-23T20:27:50Z",
     "t:appwrite appwrite the open source cloud for agents devs including auth databases storage functions messaging hosting realtime waf and more": "2026-12-23T23:20:44Z",
@@ -48,6 +49,7 @@
     "t:vllm project vllm a high throughput and memory efficient inference and serving engine for llms": "2026-12-23T23:20:44Z",
     "t:your agent harness should repair itself": "2026-12-23T23:25:18Z",
     "u:https://adriankrebs.ch/hn-lab-sentiment": "2026-12-23T18:56:44Z",
+    "u:https://ai-tldr.dev/releases/1littlecoder-neutts-mini-1-local-tts-dec23": "2026-12-24T00:26:45Z",
     "u:https://ai-tldr.dev/releases/adrian-krebs-hn-lab-sentiment": "2026-12-23T21:43:59Z",
     "u:https://ai-tldr.dev/releases/anthropic-golden-library-quantum-topology": "2026-12-23T22:24:18Z",
     "u:https://ai-tldr.dev/releases/anthropic-schema-enforcement-failed-stop-reason": "2026-12-23T16:03:14Z",
@@ -188,6 +190,7 @@
         "https://ai-tldr.dev/releases/yannic-kilcher-native-position-reindexing-dec22/": "2026-12-22T22:03:56Z"
       },
       "seen": {
+        "https://ai-tldr.dev/releases/1littlecoder-neutts-mini-1-local-tts-dec23/": "2026-12-24T00:04:24Z",
         "https://ai-tldr.dev/releases/adam-larios-ai-infinite-beach-mathematics/": "2026-12-22T02:04:31Z",
         "https://ai-tldr.dev/releases/adrian-krebs-hn-lab-sentiment/": "2026-12-23T21:17:20Z",
         "https://ai-tldr.dev/releases/anthropic-aligning-claude-reports/": "2026-12-22T02:04:31Z",
@@ -2115,6 +2118,7 @@
         "https://huggingface.co/papers/2612.11317": "2026-12-07T00:00:00Z",
         "https://huggingface.co/papers/2612.12272": "2026-12-08T00:00:00Z",
         "https://huggingface.co/papers/2612.13841": "2026-12-18T00:00:00Z",
+        "https://huggingface.co/papers/2612.15424": "2026-12-09T00:00:00Z",
         "https://huggingface.co/papers/2612.16076": "2026-12-10T00:00:00Z",
         "https://huggingface.co/papers/2612.17766": "2026-12-10T23:14:40Z",
         "https://huggingface.co/papers/2612.18102": "2026-12-11T00:00:00Z",
