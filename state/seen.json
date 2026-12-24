@@ -5,7 +5,7 @@
       "date": "2026-12-24"
     }
   },
-  "last_webhook_at": "2026-12-24T00:36:58Z",
+  "last_webhook_at": "2026-12-24T01:38:35Z",
   "sent_stories": {
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
     "t:anthropic s ai models could get better at evading oversight ai safety researchers warn": "2026-12-23T16:08:11Z",
@@ -14,8 +14,10 @@
     "t:ars live from an ai bill of rights to state level action": "2026-12-23T16:08:11Z",
     "t:avoid americanisms drowning in ai complaints uk judge suggests better prompts": "2026-12-23T18:36:42Z",
     "t:beyond prefill decode scaling open weight multimodal llms with tepd disaggregation": "2026-12-23T20:12:38Z",
+    "t:bring third party guardrails to your ai agents in amazon bedrock agentcore": "2026-12-24T01:38:35Z",
     "t:build a website that stops looking like ai slop in 32 minutes": "2026-12-23T17:09:20Z",
     "t:centralize your dashboards in aws quick with agentic bi migration": "2026-12-23T16:23:47Z",
+    "t:chatgpt and codex sound generation add audio to your projects": "2026-12-24T01:38:35Z",
     "t:chip crunch expected to worsen in 2027 as trump warns of large scale trade war": "2026-12-23T17:24:32Z",
     "t:claude 5 6 structured outputs new stop reason when json misses the schema": "2026-12-23T16:03:14Z",
     "t:claude is refusing to do a ton of math now": "2026-12-23T15:17:22Z",
@@ -55,12 +57,14 @@
     "u:https://ai-tldr.dev/releases/anthropic-golden-library-quantum-topology": "2026-12-23T22:24:18Z",
     "u:https://ai-tldr.dev/releases/anthropic-schema-enforcement-failed-stop-reason": "2026-12-23T16:03:14Z",
     "u:https://ai-tldr.dev/releases/erfanzar-inferrax": "2026-12-23T17:24:32Z",
+    "u:https://ai-tldr.dev/releases/openai-chatgpt-codex-sound-generation": "2026-12-24T01:38:35Z",
     "u:https://ai-tldr.dev/releases/openai-codex-cli-0-180": "2026-12-23T22:24:18Z",
     "u:https://ai-tldr.dev/releases/zai-glm-5-4-open-weights": "2026-12-23T17:24:32Z",
     "u:https://anthropic.com/research/tools-for-a-golden-library": "2026-12-23T20:43:08Z",
     "u:https://arstechnica.com/ai/2026/12/ars-live-from-an-ai-bill-of-rights-to-state-level-action": "2026-12-23T16:08:11Z",
     "u:https://arstechnica.com/ai/2026/12/avoid-americanisms-drowning-in-ai-complaints-uk-judge-suggests-better-prompts": "2026-12-23T18:36:42Z",
     "u:https://arstechnica.com/tech-policy/2026/12/chip-crunch-expected-to-worsen-in-2027-as-trump-warns-of-large-scale-trade-war": "2026-12-23T17:24:32Z",
+    "u:https://aws.amazon.com/blogs/machine-learning/bring-third-party-guardrails-to-your-ai-agents-in-amazon-bedrock-agentcore": "2026-12-24T01:38:35Z",
     "u:https://aws.amazon.com/blogs/machine-learning/centralize-your-dashboards-in-aws-quick-with-agentic-bi-migration": "2026-12-23T16:23:47Z",
     "u:https://aws.amazon.com/blogs/machine-learning/how-hewlett-packard-enterprise-hpe-built-multicloud-financial-management-with-aws-quick": "2026-12-23T23:56:18Z",
     "u:https://aws.amazon.com/blogs/machine-learning/seattles-inaugural-aws-quick-user-group-smarter-workdays-with-agentic-ai": "2026-12-23T21:53:58Z",
@@ -233,6 +237,7 @@
         "https://ai-tldr.dev/releases/mistral-vibe-max-plan/": "2026-12-23T02:25:43Z",
         "https://ai-tldr.dev/releases/moonshot-kimi-k3-2-flash/": "2026-12-22T03:17:28Z",
         "https://ai-tldr.dev/releases/nvidia-noca/": "2026-12-22T12:06:38Z",
+        "https://ai-tldr.dev/releases/openai-chatgpt-codex-sound-generation/": "2026-12-24T01:17:21Z",
         "https://ai-tldr.dev/releases/openai-chatgpt-dot-meetings/": "2026-12-22T20:11:42Z",
         "https://ai-tldr.dev/releases/openai-chatgpt-financial-services-gpt-6-3-astra/": "2026-12-22T19:18:01Z",
         "https://ai-tldr.dev/releases/openai-codex-cli-0-180/": "2026-12-23T22:03:31Z",
@@ -985,6 +990,7 @@
         "bef1777e0d406965051b9bf738e8969bfbe200bf": "2026-12-17T18:12:48Z",
         "c555e402a3d99a45a136bd93eb21cb03724109c9": "2026-12-22T23:26:22Z",
         "c7317fdd04e692e5e911db87d387b3f54afe5bcd": "2026-12-23T21:52:19Z",
+        "d2b1ee129f23d5b8f96626300f1e9ac290adc6ec": "2026-12-24T01:38:04Z",
         "daa8192ae654f241568accfccf9384e738626334": "2026-12-22T23:03:22Z",
         "e4018eeac353e82a4fc4e83ebef2ac1c030d3520": "2026-12-22T19:42:53Z"
       }
