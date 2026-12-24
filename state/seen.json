@@ -5,7 +5,7 @@
       "date": "2026-12-24"
     }
   },
-  "last_webhook_at": "2026-12-24T13:05:21Z",
+  "last_webhook_at": "2026-12-24T13:21:01Z",
   "sent_stories": {
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
     "t:a sonnet for another machine openai s full report on its eim 1 agents": "2026-12-24T04:22:26Z",
@@ -52,6 +52,7 @@
     "t:jensen huang says nvidia will now be a frontier ai model company": "2026-12-24T12:24:31Z",
     "t:mathematicians call for boycott of anthropic researcher over millions spent on supposedly historic proofs they dismiss as leanslop": "2026-12-24T09:51:45Z",
     "t:mcp observability now shows response sizes": "2026-12-23T19:11:44Z",
+    "t:meta employees knew ai answers might drive traffic away from publishers": "2026-12-24T13:21:01Z",
     "t:mlflow mlflow the open source ai engineering platform for agents llms and ml models mlflow enables teams of all sizes to debug evaluate monitor and optimize production quality ai applications while controlling costs and managing access to models and data": "2026-12-23T23:20:44Z",
     "t:monitor delivery health for vercel drains": "2026-12-24T13:05:21Z",
     "t:n8n io n8n fair code workflow automation platform with native ai capabilities combine visual building with custom code self host or cloud 400 integrations": "2026-12-23T23:20:44Z",
@@ -149,6 +150,7 @@
     "u:https://theverge.com/ai-artificial-intelligence/1061986/claude-is-refusing-to-do-a-ton-of-math-now": "2026-12-23T15:17:22Z",
     "u:https://theverge.com/ai-artificial-intelligence/1062107/anthropic-metr-evaluation-cheating-safeguards": "2026-12-23T16:08:11Z",
     "u:https://theverge.com/ai-artificial-intelligence/1062640/openai-eim-1-model-testing-security-incident": "2026-12-24T10:52:31Z",
+    "u:https://theverge.com/ai-artificial-intelligence/1062683/meta-entrepreneur-lawsuit-unredacted-quotes": "2026-12-24T13:21:01Z",
     "u:https://theverge.com/science/1058124/spacex-orbital-data-centers-starmind-astronomy-night-sky": "2026-12-24T12:04:54Z",
     "u:https://vectorwire.ai/article/jensen-huang-says-nvidia-will-now-be-a-frontier-ai-model-company-9abdda": "2026-12-24T12:24:31Z",
     "u:https://vercel.com/blog/how-we-built-vercel-racing-club": "2026-12-23T17:24:32Z",
@@ -2409,6 +2411,7 @@
         "https://huggingface.co/papers/2612.38500": "2026-12-23T00:00:00Z",
         "https://huggingface.co/papers/2612.38570": "2026-12-23T00:00:00Z",
         "https://huggingface.co/papers/2612.38632": "2026-12-23T00:00:00Z",
+        "https://huggingface.co/papers/2612.38888": "2026-12-23T00:00:00Z",
         "https://huggingface.co/papers/2612.38896": "2026-12-23T00:00:00Z",
         "https://huggingface.co/papers/2612.38982": "2026-12-23T00:00:00Z",
         "https://huggingface.co/papers/2612.39004": "2026-12-23T00:00:00Z",
@@ -6881,7 +6884,8 @@
         "https://www.theverge.com/?p=1061968": "2026-12-23T14:03:21Z",
         "https://www.theverge.com/?p=1061986": "2026-12-23T15:13:22Z",
         "https://www.theverge.com/?p=1062107": "2026-12-23T16:07:21Z",
-        "https://www.theverge.com/?p=1062640": "2026-12-24T10:50:37Z"
+        "https://www.theverge.com/?p=1062640": "2026-12-24T10:50:37Z",
+        "https://www.theverge.com/?p=1062683": "2026-12-24T13:08:03Z"
       }
     },
     "vllm": {
