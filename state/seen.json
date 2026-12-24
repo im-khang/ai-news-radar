@@ -5,7 +5,7 @@
       "date": "2026-12-24"
     }
   },
-  "last_webhook_at": "2026-12-24T09:31:59Z",
+  "last_webhook_at": "2026-12-24T09:51:45Z",
   "sent_stories": {
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
     "t:a sonnet for another machine openai s full report on its eim 1 agents": "2026-12-24T04:22:26Z",
@@ -41,6 +41,7 @@
     "t:hugging face s commit history exposed an attacker s ai infrastructure testing lab": "2026-12-23T15:02:14Z",
     "t:inferrax rust and metal engine runs a 95b moe in 23 gib on a mac": "2026-12-23T17:24:32Z",
     "t:inside anthropic ai agents run the show and humans try to catch up": "2026-12-23T18:56:44Z",
+    "t:mathematicians call for boycott of anthropic researcher over millions spent on supposedly historic proofs they dismiss as leanslop": "2026-12-24T09:51:45Z",
     "t:mcp observability now shows response sizes": "2026-12-23T19:11:44Z",
     "t:mlflow mlflow the open source ai engineering platform for agents llms and ml models mlflow enables teams of all sizes to debug evaluate monitor and optimize production quality ai applications while controlling costs and managing access to models and data": "2026-12-23T23:20:44Z",
     "t:n8n io n8n fair code workflow automation platform with native ai capabilities combine visual building with custom code self host or cloud 400 integrations": "2026-12-23T23:20:44Z",
@@ -119,6 +120,7 @@
     "u:https://the-decoder.com/chatgpt-and-codex-now-turn-text-prompts-into-layered-stereo-audio-tracks": "2026-12-24T08:55:51Z",
     "u:https://the-decoder.com/coding-agents-can-pause-their-own-work-to-rewrite-the-software-that-runs-them": "2026-12-23T15:12:46Z",
     "u:https://the-decoder.com/google-creative-lab-open-sources-eight-skills-that-teach-ai-agents-music-theory-and-browser-audio": "2026-12-23T15:52:56Z",
+    "u:https://the-decoder.com/mathematicians-call-for-boycott-of-anthropic-researcher-over-millions-spent-on-supposedly-historic-proofs-they-dismiss-as-leanslop": "2026-12-24T09:51:45Z",
     "u:https://theverge.com/ai-artificial-intelligence/1061968/friend-ai-pendant-999": "2026-12-23T14:06:18Z",
     "u:https://theverge.com/ai-artificial-intelligence/1061986/claude-is-refusing-to-do-a-ton-of-math-now": "2026-12-23T15:17:22Z",
     "u:https://theverge.com/ai-artificial-intelligence/1062107/anthropic-metr-evaluation-cheating-safeguards": "2026-12-23T16:08:11Z",
@@ -6712,7 +6714,8 @@
         "https://the-decoder.com/?p=44676": "2026-12-23T12:10:16Z",
         "https://the-decoder.com/?p=44680": "2026-12-23T15:06:09Z",
         "https://the-decoder.com/?p=44696": "2026-12-23T20:23:10Z",
-        "https://the-decoder.com/?p=44705": "2026-12-24T08:50:06Z"
+        "https://the-decoder.com/?p=44705": "2026-12-24T08:50:06Z",
+        "https://the-decoder.com/?p=44710": "2026-12-24T09:45:30Z"
       }
     },
     "thursdai": {
