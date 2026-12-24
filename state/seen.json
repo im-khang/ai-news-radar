@@ -5,7 +5,7 @@
       "date": "2026-12-24"
     }
   },
-  "last_webhook_at": "2026-12-24T06:18:08Z",
+  "last_webhook_at": "2026-12-24T06:48:47Z",
   "sent_stories": {
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
     "t:a sonnet for another machine openai s full report on its eim 1 agents": "2026-12-24T04:22:26Z",
@@ -31,6 +31,7 @@
     "t:friend s ai pendant is now 999 per month": "2026-12-23T14:06:18Z",
     "t:glm 5 4 weights released z ai opens its first loop transformer": "2026-12-23T17:24:32Z",
     "t:google creative lab open sources eight skills that teach ai agents music theory and browser audio": "2026-12-23T15:52:56Z",
+    "t:google releases gemini helium 1m context at 1 50 7 50": "2026-12-24T06:48:47Z",
     "t:hn lab sentiment a tracker of how hacker news rates ai labs and models": "2026-12-23T21:43:59Z",
     "t:how hewlett packard enterprise hpe built multicloud financial management with aws quick": "2026-12-23T23:56:18Z",
     "t:how to transcribe long audio and video files with an api": "2026-12-23T18:36:42Z",
@@ -92,6 +93,7 @@
     "u:https://github.com/vllm-project/vllm": "2026-12-23T23:20:44Z",
     "u:https://huggingface.co/zai-org/GLM-5.4": "2026-12-23T20:12:38Z",
     "u:https://latent.space/p/openai-agentic-modes": "2026-12-23T15:02:14Z",
+    "u:https://marktechpost.com/2026/12/23/google-gemini-helium-release": "2026-12-24T06:48:47Z",
     "u:https://marktechpost.com/2026/12/23/openai-gpt-6-2-cyber-release": "2026-12-24T06:18:08Z",
     "u:https://nobsai.news/p/build-a-website-that-stops-looking": "2026-12-23T17:09:20Z",
     "u:https://openai.com/index/animating-worlds": "2026-12-23T17:09:20Z",
@@ -2560,7 +2562,8 @@
         "https://www.marktechpost.com/?p=84391": "2026-12-20T06:17:58Z",
         "https://www.marktechpost.com/?p=84394": "2026-12-20T15:20:41Z",
         "https://www.marktechpost.com/?p=84402": "2026-12-21T04:24:45Z",
-        "https://www.marktechpost.com/?p=84407": "2026-12-24T06:13:54Z"
+        "https://www.marktechpost.com/?p=84407": "2026-12-24T06:13:54Z",
+        "https://www.marktechpost.com/?p=84410": "2026-12-24T06:45:15Z"
       }
     },
     "meta-eng": {
