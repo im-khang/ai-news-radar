@@ -5,7 +5,7 @@
       "date": "2026-12-24"
     }
   },
-  "last_webhook_at": "2026-12-24T09:51:45Z",
+  "last_webhook_at": "2026-12-24T10:01:53Z",
   "sent_stories": {
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
     "t:a sonnet for another machine openai s full report on its eim 1 agents": "2026-12-24T04:22:26Z",
@@ -47,6 +47,7 @@
     "t:n8n io n8n fair code workflow automation platform with native ai capabilities combine visual building with custom code self host or cloud 400 integrations": "2026-12-23T23:20:44Z",
     "t:neutrino 2 26b reasoning model compressed to 4 8 gb": "2026-12-24T09:31:59Z",
     "t:openai best practices for persistent mode skydive and dots": "2026-12-23T15:02:14Z",
+    "t:openai is pushing for a federal agency to oversee the world s most powerful ai": "2026-12-24T10:01:53Z",
     "t:openai releases gpt 6 2 cyber 82 7 on exploitbench plus": "2026-12-24T06:18:08Z",
     "t:opencode native 0 1 0 preview 9": "2026-12-23T17:55:31Z",
     "t:palo alto networks to acquire terra security to tackle ai security threats": "2026-12-24T03:51:46Z",
@@ -121,6 +122,7 @@
     "u:https://the-decoder.com/coding-agents-can-pause-their-own-work-to-rewrite-the-software-that-runs-them": "2026-12-23T15:12:46Z",
     "u:https://the-decoder.com/google-creative-lab-open-sources-eight-skills-that-teach-ai-agents-music-theory-and-browser-audio": "2026-12-23T15:52:56Z",
     "u:https://the-decoder.com/mathematicians-call-for-boycott-of-anthropic-researcher-over-millions-spent-on-supposedly-historic-proofs-they-dismiss-as-leanslop": "2026-12-24T09:51:45Z",
+    "u:https://the-decoder.com/openai-is-pushing-for-a-federal-agency-to-oversee-the-worlds-most-powerful-ai": "2026-12-24T10:01:53Z",
     "u:https://theverge.com/ai-artificial-intelligence/1061968/friend-ai-pendant-999": "2026-12-23T14:06:18Z",
     "u:https://theverge.com/ai-artificial-intelligence/1061986/claude-is-refusing-to-do-a-ton-of-math-now": "2026-12-23T15:17:22Z",
     "u:https://theverge.com/ai-artificial-intelligence/1062107/anthropic-metr-evaluation-cheating-safeguards": "2026-12-23T16:08:11Z",
@@ -6715,6 +6717,7 @@
         "https://the-decoder.com/?p=44680": "2026-12-23T15:06:09Z",
         "https://the-decoder.com/?p=44696": "2026-12-23T20:23:10Z",
         "https://the-decoder.com/?p=44705": "2026-12-24T08:50:06Z",
+        "https://the-decoder.com/?p=44709": "2026-12-24T09:55:58Z",
         "https://the-decoder.com/?p=44710": "2026-12-24T09:45:30Z"
       }
     },
