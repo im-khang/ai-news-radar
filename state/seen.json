@@ -5,10 +5,11 @@
       "date": "2026-12-24"
     }
   },
-  "last_webhook_at": "2026-12-24T07:49:59Z",
+  "last_webhook_at": "2026-12-24T08:10:19Z",
   "sent_stories": {
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
     "t:a sonnet for another machine openai s full report on its eim 1 agents": "2026-12-24T04:22:26Z",
+    "t:ainews agent oversight at openai eim 1 anthropic and thinking machines": "2026-12-24T08:10:19Z",
     "t:anthropic s ai models could get better at evading oversight ai safety researchers warn": "2026-12-23T16:08:11Z",
     "t:anthropic s shadow company of ai agents shows just how weird the future of work could get": "2026-12-23T20:27:50Z",
     "t:appwrite appwrite the open source cloud for agents devs including auth databases storage functions messaging hosting realtime waf and more": "2026-12-23T23:20:44Z",
@@ -92,11 +93,17 @@
     "u:https://github.com/ruvnet/RuView": "2026-12-23T23:20:44Z",
     "u:https://github.com/vllm-project/vllm": "2026-12-23T23:20:44Z",
     "u:https://huggingface.co/zai-org/GLM-5.4": "2026-12-23T20:12:38Z",
+    "u:https://latent.space/p/ainews-agent-oversight": "2026-12-24T08:10:19Z",
     "u:https://latent.space/p/openai-agentic-modes": "2026-12-23T15:02:14Z",
     "u:https://marktechpost.com/2026/12/23/google-gemini-helium-release": "2026-12-24T06:48:47Z",
     "u:https://marktechpost.com/2026/12/23/openai-gpt-6-2-cyber-release": "2026-12-24T06:18:08Z",
     "u:https://nobsai.news/p/build-a-website-that-stops-looking": "2026-12-23T17:09:20Z",
     "u:https://openai.com/index/animating-worlds": "2026-12-23T17:09:20Z",
+    "u:https://producthunt.com/products/21st-dev-the-npm-for-design-engineers": "2026-12-24T08:10:19Z",
+    "u:https://producthunt.com/products/fastdive": "2026-12-24T08:10:19Z",
+    "u:https://producthunt.com/products/n8n-io": "2026-12-24T08:10:19Z",
+    "u:https://producthunt.com/products/railway-2": "2026-12-24T08:10:19Z",
+    "u:https://producthunt.com/products/roblox": "2026-12-24T08:10:19Z",
     "u:https://research.google/blog/transforming-raw-nmr-spectra-into-precise-molecular-structures": "2026-12-23T15:22:33Z",
     "u:https://research.jfrog.com/post/hf-commit-history-exposed-an-attackers-ai-infrastructure-testing-lab": "2026-12-23T15:02:14Z",
     "u:https://simonwillison.net/2026/Dec/23/datasette-edit": "2026-12-24T00:36:58Z",
@@ -2351,6 +2358,7 @@
         "https://huggingface.co/papers/2612.38455": "2026-12-23T00:00:00Z",
         "https://huggingface.co/papers/2612.38500": "2026-12-23T00:00:00Z",
         "https://huggingface.co/papers/2612.38570": "2026-12-23T00:00:00Z",
+        "https://huggingface.co/papers/2612.38632": "2026-12-23T00:00:00Z",
         "https://huggingface.co/papers/2612.38896": "2026-12-23T00:00:00Z",
         "https://huggingface.co/papers/2612.38982": "2026-12-23T00:00:00Z",
         "https://huggingface.co/papers/2612.39200": "2026-12-23T00:00:00Z",
@@ -2540,6 +2548,7 @@
         "urn:latent-space:post:post_424edfb1-ba8c-4008-9309-24206e45a4ac": "2026-12-23T07:44:11Z",
         "urn:latent-space:post:post_5629d44f-5edf-49cf-830d-7ceb70d30457": "2026-12-12T01:57:00Z",
         "urn:latent-space:post:post_584efce5-2eeb-41b8-a452-ec9c6748f95d": "2026-12-10T04:44:23Z",
+        "urn:latent-space:post:post_63d76fc3-4530-476a-b1a7-29f2bae2e401": "2026-12-24T08:09:05Z",
         "urn:latent-space:post:post_69899305-9f8b-4a02-8bf4-68532de5a93b": "2026-12-10T14:00:00Z",
         "urn:latent-space:post:post_6dfda6ef-be7a-4fd7-bd07-664316401831": "2026-12-22T03:18:21Z",
         "urn:latent-space:post:post_6f8e767a-abd8-4f2a-bcab-3fefd730f7a9": "2026-12-18T17:59:00Z",
@@ -6104,7 +6113,13 @@
         "tag:www.producthunt.com,2005:Post/1377568": "2026-12-22T21:58:12Z",
         "tag:www.producthunt.com,2005:Post/1377569": "2026-12-22T21:58:17Z",
         "tag:www.producthunt.com,2005:Post/1377893": "2026-12-23T03:26:03Z",
-        "tag:www.producthunt.com,2005:Post/1378161": "2026-12-23T06:23:35Z"
+        "tag:www.producthunt.com,2005:Post/1378106": "2026-12-23T05:49:32Z",
+        "tag:www.producthunt.com,2005:Post/1378161": "2026-12-23T06:23:35Z",
+        "tag:www.producthunt.com,2005:Post/1379328": "2026-12-23T17:39:21Z",
+        "tag:www.producthunt.com,2005:Post/1379336": "2026-12-23T17:44:23Z",
+        "tag:www.producthunt.com,2005:Post/1379387": "2026-12-23T18:20:09Z",
+        "tag:www.producthunt.com,2005:Post/1379389": "2026-12-23T18:21:45Z",
+        "tag:www.producthunt.com,2005:Post/1379516": "2026-12-23T20:16:52Z"
       }
     },
     "qwen-hf": {
