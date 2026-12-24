@@ -5,7 +5,7 @@
       "date": "2026-12-24"
     }
   },
-  "last_webhook_at": "2026-12-23T23:56:18Z",
+  "last_webhook_at": "2026-12-24T00:21:43Z",
   "sent_stories": {
     "t:anthropic s ai models could get better at evading oversight ai safety researchers warn": "2026-12-23T16:08:11Z",
     "t:anthropic s shadow company of ai agents shows just how weird the future of work could get": "2026-12-23T20:27:50Z",
@@ -21,6 +21,7 @@
     "t:cloudflare reports 3 000 jump in cyberattack response calls in december as ai hacking takes off": "2026-12-23T16:45:38Z",
     "t:codex cli 0 180 0 reasoning effort flags and live mcp task progress": "2026-12-23T22:24:18Z",
     "t:coding agents can pause their own work to rewrite the software that runs them": "2026-12-23T15:12:46Z",
+    "t:firecracker vs gvisor for ai agent sandboxes": "2026-12-24T00:21:43Z",
     "t:friend s ai pendant is now 999 per month": "2026-12-23T14:06:18Z",
     "t:glm 5 4 weights released z ai opens its first loop transformer": "2026-12-23T17:24:32Z",
     "t:google creative lab open sources eight skills that teach ai agents music theory and browser audio": "2026-12-23T15:52:56Z",
@@ -62,6 +63,7 @@
     "u:https://aws.amazon.com/blogs/machine-learning/seattles-inaugural-aws-quick-user-group-smarter-workdays-with-agentic-ai": "2026-12-23T21:53:58Z",
     "u:https://blog.cloudflare.com/tepd-disaggregation": "2026-12-23T20:12:38Z",
     "u:https://blog.dailydoseofds.com/p/your-agent-harness-should-repair-1d4": "2026-12-23T23:25:18Z",
+    "u:https://e2b.dev/resources/firecracker-vs-gvisor-for-ai-agent-sandboxes": "2026-12-24T00:21:43Z",
     "u:https://elevenlabs.io/blog/transcribe-long-audio-video-files": "2026-12-23T18:36:42Z",
     "u:https://fortressofdoors.com/the-great-ai-freakout-is-coming": "2026-12-23T15:58:19Z",
     "u:https://github.com/anomalyco/opencode/releases/tag/cli-rs-v0.1.0-preview.9": "2026-12-23T17:55:31Z",
@@ -2356,7 +2358,8 @@
         "https://news.ycombinator.com/item?id=51016411": "2026-12-23T00:28:03Z",
         "https://news.ycombinator.com/item?id=51020354": "2026-12-23T08:57:45Z",
         "https://news.ycombinator.com/item?id=51022760": "2026-12-23T13:24:42Z",
-        "https://news.ycombinator.com/item?id=51026332": "2026-12-23T17:46:50Z"
+        "https://news.ycombinator.com/item?id=51026332": "2026-12-23T17:46:50Z",
+        "https://news.ycombinator.com/item?id=51028083": "2026-12-23T19:56:25Z"
       }
     },
     "hn-show": {
