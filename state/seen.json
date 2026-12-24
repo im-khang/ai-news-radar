@@ -5,7 +5,7 @@
       "date": "2026-12-24"
     }
   },
-  "last_webhook_at": "2026-12-24T13:21:01Z",
+  "last_webhook_at": "2026-12-24T14:00:49Z",
   "sent_stories": {
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
     "t:a sonnet for another machine openai s full report on its eim 1 agents": "2026-12-24T04:22:26Z",
@@ -53,6 +53,7 @@
     "t:mathematicians call for boycott of anthropic researcher over millions spent on supposedly historic proofs they dismiss as leanslop": "2026-12-24T09:51:45Z",
     "t:mcp observability now shows response sizes": "2026-12-23T19:11:44Z",
     "t:meta employees knew ai answers might drive traffic away from publishers": "2026-12-24T13:21:01Z",
+    "t:microsoft releases agensh 1 5 16 coding agents beat 1 at lower cost": "2026-12-24T14:00:49Z",
     "t:mlflow mlflow the open source ai engineering platform for agents llms and ml models mlflow enables teams of all sizes to debug evaluate monitor and optimize production quality ai applications while controlling costs and managing access to models and data": "2026-12-23T23:20:44Z",
     "t:monitor delivery health for vercel drains": "2026-12-24T13:05:21Z",
     "t:n8n io n8n fair code workflow automation platform with native ai capabilities combine visual building with custom code self host or cloud 400 integrations": "2026-12-23T23:20:44Z",
@@ -124,6 +125,7 @@
     "u:https://latent.space/p/openai-agentic-modes": "2026-12-23T15:02:14Z",
     "u:https://marktechpost.com/2026/12/23/google-gemini-helium-release": "2026-12-24T06:48:47Z",
     "u:https://marktechpost.com/2026/12/23/openai-gpt-6-2-cyber-release": "2026-12-24T06:18:08Z",
+    "u:https://marktechpost.com/2026/12/24/microsoft-agensh-1-5-multi-agent-harness": "2026-12-24T14:00:49Z",
     "u:https://nobsai.news/p/build-a-website-that-stops-looking": "2026-12-23T17:09:20Z",
     "u:https://openai.com/index/animating-worlds": "2026-12-23T17:09:20Z",
     "u:https://producthunt.com/products/21st-dev-the-npm-for-design-engineers": "2026-12-24T08:10:19Z",
@@ -2632,7 +2634,8 @@
         "https://www.marktechpost.com/?p=84394": "2026-12-20T15:20:41Z",
         "https://www.marktechpost.com/?p=84402": "2026-12-21T04:24:45Z",
         "https://www.marktechpost.com/?p=84407": "2026-12-24T06:13:54Z",
-        "https://www.marktechpost.com/?p=84410": "2026-12-24T06:45:15Z"
+        "https://www.marktechpost.com/?p=84410": "2026-12-24T06:45:15Z",
+        "https://www.marktechpost.com/?p=84413": "2026-12-24T13:59:18Z"
       }
     },
     "meta-eng": {
