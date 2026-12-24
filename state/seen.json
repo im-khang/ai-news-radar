@@ -5,7 +5,7 @@
       "date": "2026-12-24"
     }
   },
-  "last_webhook_at": "2026-12-24T08:55:51Z",
+  "last_webhook_at": "2026-12-24T09:16:11Z",
   "sent_stories": {
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
     "t:a sonnet for another machine openai s full report on its eim 1 agents": "2026-12-24T04:22:26Z",
@@ -93,6 +93,7 @@
     "u:https://github.com/ollama/ollama/releases/tag/v0.40.26-rc1": "2026-12-24T04:47:53Z",
     "u:https://github.com/ruvnet/RuView": "2026-12-23T23:20:44Z",
     "u:https://github.com/vllm-project/vllm": "2026-12-23T23:20:44Z",
+    "u:https://github.com/vllm-project/vllm/releases/tag/v0.36.0rc2": "2026-12-24T09:16:11Z",
     "u:https://huggingface.co/zai-org/GLM-5.4": "2026-12-23T20:12:38Z",
     "u:https://latent.space/p/ainews-agent-oversight": "2026-12-24T08:10:19Z",
     "u:https://latent.space/p/openai-agentic-modes": "2026-12-23T15:02:14Z",
@@ -6839,7 +6840,8 @@
         "tag:github.com,2008:Repository/599547518/v0.35.0rc1": "2026-12-04T17:25:36Z",
         "tag:github.com,2008:Repository/599547518/v0.35.0rc2": "2026-12-06T19:43:58Z",
         "tag:github.com,2008:Repository/599547518/v0.36.0rc0": "2026-12-15T07:03:10Z",
-        "tag:github.com,2008:Repository/599547518/v0.36.0rc1": "2026-12-18T13:18:22Z"
+        "tag:github.com,2008:Repository/599547518/v0.36.0rc1": "2026-12-18T13:18:22Z",
+        "tag:github.com,2008:Repository/599547518/v0.36.0rc2": "2026-12-24T09:14:36Z"
       }
     },
     "xai": {
