@@ -2331,7 +2331,8 @@
         "https://huggingface.co/papers/2612.37744": "2026-12-22T00:00:00Z",
         "https://huggingface.co/papers/2612.37754": "2026-12-22T00:00:00Z",
         "https://huggingface.co/papers/2612.38228": "2026-12-23T00:00:00Z",
-        "https://huggingface.co/papers/2612.38500": "2026-12-23T00:00:00Z"
+        "https://huggingface.co/papers/2612.38500": "2026-12-23T00:00:00Z",
+        "https://huggingface.co/papers/2612.38896": "2026-12-23T00:00:00Z"
       }
     },
     "hf-spaces": {
@@ -6882,6 +6883,7 @@
         "https://huggingface.co/zai-org/GLM-5.3-Flash-BF16": "2026-08-25T06:45:05Z",
         "https://huggingface.co/zai-org/GLM-5.4": "2026-12-01T12:44:53Z",
         "https://huggingface.co/zai-org/GLM-5.4-BF16": "2026-12-01T12:45:26Z",
+        "https://huggingface.co/zai-org/GLM-5.4-FP8": "2026-12-01T12:44:34Z",
         "https://huggingface.co/zai-org/GLM-ASR-Nano-2512": "2025-12-09T09:07:41Z",
         "https://huggingface.co/zai-org/GLM-Image": "2026-01-08T09:39:56Z",
         "https://huggingface.co/zai-org/GLM-OCR": "2026-01-30T04:24:21Z",
