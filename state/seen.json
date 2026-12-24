@@ -5,9 +5,10 @@
       "date": "2026-12-24"
     }
   },
-  "last_webhook_at": "2026-12-24T03:56:48Z",
+  "last_webhook_at": "2026-12-24T04:22:26Z",
   "sent_stories": {
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
+    "t:a sonnet for another machine openai s full report on its eim 1 agents": "2026-12-24T04:22:26Z",
     "t:anthropic s ai models could get better at evading oversight ai safety researchers warn": "2026-12-23T16:08:11Z",
     "t:anthropic s shadow company of ai agents shows just how weird the future of work could get": "2026-12-23T20:27:50Z",
     "t:appwrite appwrite the open source cloud for agents devs including auth databases storage functions messaging hosting realtime waf and more": "2026-12-23T23:20:44Z",
@@ -64,6 +65,7 @@
     "u:https://ai-tldr.dev/releases/kalil0321-reverse-api-engineer-0-19-0": "2026-12-24T02:24:28Z",
     "u:https://ai-tldr.dev/releases/openai-chatgpt-codex-sound-generation": "2026-12-24T01:38:35Z",
     "u:https://ai-tldr.dev/releases/openai-codex-cli-0-180": "2026-12-23T22:24:18Z",
+    "u:https://ai-tldr.dev/releases/openai-eim1-sonnet-for-another-machine": "2026-12-24T04:22:26Z",
     "u:https://ai-tldr.dev/releases/zai-glm-5-4-open-weights": "2026-12-23T17:24:32Z",
     "u:https://anthropic.com/research/tools-for-a-golden-library": "2026-12-23T20:43:08Z",
     "u:https://arstechnica.com/ai/2026/12/ars-live-from-an-ai-bill-of-rights-to-state-level-action": "2026-12-23T16:08:11Z",
@@ -251,6 +253,7 @@
         "https://ai-tldr.dev/releases/openai-chatgpt-dot-meetings/": "2026-12-22T20:11:42Z",
         "https://ai-tldr.dev/releases/openai-chatgpt-financial-services-gpt-6-3-astra/": "2026-12-22T19:18:01Z",
         "https://ai-tldr.dev/releases/openai-codex-cli-0-180/": "2026-12-23T22:03:31Z",
+        "https://ai-tldr.dev/releases/openai-eim1-sonnet-for-another-machine/": "2026-12-24T04:04:27Z",
         "https://ai-tldr.dev/releases/openai-gpt-6-2-cyber/": "2026-12-21T20:49:07Z",
         "https://ai-tldr.dev/releases/openai-gpt-ada-physics/": "2026-12-21T15:16:51Z",
         "https://ai-tldr.dev/releases/openai-gpt-ada/": "2026-12-21T14:05:24Z",
