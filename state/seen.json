@@ -5,7 +5,7 @@
       "date": "2026-12-24"
     }
   },
-  "last_webhook_at": "2026-12-24T11:53:42Z",
+  "last_webhook_at": "2026-12-24T12:04:54Z",
   "sent_stories": {
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
     "t:a sonnet for another machine openai s full report on its eim 1 agents": "2026-12-24T04:22:26Z",
@@ -65,6 +65,7 @@
     "t:show hn tracking hn sentiment on ai labs and their models": "2026-12-23T18:56:44Z",
     "t:stablyai orca orca lets you run a fleet of bots with your own subscription e g claude code grok agy codex available on desktop mobile and remote runtime": "2026-12-24T11:02:46Z",
     "t:the great ai freakout is coming": "2026-12-23T15:58:19Z",
+    "t:the night sky is not your server farm": "2026-12-24T12:04:54Z",
     "t:tools for a golden library claude formalizes quantum topology in lean": "2026-12-23T22:24:18Z",
     "t:transforming raw nmr spectra into precise molecular structures": "2026-12-23T15:22:33Z",
     "t:vercel drives are now accessible without a sandbox": "2026-12-23T22:59:53Z",
@@ -142,6 +143,7 @@
     "u:https://theverge.com/ai-artificial-intelligence/1061986/claude-is-refusing-to-do-a-ton-of-math-now": "2026-12-23T15:17:22Z",
     "u:https://theverge.com/ai-artificial-intelligence/1062107/anthropic-metr-evaluation-cheating-safeguards": "2026-12-23T16:08:11Z",
     "u:https://theverge.com/ai-artificial-intelligence/1062640/openai-eim-1-model-testing-security-incident": "2026-12-24T10:52:31Z",
+    "u:https://theverge.com/science/1058124/spacex-orbital-data-centers-starmind-astronomy-night-sky": "2026-12-24T12:04:54Z",
     "u:https://vercel.com/blog/how-we-built-vercel-racing-club": "2026-12-23T17:24:32Z",
     "u:https://vercel.com/changelog/mcp-observability-now-shows-response-sizes": "2026-12-23T19:11:44Z",
     "u:https://vercel.com/changelog/vercel-drives-are-now-accessible-without-a-sandbox": "2026-12-23T22:59:53Z"
@@ -6852,6 +6854,7 @@
     "verge-ai": {
       "seen": {
         "https://www.theverge.com/?p=1055139": "2026-12-23T12:00:00Z",
+        "https://www.theverge.com/?p=1058124": "2026-12-24T12:00:00Z",
         "https://www.theverge.com/?p=1059554": "2026-12-21T15:00:00Z",
         "https://www.theverge.com/?p=1060096": "2026-12-21T14:00:00Z",
         "https://www.theverge.com/?p=1060317": "2026-12-21T19:00:00Z",
