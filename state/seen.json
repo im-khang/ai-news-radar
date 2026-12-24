@@ -5,7 +5,7 @@
       "date": "2026-12-24"
     }
   },
-  "last_webhook_at": "2026-12-24T08:10:19Z",
+  "last_webhook_at": "2026-12-24T08:55:51Z",
   "sent_stories": {
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
     "t:a sonnet for another machine openai s full report on its eim 1 agents": "2026-12-24T04:22:26Z",
@@ -20,6 +20,7 @@
     "t:bring third party guardrails to your ai agents in amazon bedrock agentcore": "2026-12-24T01:38:35Z",
     "t:build a website that stops looking like ai slop in 32 minutes": "2026-12-23T17:09:20Z",
     "t:centralize your dashboards in aws quick with agentic bi migration": "2026-12-23T16:23:47Z",
+    "t:chatgpt and codex now turn text prompts into layered stereo audio tracks": "2026-12-24T08:55:51Z",
     "t:chatgpt and codex sound generation add audio to your projects": "2026-12-24T01:38:35Z",
     "t:chip crunch expected to worsen in 2027 as trump warns of large scale trade war": "2026-12-23T17:24:32Z",
     "t:claude 5 6 structured outputs new stop reason when json misses the schema": "2026-12-23T16:03:14Z",
@@ -112,6 +113,7 @@
     "u:https://techcrunch.com/2026/12/23/palo-alto-networks-to-acquire-terra-security-to-tackle-ai-security-threats": "2026-12-24T03:51:46Z",
     "u:https://techcrunch.com/2026/12/23/sam-altman-proposes-a-new-federal-agency-says-ai-safety-requires-the-attention-of-the-federal-government": "2026-12-23T22:24:18Z",
     "u:https://the-decoder.com/anthropics-shadow-company-of-ai-agents-shows-just-how-weird-the-future-of-work-could-get": "2026-12-23T20:27:50Z",
+    "u:https://the-decoder.com/chatgpt-and-codex-now-turn-text-prompts-into-layered-stereo-audio-tracks": "2026-12-24T08:55:51Z",
     "u:https://the-decoder.com/coding-agents-can-pause-their-own-work-to-rewrite-the-software-that-runs-them": "2026-12-23T15:12:46Z",
     "u:https://the-decoder.com/google-creative-lab-open-sources-eight-skills-that-teach-ai-agents-music-theory-and-browser-audio": "2026-12-23T15:52:56Z",
     "u:https://theverge.com/ai-artificial-intelligence/1061968/friend-ai-pendant-999": "2026-12-23T14:06:18Z",
@@ -6703,7 +6705,8 @@
         "https://the-decoder.com/?p=44667": "2026-12-23T11:25:58Z",
         "https://the-decoder.com/?p=44676": "2026-12-23T12:10:16Z",
         "https://the-decoder.com/?p=44680": "2026-12-23T15:06:09Z",
-        "https://the-decoder.com/?p=44696": "2026-12-23T20:23:10Z"
+        "https://the-decoder.com/?p=44696": "2026-12-23T20:23:10Z",
+        "https://the-decoder.com/?p=44705": "2026-12-24T08:50:06Z"
       }
     },
     "thursdai": {
