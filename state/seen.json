@@ -5,7 +5,7 @@
       "date": "2026-12-24"
     }
   },
-  "last_webhook_at": "2026-12-24T05:54:18Z",
+  "last_webhook_at": "2026-12-24T06:18:08Z",
   "sent_stories": {
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
     "t:a sonnet for another machine openai s full report on its eim 1 agents": "2026-12-24T04:22:26Z",
@@ -42,6 +42,7 @@
     "t:mlflow mlflow the open source ai engineering platform for agents llms and ml models mlflow enables teams of all sizes to debug evaluate monitor and optimize production quality ai applications while controlling costs and managing access to models and data": "2026-12-23T23:20:44Z",
     "t:n8n io n8n fair code workflow automation platform with native ai capabilities combine visual building with custom code self host or cloud 400 integrations": "2026-12-23T23:20:44Z",
     "t:openai best practices for persistent mode skydive and dots": "2026-12-23T15:02:14Z",
+    "t:openai releases gpt 6 2 cyber 82 7 on exploitbench plus": "2026-12-24T06:18:08Z",
     "t:opencode native 0 1 0 preview 9": "2026-12-23T17:55:31Z",
     "t:palo alto networks to acquire terra security to tackle ai security threats": "2026-12-24T03:51:46Z",
     "t:reverse api engineer 0 19 0 local only runs and an mcp server per site": "2026-12-24T02:24:28Z",
@@ -91,6 +92,7 @@
     "u:https://github.com/vllm-project/vllm": "2026-12-23T23:20:44Z",
     "u:https://huggingface.co/zai-org/GLM-5.4": "2026-12-23T20:12:38Z",
     "u:https://latent.space/p/openai-agentic-modes": "2026-12-23T15:02:14Z",
+    "u:https://marktechpost.com/2026/12/23/openai-gpt-6-2-cyber-release": "2026-12-24T06:18:08Z",
     "u:https://nobsai.news/p/build-a-website-that-stops-looking": "2026-12-23T17:09:20Z",
     "u:https://openai.com/index/animating-worlds": "2026-12-23T17:09:20Z",
     "u:https://research.google/blog/transforming-raw-nmr-spectra-into-precise-molecular-structures": "2026-12-23T15:22:33Z",
@@ -2554,7 +2556,8 @@
         "https://www.marktechpost.com/?p=84368": "2026-12-19T19:11:05Z",
         "https://www.marktechpost.com/?p=84391": "2026-12-20T06:17:58Z",
         "https://www.marktechpost.com/?p=84394": "2026-12-20T15:20:41Z",
-        "https://www.marktechpost.com/?p=84402": "2026-12-21T04:24:45Z"
+        "https://www.marktechpost.com/?p=84402": "2026-12-21T04:24:45Z",
+        "https://www.marktechpost.com/?p=84407": "2026-12-24T06:13:54Z"
       }
     },
     "meta-eng": {
