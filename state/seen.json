@@ -5,7 +5,7 @@
       "date": "2026-12-24"
     }
   },
-  "last_webhook_at": "2026-12-24T12:04:54Z",
+  "last_webhook_at": "2026-12-24T12:24:31Z",
   "sent_stories": {
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
     "t:a sonnet for another machine openai s full report on its eim 1 agents": "2026-12-24T04:22:26Z",
@@ -41,12 +41,14 @@
     "t:google gemini demolab skills prompts and scripts used to build and reproduce gemini model demos": "2026-12-24T11:02:46Z",
     "t:google releases gemini helium 1m context at 1 50 7 50": "2026-12-24T06:48:47Z",
     "t:hn lab sentiment a tracker of how hacker news rates ai labs and models": "2026-12-23T21:43:59Z",
+    "t:how google got gemini back to the frontier a q a with melvin johnson": "2026-12-24T12:24:31Z",
     "t:how hewlett packard enterprise hpe built multicloud financial management with aws quick": "2026-12-23T23:56:18Z",
     "t:how to transcribe long audio and video files with an api": "2026-12-23T18:36:42Z",
     "t:how we built vercel racing club": "2026-12-23T17:24:32Z",
     "t:hugging face s commit history exposed an attacker s ai infrastructure testing lab": "2026-12-23T15:02:14Z",
     "t:inferrax rust and metal engine runs a 95b moe in 23 gib on a mac": "2026-12-23T17:24:32Z",
     "t:inside anthropic ai agents run the show and humans try to catch up": "2026-12-23T18:56:44Z",
+    "t:jensen huang says nvidia will now be a frontier ai model company": "2026-12-24T12:24:31Z",
     "t:mathematicians call for boycott of anthropic researcher over millions spent on supposedly historic proofs they dismiss as leanslop": "2026-12-24T09:51:45Z",
     "t:mcp observability now shows response sizes": "2026-12-23T19:11:44Z",
     "t:mlflow mlflow the open source ai engineering platform for agents llms and ml models mlflow enables teams of all sizes to debug evaluate monitor and optimize production quality ai applications while controlling costs and managing access to models and data": "2026-12-23T23:20:44Z",
@@ -79,6 +81,7 @@
     "u:https://ai-tldr.dev/releases/boris-cherny-software-singularity": "2026-12-24T02:24:28Z",
     "u:https://ai-tldr.dev/releases/erfanzar-inferrax": "2026-12-23T17:24:32Z",
     "u:https://ai-tldr.dev/releases/fermion-research-neutrino-2": "2026-12-24T09:31:59Z",
+    "u:https://ai-tldr.dev/releases/google-gemini-back-to-the-frontier-melvin-johnson": "2026-12-24T12:24:31Z",
     "u:https://ai-tldr.dev/releases/kalil0321-reverse-api-engineer-0-19-0": "2026-12-24T02:24:28Z",
     "u:https://ai-tldr.dev/releases/openai-chatgpt-codex-sound-generation": "2026-12-24T01:38:35Z",
     "u:https://ai-tldr.dev/releases/openai-codex-cli-0-180": "2026-12-23T22:24:18Z",
@@ -144,6 +147,7 @@
     "u:https://theverge.com/ai-artificial-intelligence/1062107/anthropic-metr-evaluation-cheating-safeguards": "2026-12-23T16:08:11Z",
     "u:https://theverge.com/ai-artificial-intelligence/1062640/openai-eim-1-model-testing-security-incident": "2026-12-24T10:52:31Z",
     "u:https://theverge.com/science/1058124/spacex-orbital-data-centers-starmind-astronomy-night-sky": "2026-12-24T12:04:54Z",
+    "u:https://vectorwire.ai/article/jensen-huang-says-nvidia-will-now-be-a-frontier-ai-model-company-9abdda": "2026-12-24T12:24:31Z",
     "u:https://vercel.com/blog/how-we-built-vercel-racing-club": "2026-12-23T17:24:32Z",
     "u:https://vercel.com/changelog/mcp-observability-now-shows-response-sizes": "2026-12-23T19:11:44Z",
     "u:https://vercel.com/changelog/vercel-drives-are-now-accessible-without-a-sandbox": "2026-12-23T22:59:53Z"
@@ -280,6 +284,7 @@
         "https://ai-tldr.dev/releases/github-copilot-gpt-ada-private-preview/": "2026-12-21T18:06:20Z",
         "https://ai-tldr.dev/releases/github-copilot-issue-timeline-draft-status/": "2026-12-21T19:16:44Z",
         "https://ai-tldr.dev/releases/google-antigravity-mobile-android-ios/": "2026-12-22T00:05:59Z",
+        "https://ai-tldr.dev/releases/google-gemini-back-to-the-frontier-melvin-johnson/": "2026-12-24T12:04:35Z",
         "https://ai-tldr.dev/releases/jfrog-skills-sh-leaderboard-coup-infostealer/": "2026-12-21T19:16:44Z",
         "https://ai-tldr.dev/releases/kalil0321-reverse-api-engineer-0-19-0/": "2026-12-24T02:05:14Z",
         "https://ai-tldr.dev/releases/meta-muse-network/": "2026-12-21T22:04:46Z",
@@ -2472,7 +2477,8 @@
         "https://news.ycombinator.com/item?id=51020354": "2026-12-23T08:57:45Z",
         "https://news.ycombinator.com/item?id=51022760": "2026-12-23T13:24:42Z",
         "https://news.ycombinator.com/item?id=51026332": "2026-12-23T17:46:50Z",
-        "https://news.ycombinator.com/item?id=51028083": "2026-12-23T19:56:25Z"
+        "https://news.ycombinator.com/item?id=51028083": "2026-12-23T19:56:25Z",
+        "https://news.ycombinator.com/item?id=51036170": "2026-12-24T11:33:09Z"
       }
     },
     "hn-show": {
