@@ -5,11 +5,12 @@
       "date": "2026-12-24"
     }
   },
-  "last_webhook_at": "2026-12-24T11:02:46Z",
+  "last_webhook_at": "2026-12-24T11:28:22Z",
   "sent_stories": {
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
     "t:a sonnet for another machine openai s full report on its eim 1 agents": "2026-12-24T04:22:26Z",
     "t:ainews agent oversight at openai eim 1 anthropic and thinking machines": "2026-12-24T08:10:19Z",
+    "t:anthropic requires claude grant applicants to waive claims over similar independent research": "2026-12-24T11:28:22Z",
     "t:anthropic s ai models could get better at evading oversight ai safety researchers warn": "2026-12-23T16:08:11Z",
     "t:anthropic s shadow company of ai agents shows just how weird the future of work could get": "2026-12-23T20:27:50Z",
     "t:anthropics skills public repository for agent skills": "2026-12-24T11:02:46Z",
@@ -128,6 +129,7 @@
     "u:https://techcrunch.com/2026/12/23/inside-anthropic-ai-agents-run-the-show-and-humans-try-to-catch-up": "2026-12-23T18:56:44Z",
     "u:https://techcrunch.com/2026/12/23/palo-alto-networks-to-acquire-terra-security-to-tackle-ai-security-threats": "2026-12-24T03:51:46Z",
     "u:https://techcrunch.com/2026/12/23/sam-altman-proposes-a-new-federal-agency-says-ai-safety-requires-the-attention-of-the-federal-government": "2026-12-23T22:24:18Z",
+    "u:https://the-decoder.com/anthropic-requires-claude-grant-applicants-to-waive-claims-over-similar-independent-research": "2026-12-24T11:28:22Z",
     "u:https://the-decoder.com/anthropics-shadow-company-of-ai-agents-shows-just-how-weird-the-future-of-work-could-get": "2026-12-23T20:27:50Z",
     "u:https://the-decoder.com/chatgpt-and-codex-now-turn-text-prompts-into-layered-stereo-audio-tracks": "2026-12-24T08:55:51Z",
     "u:https://the-decoder.com/coding-agents-can-pause-their-own-work-to-rewrite-the-software-that-runs-them": "2026-12-23T15:12:46Z",
@@ -6739,7 +6741,8 @@
         "https://the-decoder.com/?p=44696": "2026-12-23T20:23:10Z",
         "https://the-decoder.com/?p=44705": "2026-12-24T08:50:06Z",
         "https://the-decoder.com/?p=44709": "2026-12-24T09:55:58Z",
-        "https://the-decoder.com/?p=44710": "2026-12-24T09:45:30Z"
+        "https://the-decoder.com/?p=44710": "2026-12-24T09:45:30Z",
+        "https://the-decoder.com/?p=44720": "2026-12-24T11:23:16Z"
       }
     },
     "thursdai": {
