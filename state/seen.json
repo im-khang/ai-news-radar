@@ -5,7 +5,7 @@
       "date": "2026-12-24"
     }
   },
-  "last_webhook_at": "2026-12-24T12:24:31Z",
+  "last_webhook_at": "2026-12-24T12:29:27Z",
   "sent_stories": {
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
     "t:a sonnet for another machine openai s full report on its eim 1 agents": "2026-12-24T04:22:26Z",
@@ -21,6 +21,7 @@
     "t:beyond prefill decode scaling open weight multimodal llms with tepd disaggregation": "2026-12-23T20:12:38Z",
     "t:boris cherny we are entering the software singularity": "2026-12-24T02:24:28Z",
     "t:bring third party guardrails to your ai agents in amazon bedrock agentcore": "2026-12-24T01:38:35Z",
+    "t:build a holiday virtual fireplace with antigravity apps": "2026-12-24T12:29:27Z",
     "t:build a website that stops looking like ai slop in 32 minutes": "2026-12-23T17:09:20Z",
     "t:centralize your dashboards in aws quick with agentic bi migration": "2026-12-23T16:23:47Z",
     "t:chatgpt and codex now turn text prompts into layered stereo audio tracks": "2026-12-24T08:55:51Z",
@@ -88,6 +89,7 @@
     "u:https://ai-tldr.dev/releases/openai-eim1-sonnet-for-another-machine": "2026-12-24T04:22:26Z",
     "u:https://ai-tldr.dev/releases/zai-glm-5-4-open-weights": "2026-12-23T17:24:32Z",
     "u:https://anthropic.com/research/tools-for-a-golden-library": "2026-12-23T20:43:08Z",
+    "u:https://antigravity.google/blog/holiday-virtual-fireplace-with-antigravity-apps": "2026-12-24T12:29:27Z",
     "u:https://arstechnica.com/ai/2026/12/ars-live-from-an-ai-bill-of-rights-to-state-level-action": "2026-12-23T16:08:11Z",
     "u:https://arstechnica.com/ai/2026/12/avoid-americanisms-drowning-in-ai-complaints-uk-judge-suggests-better-prompts": "2026-12-23T18:36:42Z",
     "u:https://arstechnica.com/tech-policy/2026/12/chip-crunch-expected-to-worsen-in-2027-as-trump-warns-of-large-scale-trade-war": "2026-12-23T17:24:32Z",
@@ -954,6 +956,7 @@
         "https://antigravity.google/blog/google-antigravity-for-enterprises": "2026-05-19T17:40:00Z",
         "https://antigravity.google/blog/google-io-2026": "2026-05-19T17:45:00Z",
         "https://antigravity.google/blog/google-io-2026-feature-deep-dive": "2026-05-19T17:38:00Z",
+        "https://antigravity.google/blog/holiday-virtual-fireplace-with-antigravity-apps": "2026-12-24T08:00:00Z",
         "https://antigravity.google/blog/introducing-custom-agents": "2026-08-12T14:25:00Z",
         "https://antigravity.google/blog/introducing-google-antigravity": "2025-11-18T18:19:47Z",
         "https://antigravity.google/blog/introducing-google-antigravity-2": "2026-05-19T17:44:00Z",
