@@ -10,7 +10,9 @@ export function groups(scheduled) {
   const minute = Math.floor(scheduled / 60000);
   const due = ordinary.filter((key, index) => {
     if (key === "github-trending") return minute % 3 === 0;
-    if (key === "anthropics-repos") return minute % 3 === 1;
+    // Alternate four and five minutes without sharing a Trending REST tick.
+    if (key === "anthropics-repos") return minute % 9 === 1 || minute % 9 === 5;
+    if (key === "nobsai") return minute % 4 === 2;
     return minute % 2 === index % 2;
   });
   const batches = [];

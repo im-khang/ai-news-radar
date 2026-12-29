@@ -44,13 +44,15 @@ function event(id, source = "openai") {
 
 test("one minute releases and staggered cohorts fit bounded fanout and cover the exact registry", () => {
   const all = Object.keys(sources).sort();
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 36; i++) {
     const due = groups(i * 60000);
     assert.ok(due.length + Object.keys(releases).length + 4 < 50);
     assert.ok(due.every(batch => batch.length <= 4));
     const keys = [...Object.keys(releases), ...due.flat()];
     assert.equal(new Set(keys).size, keys.length);
     const coverage = new Set([...keys, ...groups((i + 1) * 60000).flat(), ...groups((i + 2) * 60000).flat()]);
+    assert.deepEqual(all.filter(k => !coverage.has(k) && !["nobsai", "anthropics-repos"].includes(k)), []);
+    for (const offset of [3, 4]) for (const key of groups((i + offset) * 60000).flat()) coverage.add(key);
     assert.deepEqual([...coverage].sort(), all);
   }
   const config = readFileSync(new URL("wrangler.toml", import.meta.url), "utf8");
@@ -499,4 +501,51 @@ test("retired proof revisions cannot be reopened by reconciliation or trigger fr
   await assert.rejects(fence(storage, changed), /Invalid transition/);
   assert.equal(await deliver(storage, changed, "q", async () => assert.fail()), "idle");
   assert.equal((await storage.get("event:q")).state, "held");
+});
+
+test("source pressure stays bounded in every rolling hour without overlapping trending", () => {
+  for (let start = 0; start < 36; start++) {
+    const ticks = Array.from({ length: 60 }, (_, i) => groups((start + i) * 60000).flat());
+    assert.equal(ticks.filter(t => t.includes("nobsai")).length, 15);
+    assert.ok(ticks.filter(t => t.includes("anthropics-repos")).length <= 14);
+    assert.ok(!ticks.some(t => t.includes("anthropics-repos") && t.includes("github-trending")));
+  }
+});
+
+test("No BS AI honors HTTP date and revalidates the same feed after cooldown", async t => {
+  const state = { etag: "original", count: 1 };
+  const until = Math.ceil(Date.now() / 1000) * 1000 + 900000;
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(url, "https://www.nobsai.news/feed");
+    assert.equal(options.headers["If-None-Match"], "original");
+    return ++calls === 1 ? new Response(null, { status: 429, headers: {
+      "Retry-After": new Date(until).toUTCString() } }) : new Response(null, { status: 304 });
+  });
+  const read = at => collect(sources.nobsai, state, at);
+  assert.equal((await read(Date.now())).metrics.http, 429);
+  assert.equal((await read(until - 1)).metrics.status, "backoff");
+  const result = await read(until);
+  assert.equal(result.metrics.status, "unchanged");
+  assert.equal(result.items, undefined);
+  assert.equal(calls, 2);
+});
+
+test("REST denial defers all consumers through the later explicit reset", async t => {
+  const storage = memory(), reset = Math.ceil(Date.now() / 1000) + 900;
+  t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 429,
+    headers: { "Retry-After": "90", "x-ratelimit-reset": String(reset) } }));
+  await collect(sources["anthropics-repos"], {}, Date.now(), storage);
+  assert.ok(await storage.get("api-retry") >= reset * 1000);
+});
+
+test("cooldown recovery retains publication time and excludes stale and repeated IDs", () => {
+  for (const key of ["anthropics-repos", "nobsai"]) {
+    const state = { baseline: now - 86400000 };
+    const published = stamp(now - 240000);
+    const rows = [{ ...item("latest"), published }, { ...item("older"), published: stamp(now - 90000000) }];
+    const read = () => select(sources[key], rows, state, now, { mode: "cloud", generation: 1, from: now - 3600000 });
+    assert.deepEqual(read().selected.map(i => [i.id, i.published]), [["latest", published]]);
+    assert.deepEqual(read().selected, []);
+  }
 });

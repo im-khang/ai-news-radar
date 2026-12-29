@@ -75,7 +75,7 @@ export function timestamp(value) {
 
 export function retryAt(response, now, failures) {
   const retry = response?.headers.get("retry-after");
-  const reset = response?.headers.get("x-ratelimit-remaining") === "0"
+  const reset = response?.headers.get("x-ratelimit-remaining") === "0" || response?.status === 429
     ? Number(response.headers.get("x-ratelimit-reset")) * 1000 : 0;
   const requested = retry && /^\d+$/.test(retry) ? now + Number(retry) * 1000 : Date.parse(retry);
   return Math.max(now + 60000 * 2 ** Math.min(6, failures - 1), requested || 0, reset || 0);
