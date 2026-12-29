@@ -12,7 +12,7 @@ export function fresh(s, item, now) {
   return Date.parse(item.published) >= now - day;
 }
 
-export function select(s, items, state, now) {
+export function select(s, items, state, now, owner = { mode: "shadow", generation: 0 }) {
   const guarded = s.page_guard || s.first_seen;
   const count = items.length, today = local(now).slice(0, 10);
   if (guarded && state.previous >= 2 && count < Math.max(2, Math.floor(state.previous / 2)) && (state.drops ?? 0) < registry.drop) {
@@ -40,15 +40,23 @@ export function select(s, items, state, now) {
     const undated = eligible.filter(item => item.first_seen);
     for (const item of flood ? eligible : undated.length > registry.flood ? undated : []) item.webhook_exclude ||= "flood_guard";
   }
-  let selected = eligible;
+  let selected = eligible, held = [];
   if (s.daily_cap) {
+    // The final main import, not an observation count, seeds a new writer.
+    // Pre-activation discoveries remain visible to the handoff comparison.
+    const active = owner.mode === "cloud" && now >= owner.from;
+    const scope = (active ? "cloud:" : "shadow:") + owner.generation;
     const imported = registry.daily[s.key];
-    const used = Math.max(imported?.date === today ? imported.count : 0, state.daily?.date === today ? state.daily.count : 0);
-    selected = eligible.slice(0, Math.max(0, s.daily_cap - used));
-    state.daily = { date: today, count: used + selected.length };
+    const used = state.daily?.date === today && state.daily.scope === scope ? state.daily.count
+      : imported?.date === today ? imported.count : 0;
+    const current = eligible.filter(i => !active || (i.appeared ?? now) >= owner.from);
+    selected = current.slice(0, Math.max(0, s.daily_cap - used));
+    held = eligible.filter(i => !selected.includes(i)).map(i => ({ ...i,
+      webhook_exclude: current.includes(i) ? "daily_cap" : "before_cutover" }));
+    state.daily = { date: today, scope, count: used + selected.length };
   }
-  return { selected, stats: { known: count - unseen.length, stale: unseen.length - eligible.length,
-    capped: eligible.length - selected.length, fresh: selected.length } };
+  return { selected, held, stats: { known: count - unseen.length, stale: unseen.length - eligible.length,
+    capped: held.filter(i => i.webhook_exclude === "daily_cap").length, fresh: selected.length } };
 }
 
 export function signatures(item) {
@@ -140,10 +148,11 @@ export async function scan(storage, key, scheduled, generation, env) {
   const { items, detected, metrics } = await collect(s, state, Date.now(), storage, env);
   let events = [];
   if (items) {
-    const { selected, stats } = select(s, items, state, detected);
+    const owner = { generation, mode: env?.AUTHORITY, from: Date.parse(env?.ACTIVATE_AT_UTC) };
+    const { selected, held = [], stats } = select(s, items, state, detected, owner);
     Object.assign(metrics, stats);
     if (s.resolve_links) await resolveLinks(selected, metrics);
-    events = await Promise.all(selected.map(item => makeEvent(s, item, item.appeared ?? detected, null, generation)));
+    events = await Promise.all([...selected, ...held].map(item => makeEvent(s, item, item.appeared ?? detected, null, generation)));
   }
   if (JSON.stringify(state) !== before || events.length) {
     state.last = scheduled;

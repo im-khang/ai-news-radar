@@ -2,7 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import { releases, runTick } from "./radar.mjs";
 import { groups } from "./collect.mjs";
 import { captureRelease, scan } from "./ledger.mjs";
-import { fence, flush, reconcile } from "./delivery.mjs";
+import { fence, flush, reconcile, stopped } from "./delivery.mjs";
 import { snapshot, preserve, prepare } from "./recovery.mjs";
 import { registry } from "./sources.mjs";
 
@@ -11,12 +11,25 @@ import { registry } from "./sources.mjs";
 export class Radar extends DurableObject {
   busy = new Set();
 
+  isStopped() { return this.ctx.storage.get("stopped").then(value => value === true); }
+
+  async stop() {
+    await this.ctx.storage.transaction(async tx => {
+      if (await tx.get("stopped") === true) return;
+      if ((await tx.list({ limit: 1 })).size) throw new Error("Stop marker collision");
+      await tx.put("stopped", true);
+    });
+    await this.ctx.storage.sync();
+  }
+
   snapshot() { return snapshot(this.ctx.storage); }
   preserve(backup) { return preserve(this.ctx.storage, backup); }
 
   begin(scheduled) {
     return this.ctx.blockConcurrencyWhile(async () => {
       if (!await prepare(this.ctx, this.env, scheduled)) return false;
+      if (this.env.AUTHORITY === "cloud" && await stopped(this.env, Number(this.env.GENERATION)))
+        throw new Error("Retired authority");
       const owner = await fence(this.ctx.storage, this.env);
       await reconcile(this.ctx.storage, this.env);
       return owner;

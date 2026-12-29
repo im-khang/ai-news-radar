@@ -8,9 +8,13 @@ const eventKey = id => "event:" + id;
 const historyKey = generation => "stories:" + generation;
 const generationOf = env => Number(env.GENERATION);
 
+const sha = value => typeof value === "string" && /^[a-f0-9]{40}$/.test(value);
+const pinned = value => /^[1-9]\d{0,15}$/.test(value) && Number.isSafeInteger(Number(value));
+
 function configured(env) {
   if (env.AUTHORITY !== "cloud" || env.DISPATCH_ENABLED !== "false" ||
       env.RECEIPT_FROM_UTC !== "" || env.RECEIPT_UNTIL_UTC !== "" ||
+      !pinned(env.RADAR_AUTHOR_ID) || !pinned(env.RADAR_VAULT_ID) || !sha(env.RADAR_SIGNER_COMMIT) ||
       !env.RADAR_ARCHIVE_TOKEN || !env.ORCA_PRODUCTION_URL || !env.ORCA_PRODUCTION_KEY ||
       !/^im-khang\/[a-zA-Z0-9_-]+$/.test(env.RADAR_VAULT_REPOSITORY) ||
       !registry.sha || env.HANDOFF_SHA !== registry.sha || !Number.isFinite(timestamp(env.ACTIVATE_AT_UTC)) ||
@@ -34,9 +38,9 @@ export async function fence(storage, env) {
     const invalid = env.AUTHORITY !== mode || (cloud && (generation === 0 ||
       (generation !== current?.generation && from <= Date.now())));
     const changed = current && (current.mode !== mode || current.from !== from ||
-      (cloud && (current.base !== env.HANDOFF_SHA || (current.revision !== revision && !env.RECONCILE_ID))));
+      (cloud && (current.base !== env.HANDOFF_SHA || (current.revision !== revision))));
     if (invalid || (changed && generation === current.generation)) throw new Error("Invalid transition");
-    if (cloud && current?.mode === "cloud" && changed) throw new Error("Drain through shadow");
+    if (cloud && current?.mode === "cloud" && (changed || generation !== current.generation)) throw new Error("Drain through shadow");
     if (cloud && (await tx.list({ prefix: "unknown:", limit: 1 })).size) {
       if (current?.mode !== "cloud") throw new Error("Unresolved delivery");
     }
@@ -48,8 +52,9 @@ export async function fence(storage, env) {
 
 function permits(owner, env, e) {
   return owner?.generation === e.generation && owner.generation === generationOf(env) &&
-    owner.revision === env.REVISION.id && owner.mode === "cloud" && configured(env) &&
-    e.detected >= owner.from && Date.now() >= owner.from &&
+    (!e.revision || e.revision === env.REVISION.id) && owner.revision === env.REVISION.id && owner.mode === "cloud" && configured(env) &&
+    e.detected >= owner.from && Date.now() >= e.detected && !e.item.unverified &&
+    (sources[e.source].freshness === "date" || Date.parse(e.item.published) <= Date.now()) &&
     Date.now() - e.detected <= 86400000 && fresh(sources[e.source], e.item, Date.now()) &&
     !Object.hasOwn(registry.seen[e.source], e.item.id);
 }
@@ -87,31 +92,54 @@ function archiveAPI(env) {
   return call;
 }
 
-export async function archive(env, e) {
+function signed(change, env, expected) {
+  if (!sha(change?.sha) || (expected && change.sha !== expected) ||
+      change.author?.id !== Number(env.RADAR_AUTHOR_ID) ||
+      change.commit?.verification?.verified !== true || change.commit.verification.reason !== "valid")
+    throw new Error("Unconfirmed signer");
+  return change.sha;
+}
+
+async function trustedArchive(env) {
+  if (!/^im-khang\/[a-zA-Z0-9_-]+$/.test(env.RADAR_VAULT_REPOSITORY) ||
+      !pinned(env.RADAR_VAULT_ID) || !pinned(env.RADAR_AUTHOR_ID) || !sha(env.RADAR_SIGNER_COMMIT) ||
+      !env.RADAR_ARCHIVE_TOKEN) throw new Error("Missing archive policy");
   const call = archiveAPI(env);
   const repo = await call("");
-  if (repo.private !== true || repo.default_branch !== "main" || repo.full_name !== env.RADAR_VAULT_REPOSITORY) throw new Error("Wrong archive");
+  if (repo.id !== Number(env.RADAR_VAULT_ID) || repo.private !== true ||
+      repo.default_branch !== "main" || repo.full_name !== env.RADAR_VAULT_REPOSITORY)
+    throw new Error("Wrong archive");
+  signed(await call("/commits/" + env.RADAR_SIGNER_COMMIT), env, env.RADAR_SIGNER_COMMIT);
+  return call;
+}
+
+function decode(file, path) {
+  if (!sha(file?.sha) || file.path !== path || file.type !== "file" || file.encoding !== "base64")
+    throw new Error("Unknown archive");
+  const bytes = Uint8Array.from(atob(file.content), c => c.charCodeAt(0));
+  const value = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+  if (encode(value) !== file.content.replace(/\s/g, "")) throw new Error("Invalid encoding");
+  return value;
+}
+
+async function append(call, e) {
   const file = "/contents/" + dailyPath(e);
   const old = await call(file + "?ref=main");
-  let content = "";
-  if (old) {
-    if (!/^[a-f0-9]{40}$/.test(old.sha) || old.type !== "file" || old.encoding !== "base64") throw new Error("Unknown archive");
-    const bytes = Uint8Array.from(atob(old.content), c => c.charCodeAt(0));
-    content = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
-    if (encode(content) !== old.content.replace(/\s/g, "")) throw new Error("Invalid encoding");
-    const rows = content.split("\n");
-    if (rows.includes(line(e))) return old.sha;
-    const fields = line(e).split(" | ");
-    if (rows.some(row => {
-      const parts = row.split(" | ");
-      return parts[1] === fields[1] && parts[3] === fields[3];
-    })) return "duplicate";
-  }
+  const content = old ? decode(old, dailyPath(e)) : "";
+  const fields = line(e).split(" | ");
+  if (content.split("\n").some(row => {
+    const parts = row.split(" | ");
+    return parts[1] === fields[1] && parts[3] === fields[3];
+  })) return "duplicate";
   const appended = content + (content && !content.endsWith("\n") ? "\n" : "") + line(e) + "\n";
   const result = await call(file, { message: "radar: append verified observation", branch: "main",
     content: encode(appended), ...(old && { sha: old.sha }) });
-  if (!/^[a-f0-9]{40}$/.test(result.content?.sha)) throw new Error("No archive proof");
+  if (!sha(result.content?.sha)) throw new Error("No archive proof");
   return result.content.sha;
+}
+
+export async function archive(env, e) {
+  return append(await trustedArchive(env), e);
 }
 
 async function remember(tx, e) {
@@ -138,29 +166,47 @@ export function bodyFor(e) {
 // Create only. The receiver independently reads this path at the authorizing
 // commit, then verifies the exact daily blob at that same commit.
 export async function authorize(env, e) {
-  const current = await archive(env, e);
-  if (current === "duplicate" || e.exclude) return current;
-  const call = archiveAPI(env);
+  if (e.revision !== env.REVISION.id) throw new Error("Retired proof");
+  const call = await trustedArchive(env);
   const key = await digest(e.event_id);
-  const path = "/contents/radar-evidence/v1/" + e.generation + "/" + key + ".json";
+  const proof = "radar-evidence/v1/" + e.generation + "/" + key + ".json";
+  const path = "/contents/" + proof;
   const payload = bodyFor(e);
   const record = { kind: "radar_send_authorization_v1", generation: e.generation, revision: e.revision,
     event_id: e.event_id, source: e.source, source_id: e.item.id, detected_at: payload.detected_at,
     published: e.item.published, sha256: await digest(JSON.stringify(payload)) };
-  const previous = await call(path + "?ref=main");
-  if (previous) {
-    if (previous.type !== "file" || previous.encoding !== "base64") throw new Error("Invalid proof");
-    const data = new TextDecoder().decode(Uint8Array.from(atob(previous.content), c => c.charCodeAt(0)));
-    const existing = JSON.parse(data);
-    if (!/^[a-f0-9]{40}$/.test(existing.blob) || data !== JSON.stringify({ ...record, blob: existing.blob })) {
-      throw new Error("Conflicting proof");
-    }
-    return existing.blob;
+  const history = () => call("/commits?sha=main&per_page=2&path=" + encodeURIComponent(proof));
+  let changes = await history(), expected;
+  if (!Array.isArray(changes)) throw new Error("Unknown history");
+  if (!changes.length) {
+    const blob = await append(call, e);
+    // An old line or a lost response to the first write is ambiguous.
+    // Only resume from a complete, independently verifiable proof.
+    if (blob === "duplicate" || e.exclude) return blob;
+    const result = await call(path, { message: "radar: authorize one review event", branch: "main",
+      content: encode(JSON.stringify({ ...record, blob })) });
+    expected = result.commit?.sha;
+    if (!sha(expected)) throw new Error("Unconfirmed proof");
+    changes = await history();
   }
-  const result = await call(path, { message: "radar: authorize one review event", branch: "main",
-    content: encode(JSON.stringify({ ...record, blob: current })) });
-  if (!/^[a-f0-9]{40}$/.test(result.commit?.sha)) throw new Error("Unconfirmed proof");
-  return current;
+  if (!Array.isArray(changes) || changes.length !== 1 || e.exclude) throw new Error("Conflicting proof");
+  const change = changes[0], commit = signed(change, env, expected);
+  const at = timestamp(change.commit.committer?.date);
+  if (!(at >= Math.floor(e.detected / 1000) * 1000 && at <= Date.now())) throw new Error("Invalid proof time");
+  const ref = "?ref=" + commit;
+  const raw = decode(await call(path + ref), proof);
+  const daily = await call("/contents/" + dailyPath(e) + ref);
+  const text = decode(daily, dailyPath(e));
+  if (raw !== JSON.stringify({ ...record, blob: daily.sha }) ||
+      text.split(/\r?\n/).filter(row => row === line(e)).length !== 1) throw new Error("Mismatched evidence");
+  e.authorized_commit = commit;
+  return daily.sha;
+}
+
+// A write-once stop marker lives outside the changing ledger. A higher
+// shadow generation can revoke a writer even when its snapshot cannot fit.
+export async function stopped(env, generation) {
+  return env.RADAR.getByName("stopped:" + generation).isStopped();
 }
 
 export async function deliver(storage, env, id, save = authorize) {
@@ -180,12 +226,18 @@ export async function deliver(storage, env, id, save = authorize) {
   if (!e) return "idle";
   let blob;
   try {
+    if (await stopped(env, e.generation)) return storage.transaction(tx => finish(tx, e, "held"));
     blob = await save(env, e);
   } catch (err) {
     e.archive_attempts = (e.archive_attempts ?? 0) + 1;
     e.next = retryAt(err.response, Date.now(), e.archive_attempts);
-    e.state = "retry";
-    await storage.put(eventKey(id), e);
+    e.state = e.archive_attempts >= 3 ? "archive-held" : "retry";
+    await storage.transaction(async tx => {
+      const current = await tx.get(eventKey(id));
+      if (current?.state !== "archiving" || current.started !== e.started) return;
+      if (e.state === "archive-held") return finish(tx, e, e.state);
+      await tx.put(eventKey(id), e);
+    });
     return "archive-error";
   }
   const payload = bodyFor(e);
@@ -205,6 +257,7 @@ export async function deliver(storage, env, id, save = authorize) {
   });
   if (status !== "unknown") return status;
   await storage.sync();
+  if (await stopped(env, e.generation) || !permits(await storage.get("authority"), env, e)) return "unknown";
   console.log(JSON.stringify({ state: "attempt", event_id: id, proof, generation: e.generation, sent_at: e.sent_at, blob }));
   let r;
   try {
@@ -216,6 +269,8 @@ export async function deliver(storage, env, id, save = authorize) {
   e.http = r.status;
   e.responded_at = iso();
   await storage.transaction(async tx => {
+    const current = await tx.get(eventKey(id));
+    if (current?.state !== "unknown" || current.sent_at !== e.sent_at) return;
     if (r.ok) e.state = "accepted";
     else if (r.status === 429 && e.attempts < 3 && permits(await tx.get("authority"), env, e)) {
       e.state = "retry";
@@ -235,11 +290,12 @@ export async function reconcile(storage, env) {
   if (!env.RECONCILE_ID || !env.RECONCILE_SENT_AT) return;
   return storage.transaction(async tx => {
     const e = await tx.get(eventKey(env.RECONCILE_ID));
-    if (e?.state !== "unknown" || e.sent_at !== env.RECONCILE_SENT_AT || !await tx.get("unknown:" + e.event_id)) return;
+    if (e?.state !== "unknown" || e.sent_at !== env.RECONCILE_SENT_AT || (await tx.get("unknown:" + e.event_id)) !== e.sent_at) return;
     if (env.RECONCILE_RESULT === "received") e.state = "confirmed";
-    else if (env.RECONCILE_RESULT === "absent" && permits(await tx.get("authority"), env, e) && e.attempts < 3) {
-      e.state = "retry";
-      await tx.put(waitKey(e.event_id), true);
+    else if (env.RECONCILE_RESULT === "absent") {
+      const active = permits(await tx.get("authority"), env, e);
+      e.state = active && e.attempts < 3 ? "retry" : "absent";
+      if (e.state === "retry") await tx.put(waitKey(e.event_id), true);
     } else return;
     await tx.put(eventKey(e.event_id), e);
     await tx.delete("unknown:" + e.event_id);
@@ -264,6 +320,10 @@ export async function flush(storage, env, owner, priorityOnly = false) {
       continue;
     }
     if (!e.state) {
+      if (["daily_cap", "before_cutover"].includes(e.item.webhook_exclude)) {
+        count(await storage.transaction(tx => finish(tx, e, "held")));
+        continue;
+      }
       e.signatures = signatures(e.item);
       if (owner.mode === "shadow" || e.detected < owner.from) {
         await storage.transaction(async tx => {

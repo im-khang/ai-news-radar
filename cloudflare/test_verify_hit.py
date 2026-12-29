@@ -13,14 +13,19 @@ ROOT = Path(__file__).resolve().parent
 TEST_WRITER = r"""
 import {authorize, bodyFor} from "./delivery.mjs";
 import {digest} from "./ledger.mjs";
-const env = {RADAR_VAULT_REPOSITORY:"im-khang/example", RADAR_ARCHIVE_TOKEN:"local-only"};
+const env = {RADAR_VAULT_ID:"7", RADAR_AUTHOR_ID:"42", RADAR_SIGNER_COMMIT:"e".repeat(40),
+  REVISION:{id:"approved"}, RADAR_VAULT_REPOSITORY:"im-khang/example", RADAR_ARCHIVE_TOKEN:"local-only"};
 const e = {source:"openai", generation:3, item:{id:"item-1", title:"Unicode ví dụ", published:"2026-12-29T11:01:00Z",
   url:"https://example.invalid/item-1"}, detected:Date.parse("2026-12-29T11:02:03.123Z"), revision:"approved"};
 e.event_id = "radar:" + await digest(JSON.stringify([e.source,e.item.id]));
 const files = {}, messages = [];
 globalThis.fetch = async (url, options) => {
   if (!url.startsWith("https://api.github.com/repos/im-khang/example")) throw new Error("unexpected target");
-  if (!url.includes("/contents/")) return Response.json({private:true,default_branch:"main",full_name:env.RADAR_VAULT_REPOSITORY});
+  const signed = sha => ({sha,author:{id:42},commit:{verification:{verified:true,reason:"valid"},
+    committer:{date:"2026-12-29T11:02:05Z"}}});
+  if (url.includes("/commits/")) return Response.json(signed(env.RADAR_SIGNER_COMMIT));
+  if (url.includes("/commits?")) return Response.json(messages.length===2 ? [signed("c".repeat(40))] : []);
+  if (!url.includes("/contents/")) return Response.json({id:7,private:true,default_branch:"main",full_name:env.RADAR_VAULT_REPOSITORY});
   const path = url.split("/contents/")[1].split("?")[0];
   if (!options.body) return files[path] ? Response.json(files[path]) : new Response(null,{status:404});
   const data=JSON.parse(options.body);
@@ -29,6 +34,7 @@ globalThis.fetch = async (url, options) => {
   messages.push(data.message);
   return Response.json({content:files[path],commit:{sha:"c".repeat(40)}});
 };
+Date.now = () => e.detected + 3000;
 await authorize(env,e);
 await authorize(env,e);
 if (messages.length!==2) throw new Error("non-idempotent archive");

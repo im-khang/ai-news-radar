@@ -26,11 +26,22 @@ export async function preserve(storage, backup) {
   return { entries, hash: saved.hash };
 }
 
+export async function retire(storage, env) {
+  const prior = await storage.get("authority");
+  if (env.AUTHORITY !== "shadow" || prior?.mode !== "cloud" ||
+      !Number.isSafeInteger(Number(env.GENERATION)) || Number(env.GENERATION) <= prior.generation) return;
+  const marker = env.RADAR.getByName("stopped:" + prior.generation);
+  await marker.stop();
+  if (!(await marker.isStopped())) throw new Error("Stop not confirmed");
+  console.log(JSON.stringify({ stopped: prior.generation }));
+}
+
 export async function prepare(ctx, env, scheduled) {
   const storage = ctx.storage;
   const revision = env.REVISION.id;
   const prior = await storage.get("controller");
   if (scheduled <= prior?.last || Date.now() - scheduled >= 60000 || scheduled > Date.now()) return false;
+  await retire(storage, env);
   if (!prior || revision !== prior.revision) {
     const backup = prior ? await snapshot(storage) : await env.RADAR.getByName("release-observer").snapshot();
     const archive = env.RADAR.getByName("backup:" + revision);
