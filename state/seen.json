@@ -5,7 +5,7 @@
       "date": "2026-12-29"
     }
   },
-  "last_webhook_at": "2026-12-29T10:40:02Z",
+  "last_webhook_at": "2026-12-29T10:47:55Z",
   "sent_stories": {
     "t:0x0funky agent sprite forge agent skills that turn a request into 2d game art characters moves maps and now whole games you can play in the browser": "2026-12-29T08:21:10Z",
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
@@ -236,6 +236,7 @@
     "u:https://nobsai.news/p/build-a-website-that-stops-looking": "2026-12-23T17:09:20Z",
     "u:https://openai.com/index/animating-worlds": "2026-12-23T17:09:20Z",
     "u:https://producthunt.com/products/21st-dev-the-npm-for-design-engineers": "2026-12-24T08:10:19Z",
+    "u:https://producthunt.com/products/all-things-pm-ai-pm-course": "2026-12-29T10:47:55Z",
     "u:https://producthunt.com/products/fastdive": "2026-12-24T08:10:19Z",
     "u:https://producthunt.com/products/latte": "2026-12-29T09:39:36Z",
     "u:https://producthunt.com/products/n8n-io": "2026-12-24T08:10:19Z",
@@ -2697,6 +2698,7 @@
         "https://huggingface.co/papers/2612.44439": "2026-12-28T00:00:00Z",
         "https://huggingface.co/papers/2612.44721": "2026-12-28T00:00:00Z",
         "https://huggingface.co/papers/2612.44940": "2026-12-28T00:00:00Z",
+        "https://huggingface.co/papers/2612.45079": "2026-12-28T00:00:00Z",
         "https://huggingface.co/papers/2612.45387": "2026-12-28T00:00:00Z"
       }
     },
@@ -6530,6 +6532,7 @@
         "tag:www.producthunt.com,2005:Post/1386100": "2026-12-27T19:10:47Z",
         "tag:www.producthunt.com,2005:Post/1386818": "2026-12-28T06:49:33Z",
         "tag:www.producthunt.com,2005:Post/1387407": "2026-12-28T12:18:27Z",
+        "tag:www.producthunt.com,2005:Post/1387638": "2026-12-28T14:32:47Z",
         "tag:www.producthunt.com,2005:Post/1387672": "2026-12-28T14:51:36Z",
         "tag:www.producthunt.com,2005:Post/1388631": "2026-12-29T03:06:07Z",
         "tag:www.producthunt.com,2005:Post/1388722": "2026-12-29T04:33:00Z",
