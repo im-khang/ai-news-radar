@@ -55,7 +55,7 @@ def utc(value):
 
 
 def read_api(path):
-    result = subprocess.run(["gh", "api", path], capture_output=True, timeout=15, check=True)
+    result = subprocess.run(["gh", "api", "--hostname", "github.com", path], capture_output=True, timeout=15, check=True)
     return json.loads(result.stdout, object_pairs_hook=distinct)
 
 
@@ -111,7 +111,7 @@ def verify_release(get, source, event_id, record, url):
     require(info["id"] == repo_id and info["full_name"].lower() == repo and info["private"] is False)
     path = f"repos/{repo}/releases/{rid}"
     release = get(path)
-    require(release["id"] == int(rid) and release["draft"] is False and release["tag_name"] == tag)
+    require(type(release["id"]) is int and release["id"] == int(rid) and release["draft"] is False and release["tag_name"] == tag)
     require(release["html_url"] == url and release["url"] == "https://api.github.com/" + path)
     require(release["published_at"] == record["published"])
 
@@ -139,7 +139,7 @@ def verify(body, received_at, policy, get=read_api, now=None, evidence=None):
     require(re.fullmatch(r"im-khang/[A-Za-z0-9_-]+", repo))
     base = "repos/" + repo
     info = get(base)
-    require(info["id"] == int(policy["RADAR_VAULT_ID"]) > 0)
+    require(type(info["id"]) is int and info["id"] == int(policy["RADAR_VAULT_ID"]) > 0)
     require(info["private"] is True and info["default_branch"] == "main" and info["full_name"] == repo)
     key = sha256(event_id)
     proof = "radar-evidence/v1/" + str(generation) + "/" + key + ".json"
@@ -148,7 +148,7 @@ def verify(body, received_at, policy, get=read_api, now=None, evidence=None):
     change = history[0]
     commit = change["sha"]
     require(re.fullmatch(r"[0-9a-f]{40}", commit))
-    require(change["author"]["id"] == int(policy["RADAR_AUTHOR_ID"]) > 0)
+    require(type(change["author"]["id"]) is int and change["author"]["id"] == int(policy["RADAR_AUTHOR_ID"]) > 0)
     require(change["commit"]["verification"]["reason"] == "valid")
     require(change["commit"]["verification"]["verified"] is True)
     authorized = utc(change["commit"]["committer"]["date"])

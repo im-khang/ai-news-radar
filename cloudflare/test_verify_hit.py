@@ -10,6 +10,7 @@ import tempfile
 import unittest
 
 import verify_hit as gate
+import registry
 
 ROOT = Path(__file__).resolve().parent
 TEST_WRITER = r"""
@@ -179,6 +180,42 @@ class VerifyHitTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.verify()
 
+    def test_even_a_matching_signed_body_cannot_authorize_future_or_stale_publication(self):
+        proof = next(file for key, file in self.files.items() if key.endswith(".json"))
+        record = json.loads(base64.b64decode(proof["content"]))
+        daily = self.files[self.body["radar_file"]]
+        line = self.body["lines"][0]
+        for published in ("2026-12-29T11:02:04Z", "2026-12-28T11:02:08Z"):
+            self.body["lines"][0] = line.replace("2026-12-29T11:01:00Z", published)
+            record.update(published=published, sha256=gate.sha256(gate.compact(self.body)))
+            daily["content"] = base64.b64encode(self.body["lines"][0].encode()).decode()
+            proof["content"] = base64.b64encode(gate.compact(record).encode()).decode()
+            with self.assertRaises(ValueError):
+                self.verify()
+
+    def test_one_concurrent_claim_and_no_claim_with_wrong_permissions(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        self.verify()
+        with tempfile.TemporaryDirectory(dir=ROOT / ".wrangler") as directory:
+            journal = self.initialize(directory)
+            os.chmod(journal, 0o644)
+            with self.assertRaises(ValueError):
+                gate.claim(directory, self.event, self.policy, now=self.now)
+            os.chmod(journal, 0o600)
+
+            def attempt():
+                try:
+                    gate.claim(directory, self.event, self.policy, now=self.now)
+                    return 1
+                except FileExistsError:
+                    return 0
+
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                jobs = [pool.submit(attempt) for _ in range(2)]
+                self.assertEqual(sum(job.result() for job in jobs), 1)
+            self.assertEqual(len(journal.read_text().splitlines()), 3)
+
     def test_real_release_contract_requires_correct_repo_id_case_tag_and_publication(self):
         repo = "openai/codex"
         tag = "v1-Beta"
@@ -225,6 +262,98 @@ class VerifyHitTests(unittest.TestCase):
 
     def denied(self):
         raise PermissionError()
+
+
+class HandoffTests(unittest.TestCase):
+    def setUp(self):
+        self.base = {"sources": {k: {"seen": {"known": "2026-12-01T00:00:00Z"}} for k in gate.SOURCES},
+                     "daily_counts": {"github-trending": {"count": 1, "date": "2026-12-29"}},
+                     "sent_stories": {"u:https://example.invalid/start": "2026-12-29T10:30:00Z"}}
+        self.main = deepcopy(self.base)
+        self.s = "github-trending"
+        self.at = "2026-12-29T11:01:00Z"
+        self.ms = int(gate.utc(self.at).timestamp() * 1000)
+        self.main["sources"][self.s]["seen"]["legacy"] = self.at
+        self.main["daily_counts"][self.s]["count"] = 2
+        self.obj = {("cursor:" if k in gate.RELEASES else "feed:") + k: {"baseline": self.ms - 10000}
+                    for k in gate.SOURCES}
+        self.obj.update(controller={"last":self.ms, "revision":"v3"}, authority={"mode":"shadow", "revision":"v3"})
+        self.evidence = []
+        for item_id, lane in (("legacy", "legacy"), ("gap", "cloud")):
+            event_id = "radar:" + gate.sha256(gate.compact([self.s, item_id]))
+            item = dict(title="News", url="https://example.invalid/" + item_id, id=item_id, published=self.at)
+            self.obj["event:" + event_id] = dict(item=item, source=self.s, detected=self.ms,
+                                                state="shadow" if lane == "legacy" else "confirmed", generation=0, event_id=event_id)
+            self.evidence.append(dict(source=self.s, source_id=item_id, url=item["url"], title=item["title"],
+                                      at=self.at, origin=lane, stored=True, review="reviewed"))
+
+    def packet(self):
+        data = gate.compact(list(self.obj.items()))
+        return {"base":self.base, "main":self.main, "backup":{"bookmark":"saved", "hash":gate.sha256(data), "data":data},
+                "drained":True, "from":"2026-12-29T11:00:00Z", "until":"2026-12-29T11:02:00Z",
+                "evidence": self.evidence}
+
+    def run_check(self):
+        packet = self.packet()
+        return registry.rehearse(packet, packet["backup"]["hash"])
+
+    def test_preserves_gap_and_uses_distinct_daily_ids_for_reverse_import(self):
+        self.evidence[-1]["review"] = "pending"
+        self.assertIsNone(self.run_check()[1])
+        self.evidence[-1]["review"] = "reviewed"
+        audit, state = self.run_check()
+        self.assertTrue(audit["ready"])
+        self.assertEqual(len(audit["claims"]), 2)
+        restored = json.loads(gate.compact(state))
+        self.assertEqual(restored["daily_counts"][self.s]["count"], 3)
+        self.assertEqual(set(restored["sources"][self.s]["seen"]), {"known", "legacy", "gap"})
+        self.assertEqual(len(restored["sent_stories"]), 3)
+        self.assertNotIn("gap", self.main["sources"][self.s]["seen"])
+
+    def test_observation_during_pause_needs_a_decision_and_never_enters_a_send_queue(self):
+        pending = next(v for k, v in self.obj.items() if k.startswith("event:") and v["item"]["id"] == "gap")
+        pending["state"] = "shadow"
+        audit, state = self.run_check()
+        self.assertIn("contradictory-archive", audit["issues"])
+        self.assertIsNone(state)
+        self.evidence[-1].update(stored=False, review="pending")
+        self.assertFalse(self.run_check()[0]["ready"])
+        self.evidence[-1].update(review="excluded")
+        audit, state = self.run_check()
+        self.assertTrue(audit["ready"])
+        self.assertEqual(len(audit["claims"]), 1)
+        self.assertEqual(state["daily_counts"][self.s]["count"], 2)
+        self.assertIn("gap", state["sources"][self.s]["seen"])
+
+    def test_missing_proof_or_unknown_or_late_work_never_exports_state(self):
+        record = self.evidence.pop()
+        self.assertIn("missing-evidence", self.run_check()[0]["issues"])
+        self.evidence.append(record)
+        self.obj["unknown:x"] = self.at
+        self.assertIsNone(self.run_check()[1])
+        packet = self.packet()
+        packet["drained"] = False
+        self.assertIn("in-flight", registry.rehearse(packet, packet["backup"]["hash"])[0]["issues"])
+        with self.assertRaises(ValueError):
+            registry.rehearse(packet, "f" * 64)
+
+    def test_duplicate_review_and_unexplained_counter_block_rollback(self):
+        self.evidence.append(dict(self.evidence[0], origin="cloud"))
+        audit, state = self.run_check()
+        self.assertIsNone(state)
+        self.assertIn("duplicate-review", audit["issues"])
+        self.assertIn("double-archive", audit["issues"])
+        self.evidence.pop()
+        self.main["daily_counts"][self.s]["count"] = 3
+        self.assertIn("unexplained-cap", self.run_check()[0]["issues"])
+
+    def test_mismatched_identity_and_url_are_not_silently_merged(self):
+        for key, value in (("url", "https://example.invalid/no"), ("source", "openai"), ("event_id", "wrong")):
+            saved = self.evidence[-1]
+            self.evidence[-1] = dict(saved, **{key: value})
+            with self.assertRaises(ValueError):
+                self.run_check()
+            self.evidence[-1] = saved
 
 
 if __name__ == "__main__":
