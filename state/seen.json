@@ -5,7 +5,7 @@
       "date": "2026-12-29"
     }
   },
-  "last_webhook_at": "2026-12-29T15:07:51Z",
+  "last_webhook_at": "2026-12-29T15:32:06Z",
   "sent_stories": {
     "t:0x0funky agent sprite forge agent skills that turn a request into 2d game art characters moves maps and now whole games you can play in the browser": "2026-12-29T08:21:10Z",
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
@@ -66,6 +66,7 @@
     "t:glm 5 4 weights released z ai opens its first loop transformer": "2026-12-23T17:24:32Z",
     "t:google creative lab open sources eight skills that teach ai agents music theory and browser audio": "2026-12-23T15:52:56Z",
     "t:google deepmind adds cryptanalysis safeguards to gemini carbon and neon": "2026-12-29T08:21:10Z",
+    "t:google gemini 4 code copied attacker breached a testing environment": "2026-12-29T15:32:06Z",
     "t:google gemini demolab skills prompts and scripts used to build and reproduce gemini model demos": "2026-12-24T11:02:46Z",
     "t:google releases gemini helium 1m context at 1 50 7 50": "2026-12-24T06:48:47Z",
     "t:google will ban ai agents from accessing its ad manager platforms starting in january 2027": "2026-12-29T08:21:10Z",
@@ -158,6 +159,7 @@
     "u:https://ai-tldr.dev/releases/fermion-research-neutrino-2": "2026-12-24T09:31:59Z",
     "u:https://ai-tldr.dev/releases/fournarin-claymation-1-5": "2026-12-29T08:21:10Z",
     "u:https://ai-tldr.dev/releases/fred-gao-inside-mind-deepseek-engineer": "2026-12-29T08:21:10Z",
+    "u:https://ai-tldr.dev/releases/google-gemini-4-testing-environment-intrusion": "2026-12-29T15:32:06Z",
     "u:https://ai-tldr.dev/releases/google-gemini-back-to-the-frontier-melvin-johnson": "2026-12-24T12:24:31Z",
     "u:https://ai-tldr.dev/releases/kalil0321-reverse-api-engineer-0-19-0": "2026-12-24T02:24:28Z",
     "u:https://ai-tldr.dev/releases/lusor-ai-lusor": "2026-12-29T08:21:10Z",
@@ -463,6 +465,7 @@
         "https://ai-tldr.dev/releases/github-copilot-jetbrains-cron-trigger-2026-12-24/": "2026-12-24T21:17:42Z",
         "https://ai-tldr.dev/releases/google-antigravity-mobile-android-ios/": "2026-12-22T00:05:59Z",
         "https://ai-tldr.dev/releases/google-deepmind-gemini-cryptanalysis-safeguards/": "2026-12-27T16:05:29Z",
+        "https://ai-tldr.dev/releases/google-gemini-4-testing-environment-intrusion/": "2026-12-29T15:16:54Z",
         "https://ai-tldr.dev/releases/google-gemini-back-to-the-frontier-melvin-johnson/": "2026-12-24T12:04:35Z",
         "https://ai-tldr.dev/releases/inclusionai-ling-3-3-flash/": "2026-12-27T22:04:18Z",
         "https://ai-tldr.dev/releases/jfrog-skills-sh-leaderboard-coup-infostealer/": "2026-12-21T19:16:44Z",
