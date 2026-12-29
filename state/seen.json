@@ -5,7 +5,7 @@
       "date": "2026-12-29"
     }
   },
-  "last_webhook_at": "2026-12-29T13:02:55Z",
+  "last_webhook_at": "2026-12-29T13:57:55Z",
   "sent_stories": {
     "t:0x0funky agent sprite forge agent skills that turn a request into 2d game art characters moves maps and now whole games you can play in the browser": "2026-12-29T08:21:10Z",
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
@@ -110,6 +110,7 @@
     "t:panniantong agent reach give your ai agent eyes to see the entire internet read search twitter reddit youtube github bilibili xiaohongshu one cli zero api fees": "2026-12-29T08:21:10Z",
     "t:pcp an open protocol that gives web ai agents app access through a link": "2026-12-24T14:26:13Z",
     "t:pgausl qwen image edit rapid aio loras experimental": "2026-12-29T08:21:10Z",
+    "t:playstation has been training ai on your personal data for months": "2026-12-29T13:57:55Z",
     "t:popular to do app things now works with chatgpt and claude": "2026-12-24T15:32:44Z",
     "t:reverse api engineer 0 19 0 local only runs and an mcp server per site": "2026-12-24T02:24:28Z",
     "t:ruvnet ruview \u03c0 ruview turns commodity wifi signals into real time spatial intelligence vital sign monitoring and presence detection all without a single pixel of video": "2026-12-23T23:20:44Z",
@@ -300,6 +301,7 @@
     "u:https://theverge.com/ai-artificial-intelligence/1062683/meta-entrepreneur-lawsuit-unredacted-quotes": "2026-12-24T13:21:01Z",
     "u:https://theverge.com/ai-artificial-intelligence/1062867/trump-export-controls-modernization-act": "2026-12-29T08:21:10Z",
     "u:https://theverge.com/ai-artificial-intelligence/1063167/anthropic-claude-umber-finch-module-device-scanner": "2026-12-29T11:13:59Z",
+    "u:https://theverge.com/games/1063188/sony-playstation-policy-update-ai-training": "2026-12-29T13:57:55Z",
     "u:https://theverge.com/policy/1062287/democrats-congress-tech-policy-ai-data-centers": "2026-12-29T13:02:55Z",
     "u:https://theverge.com/science/1058124/spacex-orbital-data-centers-starmind-astronomy-night-sky": "2026-12-24T12:04:54Z",
     "u:https://theverge.com/tech/1062023/pangram-ai-writing-2026": "2026-12-29T08:21:10Z",
@@ -7321,7 +7323,8 @@
         "https://www.theverge.com/?p=1062683": "2026-12-24T13:08:03Z",
         "https://www.theverge.com/?p=1062692": "2026-12-24T18:00:00Z",
         "https://www.theverge.com/?p=1062867": "2026-12-28T15:13:10Z",
-        "https://www.theverge.com/?p=1063167": "2026-12-29T11:11:29Z"
+        "https://www.theverge.com/?p=1063167": "2026-12-29T11:11:29Z",
+        "https://www.theverge.com/?p=1063188": "2026-12-29T13:57:14Z"
       }
     },
     "vllm": {
