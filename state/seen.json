@@ -5,7 +5,7 @@
       "date": "2026-12-29"
     }
   },
-  "last_webhook_at": "2026-12-29T10:51:36Z",
+  "last_webhook_at": "2026-12-29T11:00:49Z",
   "sent_stories": {
     "t:0x0funky agent sprite forge agent skills that turn a request into 2d game art characters moves maps and now whole games you can play in the browser": "2026-12-29T08:21:10Z",
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
@@ -96,6 +96,7 @@
     "t:nvidia warp a python framework for gpu accelerated simulation robotics and machine learning": "2026-12-29T08:21:10Z",
     "t:openai best practices for persistent mode skydive and dots": "2026-12-23T15:02:14Z",
     "t:openai is pushing for a federal agency to oversee the world s most powerful ai": "2026-12-24T10:01:53Z",
+    "t:openai prioritizes revenue and efficiency over user growth ahead of its planned ipo": "2026-12-29T11:00:49Z",
     "t:openai releases gpt 6 2 cyber 82 7 on exploitbench plus": "2026-12-24T06:18:08Z",
     "t:openai resumes testing model that wrote poetry and held a wedding": "2026-12-24T10:52:31Z",
     "t:openai s codex cloud brings live previews of iphone and ipad apps to your browser": "2026-12-29T09:39:36Z",
@@ -276,6 +277,7 @@
     "u:https://the-decoder.com/how-claude-codes-creator-boris-cherny-changed-the-way-he-works-with-his-own-tool": "2026-12-24T15:07:36Z",
     "u:https://the-decoder.com/mathematicians-call-for-boycott-of-anthropic-researcher-over-millions-spent-on-supposedly-historic-proofs-they-dismiss-as-leanslop": "2026-12-24T09:51:45Z",
     "u:https://the-decoder.com/openai-is-pushing-for-a-federal-agency-to-oversee-the-worlds-most-powerful-ai": "2026-12-24T10:01:53Z",
+    "u:https://the-decoder.com/openai-prioritizes-revenue-and-efficiency-over-user-growth-ahead-of-its-planned-ipo": "2026-12-29T11:00:49Z",
     "u:https://the-decoder.com/openais-codex-cloud-brings-live-previews-of-iphone-and-ipad-apps-to-your-browser": "2026-12-29T09:39:36Z",
     "u:https://the-decoder.com/trump-warns-tighter-us-chip-export-controls-could-trigger-world-war-iii-and-a-taiwan-attack": "2026-12-29T08:21:10Z",
     "u:https://the-decoder.com/users-could-be-liable-for-what-ai-agents-do-even-when-they-have-little-control-over-them": "2026-12-29T08:21:10Z",
@@ -7164,7 +7166,8 @@
         "https://the-decoder.com/?p=44927": "2026-12-28T18:41:12Z",
         "https://the-decoder.com/?p=44934": "2026-12-29T09:35:14Z",
         "https://the-decoder.com/?p=44936": "2026-12-29T10:16:13Z",
-        "https://the-decoder.com/?p=44945": "2026-12-29T10:01:39Z"
+        "https://the-decoder.com/?p=44945": "2026-12-29T10:01:39Z",
+        "https://the-decoder.com/?p=44950": "2026-12-29T10:39:10Z"
       }
     },
     "thursdai": {
