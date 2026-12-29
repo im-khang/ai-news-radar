@@ -91,10 +91,13 @@ export default {
       for (const key of group) results[key] = batches[index].value?.[key] ?? { status: "failed", ms: 0 };
     });
     console.log(JSON.stringify({ tick: scheduled, results }));
-    const errors = Object.values(results).filter(m => m.status === "failed").length;
+    const values = Object.values(results);
+    const errors = values.filter(m => m.status === "failed").length;
+    const deferred = values.filter(m => /backoff|held|busy|forbidden|error|timeout|http|network|limited|parse/.test(m.status)).length;
+    const unverified = values.reduce((n, m) => n + (m.unverified ?? 0), 0);
     console.log(JSON.stringify({ tick: scheduled, coverage: broad.flat().length + Object.keys(releases).length,
       mode: owner.mode, generation: owner.generation, base: registry.sha.slice(0, 12),
-      errors, releasesDone, rest }));
+      errors, deferred, unverified, releasesDone, rest }));
     if (errors) throw new Error("Incomplete radar batch");
   },
 };

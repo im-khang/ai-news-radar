@@ -32,6 +32,40 @@ export async function deferAPI(storage, next) {
   });
 }
 
+// Never log the URL, body, or the credentials used for an API request.
+export async function observeAPI(storage, r, metrics, env) {
+  const number = key => {
+    const v = r.headers.get(key);
+    return /^\d{1,12}$/.test(v) ? Number(v) : null;
+  };
+  const remaining = number("x-ratelimit-remaining");
+  const reset = number("x-ratelimit-reset");
+  const retry = number("retry-after");
+  const denied = [403, 429].includes(r.status);
+  const reason = remaining === 0 ? "exhausted" : denied && retry !== null ? "retry-after" :
+    r.status === 403 ? "forbidden-unspecified" : r.status === 429 ? "throttled" : "response";
+  const info = { http: r.status, remaining, reset, retry, limit: number("x-ratelimit-limit"),
+    reason, credential: !!env?.GITHUB_PUBLIC_READ_TOKEN };
+  (metrics.rest ??= []).push(info);
+  if (denied || remaining === 0 || retry) await deferAPI(storage, retryAt(r, Date.now(), 1));
+  if (storage && remaining !== null && reset) {
+    await storage.transaction(async tx => {
+      const last = await tx.get("api-budget");
+      if (!last || last.reset <= Date.now() / 1000 || remaining <= last.remaining)
+        await tx.put("api-budget", { remaining, reset });
+    });
+  }
+  return info;
+}
+
+// Releases run first. Hold lower priority lookups when known capacity is low.
+export async function backoff(storage, now, reserve) {
+  const hard = await storage?.get("api-retry");
+  if (hard > now) return hard;
+  const budget = await storage?.get("api-budget");
+  return budget?.remaining <= reserve && budget.reset * 1000 > now ? budget.reset * 1000 : 0;
+}
+
 export function timestamp(value) {
   if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return NaN;
   const time = Date.parse(value);

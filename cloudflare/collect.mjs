@@ -1,6 +1,6 @@
-import { api, deferAPI, publicHeaders, retryAt, headers } from "./github.mjs";
+import { api, backoff, observeAPI, timestamp, deferAPI, publicHeaders, retryAt, headers } from "./github.mjs";
 import { sources, parseSource, registry } from "./sources.mjs";
-import { primary, trendingRepos } from "./pages.mjs";
+import { primary, trendingMatch, trendingRepos } from "./pages.mjs";
 import { releases } from "./radar.mjs";
 
 const ordinary = Object.keys(sources).filter(k => !releases[k]);
@@ -70,44 +70,84 @@ export async function download(url, state, metrics, limit = 12 * 1024 * 1024, en
 }
 
 async function enrich(text, state, metrics, now, storage, env) {
-  const metadata = state.metadata ?? {};
-  const names = [...trendingRepos(text).keys()];
-  // Keep unresolved lookups even if a repository leaves the next ranking.
-  // Do not manufacture a new ranking appearance when the API recovers.
-  const pending = { ...state.pendingMeta };
-  for (const name of names) if (!metadata[name]) pending[name] ??= now;
-  const wanted = [...new Set([...Object.keys(pending), ...names])];
-  const next = {};
-  for (const name of wanted) if (metadata[name]) next[name] = metadata[name];
-  // Persist successful descriptions and creation times. Never exhaust the
-  // anonymous API allowance trying to fill missing metadata in one poll.
-  for (const name of wanted.filter(k => !next[k] || now - next[k].at > 86400000).slice(0, 8)) {
-    if (state.apiRetry > now || await storage?.get("api-retry") > now) break;
+  const page = text === undefined ? new Map(state.ranking) : trendingRepos(text);
+  if (!page.size) throw new Error("empty");
+  state.ranking = [...page];
+  const metadata = state.metadata ??= {};
+  const pending = state.pendingMeta ??= {};
+  const appearances = state.appearances ??= {};
+  const attempts = state.lookups = (state.lookups ?? []).filter(t => now - t < 3600000);
+  // Earlier versions stored only the first discovery time in pendingMeta.
+  // Retain the original time and description even if the row disappears.
+  for (const name of page.keys()) if (!metadata[name]) pending[name] ??= now;
+  for (const [name, first] of Object.entries(pending)) {
+    appearances[name] ??= { first, original: page.get(name) ?? "", baseline: !state.baseline || first <= state.baseline };
+  }
+  const due = Object.keys(pending).filter(k => !(appearances[k].next > now));
+  const refresh = [...page.keys()].filter(k => metadata[k] && now - metadata[k].at > 86400000);
+  const recovered = new Set();
+  // At most 20 metadata requests per rolling hour. Retry unresolved rows
+  // ahead of revalidation. Do not count anonymous 304s as free.
+  for (const name of [...due, ...refresh].slice(0, 2)) {
+    const next = Math.max(state.apiRetry ?? 0, await backoff(storage, now, 20));
+    if (next > now || attempts.length >= 20) {
+      metrics.resume = Math.max(next, attempts.length >= 20 ? attempts[0] + 3600000 : 0);
+      break;
+    }
+    const prior = metadata[name], appearance = appearances[name];
+    attempts.push(now);
     try {
-      const { r, text: json } = await download(api + name, {}, metrics, 512000, env);
-      if (r.status === 404 || r.status === 410) {
-        // A deleted or newly private repository must not starve the queue.
-        delete pending[name];
-        metrics.unavailable = (metrics.unavailable ?? 0) + 1;
-        continue;
-      }
-      if (r.status !== 200) {
-        state.apiRetry = retryAt(r, now, 2);
+      const { r, text: json } = await download(api + name, prior ?? {}, metrics, 512000, env);
+      const { remaining } = await observeAPI(storage, r, metrics, env);
+      if (r.status === 304 && prior?.etag) {
+        prior.at = now;
+      } else if (r.status === 404 || r.status === 410) {
+        const entry = appearances[name] ??= { first: prior?.first ?? now, original: page.get(name) ?? "" };
+        entry.next = now + 86400000;
+        entry.status = r.status;
+        pending[name] = entry.first;
+        delete metadata[name];
+      } else if (r.status === 200) {
+        const { full_name, description, topics, created_at } = JSON.parse(json);
+        if (full_name?.toLowerCase() !== name.toLowerCase() || !Array.isArray(topics) ||
+            !(timestamp(created_at) <= now) || (description != null && typeof description !== "string"))
+          throw new Error("metadata");
+        metadata[name] = { description, topics, created_at, at: now, etag: r.headers.get("etag"),
+          first: appearance?.first ?? prior?.first ?? now, original: appearance?.original ?? page.get(name) };
+        if (appearance && Object.hasOwn(pending, name)) {
+          const id = "https://github.com/" + name;
+          const match = trendingMatch(metadata[name], appearance.original);
+          const seen = Object.hasOwn(state.seen ?? {}, id);
+          if (seen) state.seen[id] = created_at;
+          appearances[name] = { first: appearance.first, baseline: appearance.baseline,
+            status: match ? seen ? "corrected" : "matched" : "filtered", created_at, checked: now };
+          recovered.add(name);
+          delete pending[name];
+        }
+      } else {
+        state.apiRetry = retryAt(r, Date.now(), 2);
         if ([403, 429].includes(r.status)) await deferAPI(storage, state.apiRetry);
         break;
       }
-      const { full_name, description, topics, created_at } = JSON.parse(json);
-      if (full_name?.toLowerCase() === name.toLowerCase()) next[name] = { description, topics, created_at, at: now };
-      // Leave room for the organization lookup and urgent release checks.
-      // Without explicit remaining capacity, defer further enrichment.
-      if (Number(r.headers.get("x-ratelimit-remaining")) <= 30) break;
-    } catch { break; }
+      if (remaining === null || remaining <= 30) break;
+    } catch {
+      metrics.metadataError = true;
+      // A malformed row cannot indefinitely block others.
+      if (appearance) appearance.next = now + 600000;
+      break;
+    }
   }
-  state.metadata = next;
-  for (const name of Object.keys(next)) delete pending[name];
-  state.pendingMeta = pending;
-  metrics.unverified = Object.keys(pending).length + (metrics.unavailable ?? 0);
-  return next;
+  metrics.unverified = Object.keys(pending).length;
+  metrics.trending = Object.entries(appearances).filter(([, a]) => !a.checked || now - a.checked < 3600000)
+    .slice(0, 25).map(([name, a]) => ({ name, first: a.first, status: a.status ?? "pending",
+      checked: a.checked, created: a.created_at, ranked: page.has(name) }));
+  // Old, resolved cache entries may expire without losing the audit record.
+  const current = {};
+  for (const [name, entry] of Object.entries(metadata)) {
+    if (page.has(name) || recovered.has(name)) current[name] = { ...entry, recovered: recovered.has(name) };
+    else if (now - entry.at > 86400000) delete metadata[name];
+  }
+  return current;
 }
 
 export async function resolveLinks(items, metrics) {
@@ -129,27 +169,40 @@ export async function collect(s, state, now, storage, env) {
   const metrics = { requests: 0, redirects: 0, unverified: 0, count: state.count ?? 0 };
   const org = s.parser === "github_org_repos";
   if (org) {
-    const next = await storage?.get("api-retry");
+    const next = await backoff(storage, now, 8);
     if (next > now) return { metrics: { ...metrics, status: "api-backoff", next } };
   }
   if (state.next > now) return { metrics: { ...metrics, status: "backoff", next: state.next } };
   let response;
   try {
-    const { r, text } = await download(s.url, state, metrics, undefined, org ? env : undefined);
+    const trend = s.parser === "github_trending";
+    const validators = trend && !state.ranking ? {} : state;
+    const { r, text } = await download(s.url, validators, metrics, undefined, org ? env : undefined);
     response = r;
     metrics.http = r.status;
-    if (r.status === 304 && state.count && (state.etag || state.modified)) {
+    if (org) await observeAPI(storage, r, metrics, env);
+    if (r.status === 304 && s.parser !== "github_trending" && state.count && (state.etag || state.modified)) {
       state.next = state.failures = 0;
       return { metrics: { ...metrics, status: "unchanged" } };
     }
-    if (r.status !== 200) throw new Error("http");
+    if (r.status !== 200 && !(trend && r.status === 304 && state.ranking && (state.etag || state.modified))) throw new Error("http");
     const detected = Date.now();
     const metadata = s.parser === "github_trending" ? await enrich(text, state, metrics, now, storage, env) : {};
-    const items = parseSource(s, text, detected, metadata);
-    if (!items.length) throw new Error("empty");
+    const items = parseSource(s, trend ? new Map(state.ranking) : text, detected, metadata);
+    if (s.parser === "github_trending") {
+      for (const item of items) {
+        const a = state.appearances[item.id.slice("https://github.com/".length)];
+        if (a) {
+          item.appeared = a.first;
+          if (a.baseline) item.webhook_exclude = "baseline";
+        }
+      }
+    } else if (!items.length) throw new Error("empty");
     state.next = state.failures = 0;
-    state.etag = metrics.unverified ? null : r.headers.get("etag");
-    state.modified = metrics.unverified ? null : r.headers.get("last-modified");
+    if (r.status === 200) {
+      state.etag = r.headers.get("etag");
+      state.modified = r.headers.get("last-modified");
+    }
     state.count = metrics.count = items.length;
     return { items, detected, metrics: { ...metrics, status: "ok" } };
   } catch (error) {

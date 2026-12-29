@@ -34,7 +34,7 @@ export function select(s, items, state, now) {
     Object.defineProperty(state.seen, item.id, { value: item.published, enumerable: true, configurable: true });
   }
   if (baseline) return { selected: [], stats: { status: "baseline", initialized: unseen.length } };
-  const eligible = unseen.filter(item => fresh(s, item, now));
+  const eligible = unseen.filter(item => item.webhook_exclude !== "baseline" && fresh(s, item, now));
   if (guarded) {
     const flood = count >= 3 && unseen.length >= 3 && unseen.length * 5 >= count * 4;
     const undated = eligible.filter(item => item.first_seen);
@@ -143,7 +143,7 @@ export async function scan(storage, key, scheduled, generation, env) {
     const { selected, stats } = select(s, items, state, detected);
     Object.assign(metrics, stats);
     if (s.resolve_links) await resolveLinks(selected, metrics);
-    events = await Promise.all(selected.map(item => makeEvent(s, item, detected, null, generation)));
+    events = await Promise.all(selected.map(item => makeEvent(s, item, item.appeared ?? detected, null, generation)));
   }
   if (JSON.stringify(state) !== before || events.length) {
     state.last = scheduled;

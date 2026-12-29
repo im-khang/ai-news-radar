@@ -50,7 +50,7 @@ export async function prepare(ctx, env, scheduled) {
       await storage.sync();
       if ((await snapshot(storage)).hash !== hash) throw new Error("Import mismatch");
     }
-    console.log(JSON.stringify({ protected: entries.length, revision, restored: hash, imported: !prior }));
+    console.log(JSON.stringify({ protected: entries.length, revision, snapshot_bytes: new TextEncoder().encode(backup.data).length, restored: hash, imported: !prior }));
     // Corroborate the most recent shadow record after a restart without
     // replaying a message or revealing a title, URL, or private archive path.
     const last = entries.filter(([key, value]) => key.startsWith("event:") && value.state === "shadow")

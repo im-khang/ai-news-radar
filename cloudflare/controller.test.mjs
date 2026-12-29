@@ -119,22 +119,28 @@ test("follow the official news migration only for the original source and verifi
   await assert.rejects(download(sources.xai.url, {}, metrics), /redirect/);
 });
 
-test("trending keeps the HTML fallback and reserves REST headroom for releases", async t => {
+test("trending holds HTML-only candidates and reserves REST headroom for releases", async t => {
   const html = ["a", "b"].map(name => "<article><h2><a href=\"/org/" + name +
     "\"></a></h2><p class=\"col-9\">AI model</p></article>").join("");
   let lookups = 0;
   t.mock.method(globalThis, "fetch", async url => {
-    if (url === sources["github-trending"].url) return new Response(html, { headers: { etag: "tag" } });
+    if (url === sources["github-trending"].url) return lookups ? new Response(null, { status: 304 }) : new Response(html, { headers: { etag: "tag" } });
     lookups++;
-    return Response.json({ full_name: "org/a", description: "AI model", topics: [], created_at: stamp(now) },
+    return Response.json({ full_name: lookups === 1 ? "org/a" : "org/b", description: "AI model", topics: [], created_at: stamp(now) },
       { headers: { "x-ratelimit-remaining": "30" } });
   });
   const state = {};
   const { items, metrics } = await collect(sources["github-trending"], state, now);
-  assert.equal(items.length, 2);
+  assert.equal(items.length, 1);
+  assert.deepEqual(Object.keys(state.pendingMeta), ["org/b"]);
   assert.equal(metrics.unverified, 1);
   assert.equal(lookups, 1);
-  assert.equal(state.etag, null);
+  assert.equal(state.etag, "tag");
+  assert.equal(state.ranking.length, 2);
+  const next = await collect(sources["github-trending"], state, now + 180000);
+  assert.equal(next.metrics.http, 304);
+  assert.equal(next.metrics.unverified, 0);
+  assert.equal(next.items.length, 2);
 });
 
 test("shadow never claims a production event even when secrets and a receipt exist", async t => {
@@ -192,11 +198,14 @@ test("a cold restart retains unresolved metadata and resumes after the recorded 
   assert.equal(first.metrics.requests, 1);
   const restored = structuredClone(state);
   assert.deepEqual(Object.keys(restored.pendingMeta), keys);
-  const later = await collect(s, restored, now + 301000, storage);
-  assert.equal(later.metrics.unverified, 0);
-  assert.equal(later.metrics.requests, 7);
+  for (const [i, remaining] of [4, 2, 0].entries()) {
+    const later = await collect(s, restored, now + 301000 + i * 180000, storage);
+    assert.equal(later.metrics.unverified, remaining);
+    assert.equal(later.metrics.requests, 3);
+    assert.ok(later.items.every(item => item.appeared === now));
+  }
   assert.deepEqual(Object.keys(restored.metadata), keys);
-  assert.equal((await collect(s, restored, now + 600000, storage)).metrics.requests, 1);
+  assert.equal((await collect(s, restored, now + 900000, storage)).metrics.requests, 1);
 });
 
 test("restores from independent sealed copy, refuses overwrite and repeated scheduled delivery", async () => {
@@ -333,4 +342,54 @@ test("archive is private, CAS-protected and idempotent on lost write response", 
   assert.equal(puts, 1);
   assert.equal(atob(data), "original\n" + line(e) + "\n");
   assert.equal((await digest(data)).length, 64);
+});
+
+test("five legacy candidates survive rotation, correct seen dates and retain topic-only matches", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now });
+  const names = ["org/topic", "org/seen", "org/other", "org/missing", "org/renamed"];
+  const state = { baseline: now - 600000, pendingMeta: Object.fromEntries(names.map(n => [n, now - 120000])),
+    seen: { "https://github.com/org/seen": stamp(now - 120000) } };
+  const s = sources["github-trending"], storage = memory();
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async url => {
+    if (url === s.url) return new Response('<article><h2><a href="/org/new"></a></h2></article>');
+    const name = url.slice(url.indexOf("/repos/") + 7);
+    calls++;
+    if (name === names[3]) return new Response(null, { status: 404 });
+    return Response.json({ full_name: name === names[4] ? "org/wrong" : name, topics: name === names[2] ? [] : ["AI"],
+      description: "compiler", created_at: stamp(now - 900000) }, { headers: { "x-ratelimit-remaining": "51" } });
+  });
+  const first = await collect(s, state, now, storage);
+  assert.equal(first.items.length, 2);
+  assert.equal(first.items[0].appeared, now - 120000);
+  assert.equal(first.items[0].published, stamp(now - 900000));
+  assert.equal(state.seen["https://github.com/org/seen"], stamp(now - 900000));
+  assert.equal(state.appearances[names[1]].status, "corrected");
+  const saved = structuredClone(state);
+  await collect(s, saved, now + 180000, storage);
+  assert.equal(saved.appearances[names[2]].status, "filtered");
+  assert.equal(saved.appearances[names[3]].status, 404);
+  await collect(s, saved, now + 360000, storage);
+  assert.equal(calls, 5);
+  assert.deepEqual(Object.keys(saved.pendingMeta), names.slice(3).concat(["org/new"]));
+  assert.equal(saved.pendingMeta[names[4]], now - 120000);
+});
+
+test("metadata revalidates with ETag, reports sanitized quota and honors capacity reserve", async t => {
+  const state = { metadata: { "org/cache": { created_at: stamp(now - 1), description:"AI",
+    at: now - 86400001, etag:"cached" } } };
+  const s = sources["github-trending"], storage = memory();
+  t.mock.timers.enable({ apis: ["Date"], now });
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (url === s.url) return new Response('<article><h2><a href="/org/cache"></a></h2></article>');
+    assert.equal(options.headers["If-None-Match"], "cached");
+    return new Response(null, { status: 304, headers: { "x-ratelimit-remaining": "6", "x-ratelimit-limit": "60",
+      "x-ratelimit-reset": String(now / 1000 + 800), "X-Test": "not-for-logs" } });
+  });
+  const r = await collect(s, state, now, storage);
+  assert.equal(r.items.length, 1);
+  assert.equal(r.metrics.rest[0].remaining, 6);
+  assert.ok(!JSON.stringify(r.metrics).includes("not-for-logs"));
+  assert.equal((await collect(sources["anthropics-repos"], {}, now, storage)).metrics.status, "api-backoff");
+  assert.equal(await storage.get("api-retry"), undefined);
 });

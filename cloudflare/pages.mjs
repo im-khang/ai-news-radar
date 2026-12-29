@@ -1,5 +1,5 @@
 import { decodeHTML } from "entities";
-import { ai, clean, local, parseTime, stamp } from "./sources.mjs";
+import { ai, clean, local, parseTime } from "./sources.mjs";
 
 function monthDay(value, now) {
   const date = clean(value);
@@ -59,15 +59,26 @@ export function trendingRepos(text) {
   return repos;
 }
 
+export function trendingMatch(info, desc) {
+  const description = clean(info.description || desc);
+  return ai.test([description, ...info.topics ?? []].join(" "));
+}
+
 export function pages(s, text, now, metadata, add) {
   if (s.parser === "devopenai_changelog") return changelog(text, add);
   if (s.parser === "github_trending") {
-    for (const [name, desc] of trendingRepos(text)) {
-      const info = metadata[name] ?? {};
+    // Only classify a confirmed repository. Include delayed metadata even
+    // when the corresponding row is no longer on the page.
+    const candidates = text instanceof Map ? text : trendingRepos(text);
+    for (const [name, info] of Object.entries(metadata)) {
+      if (info.recovered && !candidates.has(name)) candidates.set(name, info.original);
+    }
+    for (const [name, desc] of candidates) {
+      const info = metadata[name];
+      if (!info || !trendingMatch(info, desc)) continue;
       const description = clean(info.description || desc);
-      if (!ai.test([description, ...info.topics ?? []].join(" "))) continue;
       add("https://github.com/" + name, clean(name + (description ? ": " + description : "")),
-        parseTime(info.created_at || info.pushed_at) || stamp(now));
+        parseTime(info.created_at));
     }
   } else if (s.parser === "anthropic") {
     for (const [part] of text.matchAll(/<article\b.*?<\/article>/gis)) {

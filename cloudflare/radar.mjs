@@ -1,4 +1,4 @@
-import { api, deferAPI, feeds, publicHeaders, readFeed, request, retryAt, timestamp, verifiedRelease } from "./github.mjs";
+import { api, deferAPI, observeAPI, feeds, publicHeaders, readFeed, request, retryAt, timestamp, verifiedRelease } from "./github.mjs";
 import { dispatch } from "./dispatch.mjs";
 import { record, sendPending } from "./receipt.mjs";
 
@@ -53,6 +53,7 @@ async function verify(storage, env, feed, state, item, metrics, capture) {
     metrics.requests++;
     const result = await request(url, { headers: publicHeaders(url, env) });
     response = result.response;
+    await observeAPI(storage, response, metrics, env);
     if (response.ok) {
       verified = verifiedRelease(feed, item.tag, result.data, item.detected, state.baseline, Date.now());
       verified.data = result.data;
@@ -64,7 +65,7 @@ async function verify(storage, env, feed, state, item, metrics, capture) {
     defer(item, response);
     if ([403, 429].includes(response?.status)) {
       await deferAPI(storage, item.next);
-      return "rate-limited";
+      return metrics.rest?.at(-1)?.reason === "forbidden-unspecified" ? "forbidden" : "rate-limited";
     }
     const problem = response?.ok ? "unverified" : "rest-error";
     console.log(JSON.stringify({
