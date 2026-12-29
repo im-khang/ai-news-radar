@@ -5,7 +5,7 @@
       "date": "2026-12-29"
     }
   },
-  "last_webhook_at": "2026-12-29T16:01:13Z",
+  "last_webhook_at": "2026-12-29T16:03:12Z",
   "sent_stories": {
     "t:0x0funky agent sprite forge agent skills that turn a request into 2d game art characters moves maps and now whole games you can play in the browser": "2026-12-29T08:21:10Z",
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
@@ -98,6 +98,7 @@
     "t:monitor delivery health for vercel drains": "2026-12-24T13:05:21Z",
     "t:n8n io n8n fair code workflow automation platform with native ai capabilities combine visual building with custom code self host or cloud 400 integrations": "2026-12-23T23:20:44Z",
     "t:neutrino 2 26b reasoning model compressed to 4 8 gb": "2026-12-24T09:31:59Z",
+    "t:niels provos on bcrypt honeypots ai agents and imagining how things go wrong": "2026-12-29T16:03:12Z",
     "t:nvidia open computer agent noca": "2026-12-29T08:21:10Z",
     "t:nvidia warp a python framework for gpu accelerated simulation robotics and machine learning": "2026-12-29T08:21:10Z",
     "t:openai best practices for persistent mode skydive and dots": "2026-12-23T15:02:14Z",
@@ -190,6 +191,7 @@
     "u:https://blog.cloudflare.com/tepd-disaggregation": "2026-12-23T20:12:38Z",
     "u:https://blog.dailydoseofds.com/p/why-small-models-alone-dont-reduce-285": "2026-12-29T08:21:10Z",
     "u:https://blog.dailydoseofds.com/p/your-agent-harness-should-repair-1d4": "2026-12-23T23:25:18Z",
+    "u:https://blog.github.com/security/niels-provos-on-bcrypt-honeypots-ai-agents-and-imagining-how-things-go-wrong": "2026-12-29T16:03:12Z",
     "u:https://blog.google/products-and-platforms/products/search/new-years-resolutions-tips-2027": "2026-12-29T08:21:10Z",
     "u:https://e2b.dev/resources/firecracker-vs-gvisor-for-ai-agent-sandboxes": "2026-12-24T00:21:43Z",
     "u:https://elevenlabs.io/blog/ai-human-handoff": "2026-12-29T09:49:36Z",
@@ -2092,6 +2094,7 @@
         "https://github.blog/how-github-copilot-fusion-can-save-energy-on-coding-agent-tasks": "2026-12-15T16:00:00Z",
         "https://github.blog/how-github-copilot-fusion-picks-a-model-and-other-questions-from-github-copilot-day": "2026-12-17T23:34:10Z",
         "https://github.blog/how-to-use-evals-to-make-github-copilot-more-effective": "2026-12-16T17:31:44Z",
+        "https://github.blog/niels-provos-on-bcrypt-honeypots-ai-agents-and-imagining-how-things-go-wrong": "2026-12-29T16:00:00Z",
         "https://github.blog/podcast-from-algoraves-to-quantum-computing": "2026-12-09T18:29:37Z",
         "https://github.blog/qubot-season-two-how-githubs-in-house-analytics-agent-learned-to-dream": "2026-12-22T16:00:00Z",
         "https://github.blog/secure-your-repository-in-two-minutes-gh-secure": "2026-12-08T20:06:26Z",
