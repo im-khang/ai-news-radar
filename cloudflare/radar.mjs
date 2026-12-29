@@ -2,21 +2,25 @@ import { api, feeds, readFeed, request, retryAt, timestamp, verifiedRelease } fr
 import { dispatch } from "./dispatch.mjs";
 import { record, sendPending } from "./receipt.mjs";
 
+export const releases = { ...feeds, "gemini-cli": { repo: "google-gemini/gemini-cli", id: 968197216 } };
+
 function defer(item, response) {
   item.failures = (item.failures ?? 0) + 1;
   item.next = retryAt(response, Date.now(), item.failures);
 }
 
-async function poll(storage, feed, state) {
+async function poll(storage, feed, state, metrics) {
   if (state.next > Date.now()) return "feed-backoff";
   let result;
   try {
+    metrics.requests++;
     result = await readFeed(feed, state.etag);
   } catch {
     defer(state);
     return "feed-error";
   }
   const { response, tags } = result;
+  metrics.http = response.status;
   if (!tags) {
     defer(state, response);
     return "feed-http-" + response.status;
@@ -24,6 +28,7 @@ async function poll(storage, feed, state) {
   state.failures = 0;
   state.next = 0;
   if (response.status === 304) return "unchanged";
+  state.count = tags.length;
   state.etag = response.headers.get("etag");
   const detected = new Date().toISOString();
   if (!state.baseline) {
@@ -41,14 +46,16 @@ async function poll(storage, feed, state) {
   return "checked";
 }
 
-async function verify(storage, env, feed, state, item) {
+async function verify(storage, env, feed, state, item, metrics, capture) {
   let response, verified;
   try {
     const url = api + feed.repo + "/releases/tags/" + encodeURIComponent(item.tag);
+    metrics.requests++;
     const result = await request(url);
     response = result.response;
     if (response.ok) {
       verified = verifiedRelease(feed, item.tag, result.data, item.detected, state.baseline, Date.now());
+      verified.data = result.data;
     }
   } catch {
     // Malformed or temporarily inconsistent upstream data is never forwarded.
@@ -69,12 +76,13 @@ async function verify(storage, env, feed, state, item) {
     }));
     return problem;
   }
-  const status = await record(storage, env, verified.event, verified.eligible);
+  if (capture) await capture(verified);
+  const status = await record(storage, env, verified.event, verified.eligible && Object.values(feeds).includes(feed));
   state.queue.splice(state.queue.indexOf(item), 1);
   return status;
 }
 
-export async function runTick(key, scheduled, storage, env) {
+export async function runTick(key, scheduled, storage, env, metrics = { requests: 0 }, capture) {
   if (!Number.isFinite(scheduled) || scheduled > Date.now() || Date.now() - scheduled >= 60000) return "late-tick";
   if (key === "dispatch" && env.DISPATCH_ENABLED !== "true") return "disabled";
   if (key === "receipt") return sendPending(storage, env);
@@ -85,8 +93,9 @@ export async function runTick(key, scheduled, storage, env) {
   await storage.put(name, state);
   if (key === "dispatch") return dispatch(storage, env);
 
-  const feed = feeds[key];
-  const status = [await poll(storage, feed, state)];
+  const feed = releases[key];
+  const status = [await poll(storage, feed, state, metrics)];
+  metrics.count = state.count ?? state.initial?.length ?? 0;
   const count = state.queue.length;
   state.queue = state.queue.filter(item => Date.now() - timestamp(item.detected) <= 86400000);
   if (count !== state.queue.length) status.push("expired-" + (count - state.queue.length));
@@ -99,8 +108,9 @@ export async function runTick(key, scheduled, storage, env) {
       status.push("api-backoff");
       break;
     }
-    status.push(await verify(storage, env, feed, state, item));
+    status.push(await verify(storage, env, feed, state, item, metrics, capture));
     await storage.put(name, state);
   }
+  metrics.unverified = state.queue.length;
   return status.join(",");
 }

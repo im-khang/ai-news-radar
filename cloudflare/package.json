@@ -1,0 +1,13 @@
+{
+  "name": "ai-news-radar-observer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test *.test.mjs",
+    "pretest": "python3 -B registry.py"
+  },
+  "dependencies": {
+    "entities": "7.0.0",
+    "saxes": "6.0.0"
+  }
+}

@@ -9,6 +9,10 @@ crons = ["* * * * *"]
 
 [vars]
 DISPATCH_ENABLED = "false"
+AUTHORITY = "shadow"
+GENERATION = "0"
+ACTIVATE_AT_UTC = ""
+HANDOFF_SHA = ""
 RECEIPT_FROM_UTC = ""
 RECEIPT_UNTIL_UTC = ""
 
@@ -29,3 +33,9 @@ class_name = "Radar"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Radar"]
+
+[build]
+command = "python3 -B registry.py"
+
+[version_metadata]
+binding = "REVISION"

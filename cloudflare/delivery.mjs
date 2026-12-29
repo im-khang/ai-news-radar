@@ -1,0 +1,250 @@
+import { api, headers, retryAt, timestamp } from "./github.mjs";
+import { registry, local, sources } from "./sources.mjs";
+import { digest, classify, line, fresh, signatures } from "./ledger.mjs";
+
+const iso = () => new Date().toISOString();
+const waitKey = id => "pending:" + id;
+const eventKey = id => "event:" + id;
+const historyKey = generation => "stories:" + generation;
+const generationOf = env => Number(env.GENERATION);
+
+function configured(env) {
+  if (env.AUTHORITY !== "cloud" || env.DISPATCH_ENABLED !== "false" ||
+      env.RECEIPT_FROM_UTC !== "" || env.RECEIPT_UNTIL_UTC !== "" ||
+      !env.RADAR_ARCHIVE_TOKEN || !env.ORCA_PRODUCTION_URL || !env.ORCA_PRODUCTION_KEY ||
+      !/^im-khang\/[a-zA-Z0-9_-]+$/.test(env.RADAR_VAULT_REPOSITORY) ||
+      !registry.sha || env.HANDOFF_SHA !== registry.sha || !Number.isFinite(timestamp(env.ACTIVATE_AT_UTC)) ||
+      env.ORCA_PRODUCTION_URL === env.ORCA_RECEIPT_URL) return false;
+  const url = new URL(env.ORCA_PRODUCTION_URL);
+  return url.protocol === "https:" && !url.username && !url.password && !url.hash;
+}
+
+// Changes in authority are explicit, monotonically fenced deployments.
+// The operator must first stop and drain the previous external writer.
+export async function fence(storage, env) {
+  const generation = generationOf(env);
+  if (!Number.isSafeInteger(generation) || generation < 0) throw new Error("Bad generation");
+  const cloud = configured(env);
+  const mode = cloud ? "cloud" : "shadow";
+  const from = cloud ? timestamp(env.ACTIVATE_AT_UTC) : 0;
+  const revision = env.REVISION.id;
+  return storage.transaction(async tx => {
+    const current = await tx.get("authority");
+    if (current?.generation > generation) throw new Error("Retired generation");
+    const invalid = env.AUTHORITY !== mode || (cloud && (generation === 0 ||
+      (generation !== current?.generation && from <= Date.now())));
+    const changed = current && (current.mode !== mode || current.from !== from ||
+      (cloud && (current.base !== env.HANDOFF_SHA || (current.revision !== revision && !env.RECONCILE_ID))));
+    if (invalid || (changed && generation === current.generation)) throw new Error("Invalid transition");
+    if (cloud && current?.mode === "cloud" && changed) throw new Error("Drain through shadow");
+    if (cloud && (await tx.list({ prefix: "unknown:", limit: 1 })).size) {
+      if (current?.mode !== "cloud") throw new Error("Unresolved delivery");
+    }
+    const next = { generation, mode, from, revision, base: cloud ? env.HANDOFF_SHA : "" };
+    if (!current || current.revision !== revision || generation !== current.generation) await tx.put("authority", next);
+    return next;
+  });
+}
+
+function permits(owner, env, e) {
+  return owner?.generation === e.generation && owner.generation === generationOf(env) &&
+    owner.revision === env.REVISION.id && owner.mode === "cloud" && configured(env) &&
+    e.detected >= owner.from && Date.now() >= owner.from &&
+    Date.now() - e.detected <= 86400000 && fresh(sources[e.source], e.item, Date.now()) &&
+    !Object.hasOwn(registry.seen[e.source], e.item.id);
+}
+
+function encode(text) {
+  const bytes = new TextEncoder().encode(text);
+  let value = "";
+  for (let i = 0; i < bytes.length; i += 8192) value += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(value);
+}
+
+// Only a fixed, independently configured private repository is writable.
+// Never accept a repository, path, callback or branch from an event.
+export function dailyPath(e) {
+  return "00-inbox/bots/daily/" + local(e.detected).slice(0, 10) + "-radar.md";
+}
+
+export async function archive(env, e) {
+  const base = api + env.RADAR_VAULT_REPOSITORY;
+  const options = { redirect: "manual", headers: { ...headers, Authorization: "Bearer " + env.RADAR_ARCHIVE_TOKEN,
+    "Content-Type": "application/json" } };
+  async function call(path, body) {
+    const r = await fetch(base + path, { ...options, signal: AbortSignal.timeout(6000),
+      ...(body ? { method: "PUT", body: JSON.stringify(body) } : {}) });
+    if (r.status === 404 && path.endsWith("?ref=main")) {
+      await r.body?.cancel();
+      return null;
+    }
+    if (!r.ok) {
+      await r.body?.cancel();
+      throw Object.assign(new Error("Archive unavailable"), { response: r });
+    }
+    return r.json();
+  }
+  const repo = await call("");
+  if (repo.private !== true || repo.default_branch !== "main" || repo.full_name !== env.RADAR_VAULT_REPOSITORY) throw new Error("Wrong archive");
+  const file = "/contents/" + dailyPath(e);
+  const old = await call(file + "?ref=main");
+  let content = "";
+  if (old) {
+    if (!/^[a-f0-9]{40}$/.test(old.sha) || old.type !== "file" || old.encoding !== "base64") throw new Error("Unknown archive");
+    const bytes = Uint8Array.from(atob(old.content), c => c.charCodeAt(0));
+    content = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+    if (encode(content) !== old.content.replace(/\s/g, "")) throw new Error("Invalid encoding");
+    const rows = content.split("\n");
+    if (rows.includes(line(e))) return old.sha;
+    const fields = line(e).split(" | ");
+    if (rows.some(row => {
+      const parts = row.split(" | ");
+      return parts[1] === fields[1] && parts[3] === fields[3];
+    })) return "duplicate";
+  }
+  const appended = content + (content && !content.endsWith("\n") ? "\n" : "") + line(e) + "\n";
+  const result = await call(file, { message: "radar: append verified observation", branch: "main",
+    content: encode(appended), ...(old && { sha: old.sha }) });
+  if (!/^[a-f0-9]{40}$/.test(result.content?.sha)) throw new Error("No archive proof");
+  return result.content.sha;
+}
+
+async function remember(tx, e) {
+  const key = historyKey(e.generation);
+  const history = await tx.get(key) ?? {};
+  const cutoff = Date.now() - registry.window * 60000;
+  for (const [k, v] of Object.entries(history)) if (Date.parse(v) < cutoff) delete history[k];
+  for (const k of e.signatures) history[k] = iso();
+  await tx.put(key, history);
+}
+
+async function finish(tx, e, state) {
+  e.state = state;
+  await tx.put(eventKey(e.event_id), e);
+  await tx.delete(waitKey(e.event_id));
+  return state;
+}
+
+export async function deliver(storage, env, id, save = archive) {
+  const e = await storage.transaction(async tx => {
+    const item = await tx.get(eventKey(id));
+    if (!item || !["ready", "retry"].includes(item.state) || item.next > Date.now()) return null;
+    if (!permits(await tx.get("authority"), env, item)) {
+      await finish(tx, item, "held");
+      return null;
+    }
+    item.state = "archiving";
+    item.started = Date.now();
+    await tx.put(eventKey(id), item);
+    return item;
+  });
+  if (!e) return "idle";
+  let blob;
+  try {
+    blob = await save(env, e);
+  } catch (err) {
+    e.archive_attempts = (e.archive_attempts ?? 0) + 1;
+    e.next = retryAt(err.response, Date.now(), e.archive_attempts);
+    e.state = "retry";
+    await storage.put(eventKey(id), e);
+    return "archive-error";
+  }
+  const payload = { kind: "radar_cloud_hit_v1", event_id: id, source: e.source, generation: e.generation,
+    detected_at: new Date(e.detected).toISOString(), radar_file: dailyPath(e), lines: [line(e)] };
+  const proof = await digest(JSON.stringify(payload));
+  const status = await storage.transaction(async tx => {
+    const active = await tx.get(eventKey(id));
+    if (active.state !== "archiving" || active.started !== e.started) return "idle";
+    if (!permits(await tx.get("authority"), env, e)) return finish(tx, e, "held");
+    if (blob === "duplicate" || e.exclude) return finish(tx, e, blob === "duplicate" ? "duplicate" : "archive-only");
+    e.blob = blob;
+    e.proof = proof;
+    e.attempts = (e.attempts ?? 0) + 1;
+    e.sent_at = iso();
+    await tx.put("unknown:" + id, e.sent_at);
+    await remember(tx, e);
+    return finish(tx, e, "unknown");
+  });
+  if (status !== "unknown") return status;
+  await storage.sync();
+  console.log(JSON.stringify({ state: "attempt", event_id: id, proof, generation: e.generation, sent_at: e.sent_at, blob }));
+  let r;
+  try {
+    r = await fetch(env.ORCA_PRODUCTION_URL, { method: "POST", redirect: "manual", signal: AbortSignal.timeout(5000),
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + env.ORCA_PRODUCTION_KEY,
+        "Idempotency-Key": id }, body: JSON.stringify(payload) });
+    await r.body?.cancel();
+  } catch { return "unknown"; }
+  e.http = r.status;
+  e.responded_at = iso();
+  await storage.transaction(async tx => {
+    if (r.ok) e.state = "accepted";
+    else if (r.status === 429 && e.attempts < 3 && permits(await tx.get("authority"), env, e)) {
+      e.state = "retry";
+      e.next = retryAt(r, Date.now(), e.attempts);
+      await tx.put(waitKey(id), true);
+    } else if (r.status >= 400 && r.status < 500 && r.status !== 408) e.state = "error";
+    if (e.state !== "unknown") await tx.delete("unknown:" + id);
+    await tx.put(eventKey(id), e);
+  });
+  console.log(JSON.stringify({ event_id: id, state: e.state, http: e.http, responded_at: e.responded_at }));
+  return e.state;
+}
+
+// A reviewed deployment may reconcile exactly one unknown attempt. The
+// receiver operator must attest absence or receipt against the attempt time.
+export async function reconcile(storage, env) {
+  if (!env.RECONCILE_ID || !env.RECONCILE_SENT_AT) return;
+  return storage.transaction(async tx => {
+    const e = await tx.get(eventKey(env.RECONCILE_ID));
+    if (e?.state !== "unknown" || e.sent_at !== env.RECONCILE_SENT_AT || !await tx.get("unknown:" + e.event_id)) return;
+    if (env.RECONCILE_RESULT === "received") e.state = "confirmed";
+    else if (env.RECONCILE_RESULT === "absent" && permits(await tx.get("authority"), env, e) && e.attempts < 3) {
+      e.state = "retry";
+      await tx.put(waitKey(e.event_id), true);
+    } else return;
+    await tx.put(eventKey(e.event_id), e);
+    await tx.delete("unknown:" + e.event_id);
+  });
+}
+
+export async function flush(storage, env, owner) {
+  const queued = [...(await storage.list({ prefix: "pending:", limit: 64 })).keys()].map(k => k.slice(8));
+  if (!queued.length) return {};
+  const events = [...(await storage.get(queued.map(eventKey))).values()];
+  const history = await storage.get(historyKey(owner.generation)) ?? {};
+  const at = Date.now();
+  const candidates = events.filter(e => !e.state && e.generation === owner.generation);
+  classify(candidates, history, at);
+  const stats = {};
+  const count = k => { stats[k] = (stats[k] ?? 0) + 1; };
+  let attempts = 0;
+  for (const e of events) {
+    if (e.generation !== owner.generation) {
+      count(await storage.transaction(tx => finish(tx, e, "held")));
+      continue;
+    }
+    if (!e.state) {
+      e.signatures = signatures(e.item);
+      if (owner.mode === "shadow" || e.detected < owner.from) {
+        await storage.transaction(async tx => {
+          if (!e.exclude && owner.mode === "shadow") await remember(tx, e);
+          await finish(tx, e, "shadow");
+        });
+        count(e.exclude || "observed");
+        continue;
+      }
+      e.state = "ready";
+      await storage.put(eventKey(e.event_id), e);
+    }
+    if (e.state === "archiving" && at - e.started > 60000) {
+      e.state = "retry";
+      await storage.put(eventKey(e.event_id), e);
+    }
+    if (attempts < 3 && !(e.next > at)) {
+      attempts++;
+      count(await deliver(storage, env, e.event_id));
+    }
+  }
+  return stats;
+}

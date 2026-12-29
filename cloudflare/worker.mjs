@@ -1,30 +1,94 @@
 import { DurableObject } from "cloudflare:workers";
-import { feeds } from "./github.mjs";
-import { runTick } from "./radar.mjs";
+import { releases, runTick } from "./radar.mjs";
+import { groups } from "./collect.mjs";
+import { captureRelease, scan } from "./ledger.mjs";
+import { fence, flush, reconcile } from "./delivery.mjs";
+import { snapshot, preserve, prepare } from "./recovery.mjs";
+import { registry } from "./sources.mjs";
 
-// One private object arbitrates the measurement across all feeds. Each feed
-// gets an independent RPC, CPU budget and retry state.
+// No HTTP entry point. Only the scheduled handler addresses the controller.
+// The original and recovery instances never poll.
 export class Radar extends DurableObject {
   busy = new Set();
 
-  async tick(key, scheduled) {
-    if (this.busy.has(key)) return "busy";
-    this.busy.add(key);
+  snapshot() { return snapshot(this.ctx.storage); }
+  preserve(backup) { return preserve(this.ctx.storage, backup); }
+
+  begin(scheduled) {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      if (!await prepare(this.ctx, this.env, scheduled)) return false;
+      const owner = await fence(this.ctx.storage, this.env);
+      await reconcile(this.ctx.storage, this.env);
+      return owner;
+    });
+  }
+
+  async batch(keys, scheduled, owner) {
+    const storage = this.ctx.storage;
+    const controller = await storage.get("controller");
+    if (controller?.last !== scheduled || owner.revision !== this.env.REVISION.id) return "superseded";
+    const out = {};
+    await Promise.all(keys.map(async key => {
+      if (this.busy.has(key)) {
+        out[key] = { status: "busy" };
+        return;
+      }
+      this.busy.add(key);
+      const start = Date.now();
+      try {
+        if (releases[key] || key === "dispatch" || key === "receipt") {
+          const m = { requests: 0 };
+          m.status = await runTick(key, scheduled, storage, this.env, m,
+            data => captureRelease(storage, key, data, owner.generation));
+          out[key] = m;
+        } else {
+          out[key] = await scan(storage, key, scheduled, owner.generation);
+        }
+      } catch {
+        out[key] = { status: "failed" };
+      } finally {
+        this.busy.delete(key);
+        out[key].ms = Date.now() - start;
+      }
+    }));
+    console.log(JSON.stringify({ tick: scheduled, results: out }));
+    return Object.values(out).some(m => m.status === "failed") ? "failed" : "complete";
+  }
+
+  async process(owner) {
+    const storage = this.ctx.storage;
+    if (this.busy.has("outbox")) return "busy";
+    this.busy.add("outbox");
     try {
-      return await runTick(key, scheduled, this.ctx.storage, this.env);
+      if ((await storage.get("authority"))?.revision !== owner.revision) return "retired";
+      return { outbox: await flush(storage, this.env, owner), bytes: storage.sql.databaseSize,
+        unknown: (await storage.list({ prefix: "unknown:", limit: 100 })).size };
     } finally {
-      this.busy.delete(key);
+      this.busy.delete("outbox");
     }
   }
 }
 
 export default {
   async scheduled(controller, env) {
-    const radar = env.RADAR.getByName("release-observer");
-    const keys = [...Object.keys(feeds), "dispatch", "receipt"];
-    const results = await Promise.allSettled(keys.map(key => radar.tick(key, controller.scheduledTime)));
-    const status = Object.fromEntries(keys.map((key, i) => [key, results[i].value ?? "failed"]));
-    console.log(JSON.stringify({ tick: new Date(controller.scheduledTime).toISOString(), status }));
-    if (results.some(r => r.status === "rejected")) throw new Error("Radar tick failed");
+    controller.noRetry();
+    const scheduled = controller.scheduledTime;
+    const radar = env.RADAR.getByName("registry-75");
+    const owner = await radar.begin(scheduled);
+    if (!owner) return;
+    const priority = [...Object.keys(releases).map(k => [k]), ["dispatch", "receipt"]];
+    const broad = groups(scheduled);
+    const run = batch => radar.batch(batch, scheduled, owner);
+    const fast = Promise.allSettled(priority.map(run));
+    const early = await fast;
+    const other = Promise.allSettled(broad.map(run));
+    const releasesDone = await radar.process(owner);
+    const results = [...early, ...await other];
+    const rest = await radar.process(owner);
+    const errors = results.filter(r => r.status === "rejected" || r.value !== "complete").length;
+    console.log(JSON.stringify({ tick: scheduled, coverage: broad.flat().length + Object.keys(releases).length,
+      mode: owner.mode, generation: owner.generation, base: registry.sha.slice(0, 12),
+      errors, releasesDone, rest }));
+    if (errors) throw new Error("Incomplete radar batch");
   },
 };

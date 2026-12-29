@@ -1,0 +1,244 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { readFileSync } from "node:fs";
+import { groups, collect, download, bounded } from "./collect.mjs";
+import { releases } from "./radar.mjs";
+import { feeds } from "./github.mjs";
+import { registry, sources, stamp } from "./sources.mjs";
+import { fresh, classify, select, signatures, line, digest, scan, captureRelease } from "./ledger.mjs";
+import { deliver, flush, fence, reconcile, archive } from "./delivery.mjs";
+import { snapshot, preserve, prepare } from "./recovery.mjs";
+
+function memory(init = {}) {
+  const data = new Map(Object.entries(init));
+  let chain = Promise.resolve();
+  const store = {
+    data,
+    async list({ prefix = "", limit = Infinity } = {}) {
+      return new Map(structuredClone([...data].filter(([key]) => key.startsWith(prefix)).sort().slice(0, limit)));
+    },
+    async put(key, val) { data.set(key, structuredClone(val)); },
+    async get(key) {
+      return Array.isArray(key) ? new Map(structuredClone(key.filter(k => data.has(k)).map(k => [k, data.get(k)]))) :
+        structuredClone(data.get(key));
+    },
+    async delete(key) { data.delete(key); },
+    async sync() {},
+    async getCurrentBookmark() { return "point"; },
+    transaction(fn) {
+      const result = chain.then(() => fn(store));
+      chain = result.catch(() => {});
+      return result;
+    },
+  };
+  return store;
+}
+const now = Date.parse("2026-12-29T18:00:00Z");
+const shadow = { GENERATION: "0", AUTHORITY: "shadow", REVISION: { id: "v1" } };
+function item(id) {
+  return { id, title: "A new model update for developers", url: "https://example.org/" + id, published: stamp(now) };
+}
+function event(id, source = "openai") {
+  return { event_id: id, source, item: item(id), generation: 1, detected: now + 2000, state: "ready", signatures: [] };
+}
+
+test("one minute releases and staggered cohorts fit bounded fanout and cover the exact registry", () => {
+  const all = Object.keys(sources).sort();
+  for (let i = 0; i < 6; i++) {
+    const due = groups(i * 60000);
+    assert.ok(due.length + Object.keys(releases).length + 4 < 50);
+    assert.ok(due.every(batch => batch.length <= 4));
+    const keys = [...Object.keys(releases), ...due.flat()];
+    assert.equal(new Set(keys).size, keys.length);
+    const coverage = new Set([...keys, ...groups((i + 1) * 60000).flat(), ...groups((i + 2) * 60000).flat()]);
+    assert.deepEqual([...coverage].sort(), all);
+  }
+  const config = readFileSync(new URL("wrangler.toml", import.meta.url), "utf8");
+  for (const flag of ['AUTHORITY = "shadow"', 'RECEIPT_FROM_UTC = ""', 'RECEIPT_UNTIL_UTC = ""',
+    'DISPATCH_ENABLED = "false"', "workers_dev = false", "preview_urls = false"]) assert.ok(config.includes(flag));
+});
+
+test("preserves silent baseline, low-count guard, cap, stale and late items", () => {
+  const s = sources["openai-dev-blog"], state = {};
+  const first = Array.from({ length: 10 }, (_, i) => item("a" + i));
+  assert.equal(select(s, first, state, now).stats.status, "baseline");
+  for (let i = 0; i < 3; i++) assert.equal(select(s, [item("b")], state, now).stats.status, "held");
+  assert.equal(select(s, [item("b")], state, now).selected.length, 1);
+  const rest = first.map((_, i) => item("c" + i));
+  assert.equal(select(s, rest, state, now).selected[0].webhook_exclude, "flood_guard");
+  const late = { ...item("late"), published: stamp(now - 300000) };
+  assert.equal(select(sources.hn, [late], state, now).selected[0].id, "late");
+  const expired = { ...item("old"), published: stamp(now - 86400001) };
+  assert.equal(select(sources.hn, [expired], state, now).stats.stale, 1);
+  assert.equal(select(sources.hn, [expired], state, now).stats.known, 1);
+  assert.ok(fresh(s, { published: "2026-12-29T00:00:00Z" }, now));
+  assert.ok(!fresh(s, { published: "2026-12-28T23:59:59Z" }, now));
+  const cap = { ...sources["github-trending"], daily_cap: 2 };
+  assert.equal(select(cap, [item("d"), item("e"), item("f")], state, now).stats.capped, 1);
+  assert.equal(select(cap, [item("g")], state, now).stats.capped, 1);
+});
+
+test("cross-source priority, normalized query, exclusions and seven day history", () => {
+  const cases = [event("tl", "ai-tldr"), event("hn", "hn"), event("first"), event("newsletter", "smol")];
+  classify(cases, {}, now);
+  assert.deepEqual(cases.map(e => e.exclude), ["duplicate", "duplicate", "", "roundup"]);
+  const i = { url: "https://www.Example.org/path/?z=4&fbclid=x&utm_source=x&a=a%20b#p" };
+  assert.equal(signatures(i)[0], "u:https://example.org/path?a=a+b&z=4");
+  const story = event("story", "hn"), key = signatures(story.item)[1];
+  assert.equal(classify([story], { [key]: stamp(now - 7 * 86400000) }, now)[0].exclude, "duplicate");
+  assert.equal(classify([story], { [key]: stamp(now - 7 * 86400000 - 1000) }, now)[0].exclude, "");
+});
+
+test("rejects unrelated redirects, oversize bodies, timeouts and respects 429", async t => {
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => {
+    calls++;
+    if (calls === 1) return Response.redirect("https://example.org/untrusted/");
+    if (calls === 2) throw new DOMException("aborted", "TimeoutError");
+    return new Response("", { status: 429, headers: { "Retry-After": "400" } });
+  });
+  await assert.rejects(download(sources.openai.url, {}, { requests: 0, redirects: 0 }), /redirect/);
+  await assert.rejects(bounded(new Response("large"), 3), /oversize/);
+  assert.equal((await collect(sources.openai, {}, Date.now())).metrics.status, "timeout");
+  const state = {}, start = Date.now();
+  await collect(sources.openai, state, start);
+  assert.ok(state.next >= start + 400000);
+  assert.equal((await collect(sources.openai, state, start + 100000)).metrics.status, "backoff");
+  assert.equal(calls, 3);
+});
+
+test("restores from independent sealed copy, refuses overwrite and repeated scheduled delivery", async () => {
+  const legacy = memory(Object.fromEntries(Object.keys(feeds).map(k => ["cursor:" + k, { baseline: now, queue: [] }])));
+  const separate = memory(), storage = memory();
+  const env = { ...shadow, RADAR: { getByName: name => name === "release-observer"
+    ? { snapshot: () => snapshot(legacy) } : { preserve: data => preserve(separate, data) } } };
+  const at = Date.now();
+  const before = await snapshot(legacy);
+  assert.ok(await prepare({ storage }, env, at));
+  assert.equal(await prepare({ storage }, env, at), false);
+  assert.equal((await snapshot(legacy)).hash, before.hash);
+  assert.equal((await separate.get("copy")).hash, before.hash);
+  assert.deepEqual(await storage.get("cursor:codex"), await legacy.get("cursor:codex"));
+  await assert.rejects(preserve(separate, await snapshot(storage)), /sealed/);
+  await assert.rejects(preserve(separate, { ...before, data: "bad" }), /Bad recovery/);
+});
+
+test("a changed feed is durably recorded, restart and shadow cannot send", async t => {
+  const storage = memory();
+  const owner = await fence(storage, shadow);
+  t.mock.timers.enable({ apis: ["Date"], now });
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async url => {
+    assert.equal(url, sources.hn.url);
+    const slug = calls++ ? "new" : "first";
+    return new Response("<feed><entry><title>Update</title><link href='https://example.org/" + slug +
+      "'/><published>" + stamp(now) + "</published></entry></feed>");
+  });
+  assert.equal((await scan(storage, "hn", now, 0)).status, "baseline");
+  assert.equal((await scan(storage, "hn", now + 60000, 0)).fresh, 1);
+  assert.equal((await scan(storage, "hn", now + 60000, 0)).status, "replay");
+  assert.deepEqual(await flush(storage, shadow, owner), { observed: 1 });
+  assert.deepEqual(await flush(storage, shadow, owner), {});
+  assert.equal(calls, 2);
+  const verified = { event: { event_id: "github:1:2", tag: "vFuture", published_at: stamp(now), detected_at: stamp(now) },
+    data: { html_url: "https://github.com/openai/codex/releases/tag/vFuture", name: "Title" }, eligible: true };
+  await captureRelease(storage, "codex", verified, 0);
+  await captureRelease(storage, "codex", verified, 0);
+  assert.equal((await storage.list({ prefix: "pending:" })).size, 1);
+});
+
+async function armed(t) {
+  t.mock.timers.enable({ apis: ["Date"], now });
+  const prior = registry.sha;
+  registry.sha = "1".repeat(40);
+  t.after(() => { registry.sha = prior; });
+  const storage = memory({ "event:q": event("q"), "pending:q": true });
+  const env = { ...shadow, GENERATION: "1", REVISION: { id: "v2" }, AUTHORITY: "cloud", DISPATCH_ENABLED: "false",
+    RECEIPT_FROM_UTC: "", RECEIPT_UNTIL_UTC: "", HANDOFF_SHA: registry.sha, ACTIVATE_AT_UTC: stamp(now + 1000),
+    RADAR_ARCHIVE_TOKEN: "test", ORCA_PRODUCTION_KEY: "test", ORCA_PRODUCTION_URL: "https://sink.invalid/only",
+    RADAR_VAULT_REPOSITORY: "im-khang/example" };
+  await fence(storage, shadow);
+  await fence(storage, env);
+  t.mock.timers.setTime(now + 3000);
+  return { storage, env };
+}
+const drain = { ...shadow, GENERATION: "2", REVISION: { id: "v3" } };
+test("switch while archive is in flight fences old delivery and rollback", async t => {
+  const { storage, env } = await armed(t);
+  let sent = 0;
+  t.mock.method(globalThis, "fetch", async () => { sent++; });
+  const result = await deliver(storage, env, "q", async () => {
+    await fence(storage, drain);
+    return "blob";
+  });
+  assert.equal(result, "held");
+  assert.equal(sent, 0);
+  await assert.rejects(fence(storage, env), /Retired/);
+  assert.equal(await deliver(storage, env, "q"), "idle");
+});
+
+test("lost response is quarantined until explicit absence correlated by ID and attempt", async t => {
+  const { storage, env } = await armed(t);
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    calls++;
+    assert.equal(url, env.ORCA_PRODUCTION_URL);
+    assert.equal(opts.headers["Idempotency-Key"], "q");
+    assert.equal((await storage.get("event:q")).state, "unknown");
+    if (calls === 1) throw new Error("ambiguous");
+    return new Response(null, { status: 204 });
+  });
+  const run = () => deliver(storage, env, "q", async () => "blob");
+  assert.deepEqual(await Promise.all([run(), run()]), ["unknown", "idle"]);
+  assert.equal(await run(), "idle");
+  const attempt = await storage.get("event:q");
+  const ack = { ...env, RECONCILE_ID: "q", RECONCILE_RESULT: "absent" };
+  await reconcile(storage, { ...ack, RECONCILE_SENT_AT: "wrong" });
+  assert.equal(await run(), "idle");
+  await reconcile(storage, { ...ack, RECONCILE_SENT_AT: attempt.sent_at });
+  assert.equal(await run(), "accepted");
+  assert.equal(calls, 2);
+  assert.equal((await storage.get("event:q")).proof, attempt.proof);
+});
+
+test("archive failure cannot post, 429 waits and retries with the same ID", async t => {
+  const { storage, env } = await armed(t);
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => new Response(null, { status: ++calls === 1 ? 429 : 204 }));
+  assert.equal(await deliver(storage, env, "q", async () => { throw new Error(); }), "archive-error");
+  assert.equal(calls, 0);
+  const send = () => deliver(storage, env, "q", async () => "blob");
+  t.mock.timers.setTime(now + 65000);
+  assert.equal(await send(), "retry");
+  assert.equal(await send(), "idle");
+  t.mock.timers.setTime(now + 130000);
+  assert.equal(await send(), "accepted");
+  assert.equal(calls, 2);
+});
+
+test("archive is private, CAS-protected and idempotent on lost write response", async t => {
+  const { env } = await armed(t);
+  const e = event("q");
+  const old = "a".repeat(40), hash = "b".repeat(40);
+  let data = btoa("original\n"), puts = 0, privateRepo = false;
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    assert.equal(opts.redirect, "manual");
+    if (!url.includes("/contents/")) return Response.json({ private: privateRepo, full_name: env.RADAR_VAULT_REPOSITORY, default_branch: "main" });
+    assert.ok(url.includes("00-inbox/bots/daily/2026-12-30-radar.md"));
+    if (opts.method === "PUT") {
+      puts++;
+      const body = JSON.parse(opts.body);
+      assert.equal(body.sha, old);
+      data = body.content;
+      throw new Error("response lost");
+    }
+    return Response.json({ type: "file", encoding: "base64", content: data, sha: puts ? hash : old });
+  });
+  await assert.rejects(archive(env, e), /Wrong archive/);
+  privateRepo = true;
+  await assert.rejects(archive(env, e), /response lost/);
+  assert.equal(await archive(env, e), hash);
+  assert.equal(puts, 1);
+  assert.equal(atob(data), "original\n" + line(e) + "\n");
+  assert.equal((await digest(data)).length, 64);
+});
