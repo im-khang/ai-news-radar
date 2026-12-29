@@ -107,6 +107,47 @@ test("rejects unrelated redirects, oversize bodies, timeouts and respects 429", 
   assert.equal(calls, 3);
 });
 
+test("follow the official news migration only for the original source and verified path", async t => {
+  let destination = "https://spacexsi.com/news";
+  t.mock.method(globalThis, "fetch", async url => url === destination
+    ? new Response("page") : Response.redirect(destination, 308));
+  const metrics = { requests: 0, redirects: 0 };
+  assert.equal((await download(sources.xai.url, {}, metrics)).text, "page");
+  assert.equal(metrics.requests, 2);
+  await assert.rejects(download(sources.openai.url, {}, metrics), /redirect/);
+  destination += "/unrelated";
+  await assert.rejects(download(sources.xai.url, {}, metrics), /redirect/);
+});
+
+test("trending keeps the HTML fallback and reserves REST headroom for releases", async t => {
+  const html = ["a", "b"].map(name => "<article><h2><a href=\"/org/" + name +
+    "\"></a></h2><p class=\"col-9\">AI model</p></article>").join("");
+  let lookups = 0;
+  t.mock.method(globalThis, "fetch", async url => {
+    if (url === sources["github-trending"].url) return new Response(html, { headers: { etag: "tag" } });
+    lookups++;
+    return Response.json({ full_name: "org/a", description: "AI model", topics: [], created_at: stamp(now) },
+      { headers: { "x-ratelimit-remaining": "30" } });
+  });
+  const state = {};
+  const { items, metrics } = await collect(sources["github-trending"], state, now);
+  assert.equal(items.length, 2);
+  assert.equal(metrics.unverified, 1);
+  assert.equal(lookups, 1);
+  assert.equal(state.etag, null);
+});
+
+test("shadow never claims a production event even when secrets and a receipt exist", async t => {
+  const { storage, env } = await armed(t);
+  const off = { ...env, ...drain, ORCA_RECEIPT_URL: "https://example.invalid/measure" };
+  const owner = await fence(storage, off);
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => { calls++; });
+  assert.deepEqual(await flush(storage, off, owner), { held: 1 });
+  assert.equal((await storage.get("event:q")).state, "held");
+  assert.equal(calls, 0);
+});
+
 test("restores from independent sealed copy, refuses overwrite and repeated scheduled delivery", async () => {
   const legacy = memory(Object.fromEntries(Object.keys(feeds).map(k => ["cursor:" + k, { baseline: now, queue: [] }])));
   const separate = memory(), storage = memory();

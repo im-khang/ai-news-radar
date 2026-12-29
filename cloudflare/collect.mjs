@@ -43,6 +43,7 @@ function allowed(origin, u) {
   const host = origin.hostname.replace(/^www\./, "");
   return u.protocol === "https:" && !u.username && !u.password && !u.port &&
     (u.hostname.replace(/^www\./, "") === host ||
+      (host === "x.ai" && u.hostname === "spacexsi.com" && u.pathname === "/news") ||
       (host === "github.blog" && u.hostname === "blog.github.com") ||
       (host === "kimi.ai" && ["www.kimi.com", "kimi.com"].includes(u.hostname)));
 }
@@ -74,7 +75,7 @@ async function enrich(text, state, metrics, now) {
   for (const name of names) if (metadata[name]) next[name] = metadata[name];
   // Persist successful descriptions and creation times. Never exhaust the
   // anonymous API allowance trying to fill missing metadata in one poll.
-  for (const name of names.filter(k => !next[k] || now - next[k].at > 86400000).slice(0, 2)) {
+  for (const name of names.filter(k => !next[k] || now - next[k].at > 86400000).slice(0, 8)) {
     if (state.apiRetry > now) break;
     try {
       const { r, text: json } = await download(api + name, {}, metrics, 512000);
@@ -84,6 +85,9 @@ async function enrich(text, state, metrics, now) {
       }
       const { full_name, description, topics, created_at } = JSON.parse(json);
       if (full_name?.toLowerCase() === name.toLowerCase()) next[name] = { description, topics, created_at, at: now };
+      // Leave room for the organization lookup and urgent release checks.
+      // Without explicit remaining capacity, defer further enrichment.
+      if (Number(r.headers.get("x-ratelimit-remaining")) <= 30) break;
     } catch { break; }
   }
   state.metadata = next;
