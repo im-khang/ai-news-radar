@@ -41,7 +41,10 @@ exit "$radar_rc" """.strip()
 def repin(state, root, route, before, shared=None):
     require(before == state.setup["command"] and route in ("combined", "x-only"))
     if shared is not None:
-        require(set(shared) == {"RADAR_CLAIM_DIR", "RADAR_CLAIM_STORE", "RADAR_REVISION",
+        require(shared["RADAR_AUTOMATION_ID"] == state.setup["automation"])
+        require(shared["RADAR_AUTOMATION_NAME"] in ("radar-cloudflare", "radar-hit"))
+        require(set(shared) == {"RADAR_AUTOMATION_ID", "RADAR_AUTOMATION_NAME", "RADAR_HOOK_ID",
+                                "RADAR_CLAIM_DIR", "RADAR_CLAIM_STORE", "RADAR_REVISION",
                                 "RADAR_GENERATION", "RADAR_FROM_UTC", "RADAR_UNTIL_UTC"})
         require(all(isinstance(v, str) and v for v in shared.values()))
         require(Path(shared["RADAR_CLAIM_DIR"]).is_absolute())
@@ -282,6 +285,11 @@ def scheduled(state, history, session, now):
 
 def take(state, history, session, deadline):
     token, run = scheduled(state, history, session, time.time())
+    if state.shared:
+        sys.path.insert(0, str(ROOT / "cloudflare"))
+        from intake import verify_binding
+        require(state.shared["RADAR_AUTOMATION_ID"] == state.setup["automation"])
+        verify_binding(state.shared)
     received_ms = next(r["precheckResult"]["completedAt"] for r in history if r.get("id") == run)
     event = state.wakes[token]
     shared = safely(source.main_keys, deadline)
@@ -304,7 +312,6 @@ def take(state, history, session, deadline):
             excluded.append(ident)
             continue
         if state.shared:
-            sys.path.insert(0, str(ROOT / "cloudflare"))
             from verify_hit import claim_x
             try:
                 claim_x(checked, state.shared)

@@ -185,7 +185,7 @@ class DurableTests(unittest.TestCase):
         self.assertTrue(all(p.stat().st_mode & 0o777 == 0o600 for p in self.root.iterdir()))
 
     def test_adapter_rejects_ambiguous_run_then_syncs_and_claims(self):
-        self.policy.update(ORCA_AGENT_SESSION_ID="session", RADAR_AUTOMATION_ID="auto", RADAR_HOOK_ID="wh_test")
+        self.policy.update(ORCA_AGENT_SESSION_ID="session", RADAR_AUTOMATION_ID="auto", RADAR_HOOK_ID="wh_test", RADAR_AUTOMATION_NAME="radar-hit")
         hook = {'hookId': "wh_test", 'automationId': "auto", 'automationName': "radar-hit", 'state': "live"}
         run = {'id': "run", 'automationId': "auto", 'trigger': "event", 'chatSessionId': "session",
                    'runNumber': 7, 'startedAt': self.ms + 5, 'status': "running"}
@@ -207,6 +207,13 @@ class DurableTests(unittest.TestCase):
         for change in ({'runNumber': 8}, {'runId': "wrong"}, {'receivedAt': self.ms-1}, {'callId': "call_fake"}):
             with patch.dict(call, change), self.assertRaises(ValueError):
                 execute()
+        self.policy["RADAR_AUTOMATION_NAME"] = "radar-cloudflare"
+        hook["automationName"] = "radar-cloudflare"
+        for change in ({"automationName": "radar-hit"}, {"hookId": "wh_other"}, {"automationId": "other"}):
+            with patch.dict(hook, change), self.assertRaises(ValueError):
+                execute()
+        with patch.dict(run, chatSessionId="other"), self.assertRaises(ValueError):
+            execute()
         calls.append(call)
         with self.assertRaises(ValueError):
             execute()

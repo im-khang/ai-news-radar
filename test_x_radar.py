@@ -463,6 +463,38 @@ class IntakeTests(unittest.TestCase):
             self.assertEqual(stats["naval"]["ratio"], 0.5)
             self.assertEqual(stats["sama"]["ratio"], 1)
 
+    def test_shared_route_requires_exact_live_hook_for_each_name(self):
+        pins = {"RADAR_AUTOMATION_ID": "checked", "RADAR_HOOK_ID": "wh_test",
+                "RADAR_CLAIM_STORE": "test-only", "RADAR_CLAIM_DIR": str(self.root),
+                "RADAR_FROM_UTC": "2026-12-29T00:00:00Z", "RADAR_UNTIL_UTC": "2026-12-30T00:00:00Z",
+                "RADAR_GENERATION": "3", "RADAR_REVISION": "test"}
+        for route, name in (("x-only", "radar-cloudflare"), ("combined", "radar-hit")):
+            pins["RADAR_AUTOMATION_NAME"] = name
+            with journal.locked(self.root) as state:
+                radar.repin(state, self.root, route, state.setup["command"], pins.copy())
+                command = state.setup["command"]
+            token = self.candidate() if route == "x-only" else self.scan()
+            rows = self.history(token)
+            rows[0]["precheckResult"]["command"] = command
+            hook = {"hookId": "wh_test", "automationId": "checked", "automationName": name, "state": "live"}
+            with journal.locked(self.root) as state, patch("subprocess.run") as proc:
+                for bad in ({"automationName": "wrong"}, {"hookId": "wh_other"}, {"automationId": "other"}):
+                    proc.return_value.stdout = json.dumps({"ok": True, "result": {"hooks": [{**hook, **bad}]}}).encode()
+                    with self.assertRaises(ValueError):
+                        radar.take(state, rows, "current", DEADLINE)
+                    self.assertTrue(state.pending)
+                proc.return_value.stdout = json.dumps({"ok": True, "result": {"hooks": [hook]}}).encode()
+                with patch("verify_hit.claim_x") as claim:
+                    radar.take(state, rows, "current", DEADLINE)
+                    with self.assertRaises(ValueError):
+                        radar.take(state, rows, "current", DEADLINE)
+                    claim.assert_called_once()
+            if route == "x-only":
+                # A separate observation after rollback must have a different ID.
+                self.fx.return_value["status"] = status(OTHER, str(int(ID)+1))
+                self.free.side_effect = lambda n, *_: [source.identity(OTHER, self.fx.return_value["status"])] if n == OTHER else [
+                    {**ITEM, "author": NAME, "id": self.setup["baseline"][NAME]["id"]}]
+
     def test_repin_round_trip(self):
         with journal.locked(self.root) as state:
             radar.repin(state, self.root, "x-only", "local-check")

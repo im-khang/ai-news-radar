@@ -21,14 +21,21 @@ def result(raw):
     return obj["result"]
 
 
-def select(policy, read=local):
+def verify_binding(policy, read=local):
     hook, automation = policy["RADAR_HOOK_ID"], policy["RADAR_AUTOMATION_ID"]
-    session = policy["ORCA_AGENT_SESSION_ID"].removeprefix("orca_session_id:")
-    require(session and re.fullmatch("wh_[a-zA-Z0-9_-]+", hook))
+    name = policy["RADAR_AUTOMATION_NAME"]
+    require(name in ("radar-hit", "radar-cloudflare") and automation and re.fullmatch("wh_[a-zA-Z0-9_-]+", hook))
     hooks = result(read("webhooks", "list", "--bot", "marketing"))["hooks"]
     binding, = [h for h in hooks if h["hookId"] == hook or h.get("automationId") == automation]
     require(binding["automationId"] == automation and binding["hookId"] == hook
-            and binding["automationName"] == "radar-hit" and binding["state"] == "live")
+            and binding["automationName"] == name and binding["state"] == "live")
+    return hook, automation
+
+
+def select(policy, read=local):
+    hook, automation = verify_binding(policy, read)
+    session = policy["ORCA_AGENT_SESSION_ID"].removeprefix("orca_session_id:")
+    require(session)
     runs = result(read("automations", "runs", "--id", automation, "--limit", "100"))["runs"]
     run, = [r for r in runs if r.get("chatSessionId") == session]
     require(run["status"] == "running" and run["trigger"] == "event" and run["automationId"] == automation)
