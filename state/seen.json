@@ -5,7 +5,7 @@
       "date": "2026-12-29"
     }
   },
-  "last_webhook_at": "2026-12-29T08:21:10Z",
+  "last_webhook_at": "2026-12-29T09:31:04Z",
   "sent_stories": {
     "t:0x0funky agent sprite forge agent skills that turn a request into 2d game art characters moves maps and now whole games you can play in the browser": "2026-12-29T08:21:10Z",
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
@@ -234,6 +234,7 @@
     "u:https://producthunt.com/products/roblox": "2026-12-24T08:10:19Z",
     "u:https://producthunt.com/products/step-3-5-flash": "2026-12-29T08:21:10Z",
     "u:https://producthunt.com/products/telegram-messenger": "2026-12-29T08:21:10Z",
+    "u:https://producthunt.com/products/trinkets": "2026-12-29T09:31:04Z",
     "u:https://research.google/blog/transforming-raw-nmr-spectra-into-precise-molecular-structures": "2026-12-23T15:22:33Z",
     "u:https://research.jfrog.com/post/hf-commit-history-exposed-an-attackers-ai-infrastructure-testing-lab": "2026-12-23T15:02:14Z",
     "u:https://simonwillison.net/2026/Dec/23/datasette-edit": "2026-12-24T00:36:58Z",
@@ -2669,9 +2670,11 @@
         "https://huggingface.co/papers/2612.42483": "2026-12-26T00:00:00Z",
         "https://huggingface.co/papers/2612.42665": "2026-12-26T00:00:00Z",
         "https://huggingface.co/papers/2612.44071": "2026-12-28T00:00:00Z",
+        "https://huggingface.co/papers/2612.44391": "2026-12-28T00:00:00Z",
         "https://huggingface.co/papers/2612.44397": "2026-12-28T00:00:00Z",
         "https://huggingface.co/papers/2612.44439": "2026-12-28T00:00:00Z",
         "https://huggingface.co/papers/2612.44721": "2026-12-28T00:00:00Z",
+        "https://huggingface.co/papers/2612.44940": "2026-12-28T00:00:00Z",
         "https://huggingface.co/papers/2612.45387": "2026-12-28T00:00:00Z"
       }
     },
@@ -6505,7 +6508,8 @@
         "tag:www.producthunt.com,2005:Post/1386818": "2026-12-28T06:49:33Z",
         "tag:www.producthunt.com,2005:Post/1387407": "2026-12-28T12:18:27Z",
         "tag:www.producthunt.com,2005:Post/1388631": "2026-12-29T03:06:07Z",
-        "tag:www.producthunt.com,2005:Post/1388722": "2026-12-29T04:33:00Z"
+        "tag:www.producthunt.com,2005:Post/1388722": "2026-12-29T04:33:00Z",
+        "tag:www.producthunt.com,2005:Post/1389026": "2026-12-29T07:28:34Z"
       }
     },
     "qwen-hf": {
