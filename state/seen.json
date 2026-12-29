@@ -1,11 +1,11 @@
 {
   "daily_counts": {
     "github-trending": {
-      "count": 9,
+      "count": 10,
       "date": "2026-12-29"
     }
   },
-  "last_webhook_at": "2026-12-29T10:19:57Z",
+  "last_webhook_at": "2026-12-29T10:25:55Z",
   "sent_stories": {
     "t:0x0funky agent sprite forge agent skills that turn a request into 2d game art characters moves maps and now whole games you can play in the browser": "2026-12-29T08:21:10Z",
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
@@ -113,6 +113,7 @@
     "t:sam witteveen dory 2 nvidia s new looped transformer": "2026-12-24T15:32:44Z",
     "t:seattle s inaugural aws quick user group smarter workdays with agentic ai": "2026-12-23T21:53:58Z",
     "t:sergebulaev linkedin skills claude skills for linkedin 12 claude code and codex skills that write human sounding linkedin posts craft comments that get noticed analyze your feed and build a publishing cadence all from your terminal content engineering by creative content crafts mit": "2026-12-29T08:21:10Z",
+    "t:shinyobjectz raea render anything engine tell your ai what to make videos motion graphics 3d and games as react and typescript rendered on your own gpu rust bevy macos linux and windows": "2026-12-29T10:25:55Z",
     "t:show hn tracking hn sentiment on ai labs and their models": "2026-12-23T18:56:44Z",
     "t:stablyai orca orca lets you run a fleet of bots with your own subscription e g claude code grok agy codex available on desktop mobile and remote runtime": "2026-12-24T11:02:46Z",
     "t:the great ai freakout is coming": "2026-12-23T15:58:19Z",
@@ -206,6 +207,7 @@
     "u:https://github.com/opendatalab/MinerU": "2026-12-29T08:21:10Z",
     "u:https://github.com/ruvnet/RuView": "2026-12-23T23:20:44Z",
     "u:https://github.com/sergebulaev/linkedin-skills": "2026-12-29T08:21:10Z",
+    "u:https://github.com/shinyobjectz/raea": "2026-12-29T10:25:55Z",
     "u:https://github.com/stablyai/orca": "2026-12-24T11:02:46Z",
     "u:https://github.com/thisnick/agent-wechat": "2026-12-29T08:21:10Z",
     "u:https://github.com/vllm-project/vllm": "2026-12-23T23:20:44Z",
@@ -2090,6 +2092,7 @@
         "https://github.com/NVIDIA/garak": "2023-05-10T18:52:16Z",
         "https://github.com/NVIDIA/physicsnemo": "2023-01-26T20:34:45Z",
         "https://github.com/NVIDIA/warp": "2022-03-18T21:56:23Z",
+        "https://github.com/NousResearch/hermes-agent": "2025-07-22T22:22:28Z",
         "https://github.com/Panniantong/Agent-Reach": "2026-02-24T02:10:24Z",
         "https://github.com/SnailSploit/Claude-Red": "2026-03-04T05:52:35Z",
         "https://github.com/Thysrael/Horizon": "2026-02-20T08:22:45Z",
@@ -2112,6 +2115,7 @@
         "https://github.com/google/skills": "2026-03-31T19:02:20Z",
         "https://github.com/hacksider/Deep-Live-Cam": "2023-09-24T13:19:31Z",
         "https://github.com/immich-app/immich": "2022-02-03T15:56:27Z",
+        "https://github.com/infiniflow/ragflow": "2023-12-12T06:13:13Z",
         "https://github.com/kalil0321/reverse-api-engineer": "2025-12-23T14:04:45Z",
         "https://github.com/lusor-ai/lusor": "2026-10-01T14:47:05Z",
         "https://github.com/mattpocock/skills": "2026-02-03T11:15:53Z",
@@ -2122,12 +2126,14 @@
         "https://github.com/openai/plugins": "2026-03-04T21:52:32Z",
         "https://github.com/opendatalab/MinerU": "2024-02-29T08:52:34Z",
         "https://github.com/openhackai/OpenHack": "2026-05-23T06:52:21Z",
+        "https://github.com/pbakaus/impeccable": "2025-11-16T01:52:04Z",
         "https://github.com/pingdotgg/t3code": "2026-02-08T23:46:22Z",
         "https://github.com/pydantic/monty": "2023-05-28T11:13:38Z",
         "https://github.com/ruvnet/RuView": "2025-06-07T04:32:30Z",
         "https://github.com/scenario-labs/skills": "2026-08-12T10:08:49Z",
         "https://github.com/sergebulaev/linkedin-skills": "2026-04-14T16:35:45Z",
         "https://github.com/shanraisshan/claude-code-best-practice": "2025-10-31T14:15:28Z",
+        "https://github.com/shinyobjectz/raea": "2026-10-18T18:08:48Z",
         "https://github.com/sickn33/agentic-awesome-skills": "2026-01-14T17:48:09Z",
         "https://github.com/stablyai/orca": "2026-03-17T03:28:57Z",
         "https://github.com/thisnick/agent-wechat": "2026-02-01T10:54:54Z",
