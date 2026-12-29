@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 import x_sources as source
+from radar import STORY_DEDUPE_WINDOW_MINUTES
 from x_journal import INTERVAL, TERM, locked
 from x_sources import RUN, UNIT, WINDOW, require
 
@@ -35,6 +36,23 @@ if [ "$radar_x_code" -eq 0 ] && [ "${{#radar_x_marker}}" -eq 44 ] && printf '%s\
     exit 0
 fi
 exit "$radar_rc" """.strip()
+
+
+def repin(state, root, route, before, shared=None):
+    require(before == state.setup["command"] and route in ("combined", "x-only"))
+    command = state.original if route == "combined" else shlex.join(
+        [sys.executable, "-E", "-s", "-B", str(root / "x_radar.py"), "tick"])
+    state.append("route", before=before, command=command, route=route, shared=shared)
+
+
+def coverage(state, now):
+    result = {}
+    for name in state.authors:
+        stats = state.coverage.get(name, {"scans": 0, "ok": 0, "last_ok": 0})
+        gap = now - (stats["last_ok"] or state.cutover or state.started or now)
+        result[name] = {**stats, "gap_seconds": int(gap), "warning": gap >= 180,
+                        "ratio": stats["ok"] / stats["scans"] if stats["scans"] else None}
+    return result
 
 
 def safely(fn, *args):
@@ -117,10 +135,12 @@ def collect(state, pool, deadline):
     if requests:
         recovery = pool.submit(safely, source.late_runs, requests, state.run_ids.copy(), deadline - 7)
     missing = []
+    state.readable = []
     for name in state.authors:
         posts = free[name].result()
         health[name] = "fx" if posts else "unavailable"
         if posts:
+            state.readable.append(name)
             rows.extend(posts)
         if name in state.calls:
             if name in pending:
@@ -140,7 +160,8 @@ def collect(state, pool, deadline):
             state.append_records(records)
             health.update(dict.fromkeys(requests, "monid"))
     if missing and state.cutover:
-        missing = [min(missing, key=state.last.get)]
+        missing = [min(missing, key=lambda n: (n in state.readable,
+                       max(state.coverage.get(n, {}).get("last_ok", 0), state.last[n])))]
     if missing and deadline - time.monotonic() > 9:
         rate = pool.submit(safely, source.price, deadline)
         balance = pool.submit(safely, source.funds, deadline)
@@ -198,10 +219,10 @@ def tick(state, deadline):
         # Never use the moving high-water mark to discard late arrivals.
         fresh = {r["id"]: r for r in rows if state.fresh(r, time.time()) and
                  source.digest("x:" + r["id"]) not in state.keys}
-        state.append("scan", health=health, items=list(fresh.values()))
+        state.append("scan", health=health, readable=state.readable, items=list(fresh.values()))
         now = time.time()
-        skip = [ident for ident, row in state.pending.items() if not state.fresh(row, now)]
-        queue = [row for ident, row in state.pending.items() if ident not in skip]
+        skip = [ident for ident, row in state.pending.items() if ident not in state.assigned and not state.fresh(row, now)]
+        queue = [row for ident, row in state.pending.items() if ident not in skip and ident not in state.assigned]
         if not queue and not skip:
             return None
         batch = []
@@ -211,7 +232,11 @@ def tick(state, deadline):
             shared = main.result()
             if shared is None:
                 return None
-            used = shared | state.keys
+            used = shared | state.keys | {k for k, at in state.story_times.items()
+                                          if now - at <= STORY_DEDUPE_WINDOW_MINUTES * 60}
+            for token in set(state.assigned.values()):
+                for row in state.wakes[token]["batch"]:
+                    used.update(row["keys"])
             for read in reads:
                 item = read.result()
                 if not item:
@@ -224,7 +249,7 @@ def tick(state, deadline):
         if not state.active(time.time()) or not (batch or skip):
             return None
         token = PREFIX + secrets.token_hex(16) if batch else None
-        state.append("decision", batch=batch, token=token, skip=skip)
+        state.append("decision", deferred=True, batch=batch, token=token, skip=skip)
         return token
 
 
@@ -253,20 +278,39 @@ def scheduled(state, history, session, now):
 def take(state, history, session, deadline):
     token, run = scheduled(state, history, session, time.time())
     received_ms = next(r["precheckResult"]["completedAt"] for r in history if r.get("id") == run)
-    batch = state.wakes[token]["batch"]
+    event = state.wakes[token]
     shared = safely(source.main_keys, deadline)
-    accepted = []
-    for item in batch:
-        if shared is None or shared.intersection(item["keys"]) or not state.fresh(item, time.time()):
+    require(shared is not None)
+    accepted, excluded = [], []
+    for item in event["batch"]:
+        ident = item["id"]
+        if event.get("deferred") and state.assigned.get(ident) != token:
+            continue
+        if shared.intersection(item["keys"]) or not state.fresh(item, time.time()):
+            excluded.append(ident)
             continue
         candidate = {k: item[k] for k in ("author", "id", "created", "quote")}
-        if safely(source.readback, candidate, deadline) == item and state.fresh(item, time.time()):
-            accepted.append({k: v for k, v in item.items() if k != "keys"})
-    # Reserve once before emitting any evidence. An interrupted consumer is
-    # reconciled manually, never reawakened from the same marker.
-    now = time.time()
-    accepted = [item for item in accepted if state.fresh(item, now)]
-    state.append("take", token=token, run=run, count=len(accepted))
+        checked = safely(source.readback, candidate, deadline)
+        if checked is None:
+            continue
+        if "stories" not in item:
+            checked.pop("stories", None)
+        if checked != item or not state.fresh(item, time.time()):
+            excluded.append(ident)
+            continue
+        if state.shared:
+            sys.path.insert(0, str(ROOT / "cloudflare"))
+            from verify_hit import claim_x
+            try:
+                claim_x(checked, state.shared)
+            except FileExistsError:
+                excluded.append(ident)
+                continue
+        accepted.append({k: v for k, v in item.items() if k not in ("keys", "stories")})
+    if event.get("deferred"):
+        state.append("settle", token=token, run=run, accepted=[i["id"] for i in accepted], excluded=excluded)
+    else:
+        state.append("take", token=token, run=run, count=len(accepted))
     require(accepted)
     return {"kind": "x_review_only_v1", "run_id": run, "wake_at": state.wakes[token]["at"],
             "items": [{**i, "detected_at": state.detected[i["id"]],
@@ -298,10 +342,14 @@ def main(args):
         elif args == ["health"]:
             print(json.dumps({"active": state.active(time.time()), "started": state.started,
                               "until": state.started + TERM if state.started else None, "stopped": state.stopped,
-                              "authors": list(state.authors), "cutover": state.cutover, "latest": state.latest, "checked_at": state.checked_at, "paid_hold": state.paid_hold,
+                              "coverage": coverage(state, time.time()), "route": state.route, "authors": list(state.authors), "cutover": state.cutover, "latest": state.latest, "checked_at": state.checked_at, "paid_hold": state.paid_hold,
                               "limit_micro_usd": state.limit, "calls": state.counts, "pending": len(state.pending),
                               "spent_micro_usd": state.spent, "reserved_micro_usd": state.reserved,
                               "unresolved": len(state.calls), "wakes": len(state.wakes), "taken": len(state.taken)}))
+        elif len(args) == 2 and args[0] == "repin":
+            config = source.decode(sys.stdin.buffer.read(16385))
+            require(set(config) == {"before", "shared"} and config["shared"])
+            repin(state, ROOT, args[1], config["before"], config["shared"])
         elif args == ["switch"]:
             baseline = source.decode(sys.stdin.buffer.read(4096))
             target = source.WATCH if state.authors == source.AUTHORS else source.AUTHORS

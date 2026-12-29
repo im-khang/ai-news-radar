@@ -18,11 +18,25 @@ export async function preserve(storage, backup) {
   if (await digest(backup.data) !== backup.hash) throw new Error("Bad recovery input");
   await storage.transaction(async tx => {
     const previous = await tx.get("copy");
-    if (!previous) await tx.put("copy", backup);
+    if (!previous) {
+      await tx.put("copy", backup);
+      // Only the new backup object gets a read-only management projection.
+      if (storage.sql) {
+        storage.sql.exec("CREATE TABLE radar_seal_v1 (part INTEGER PRIMARY KEY, chunk TEXT NOT NULL, hash TEXT NOT NULL, bookmark TEXT NOT NULL)");
+        const chunks = backup.data.match(/[\s\S]{1,32000}/gu);
+        chunks.forEach((chunk, i) => storage.sql.exec("INSERT INTO radar_seal_v1 VALUES (?, ?, ?, ?)",
+          i, chunk, backup.hash, backup.bookmark));
+      }
+    }
     else if (previous.hash !== backup.hash) throw new Error("Backup already sealed");
   });
   await storage.sync();
   const saved = await storage.get("copy", { noCache: true });
+  if (storage.sql) {
+    const rows = storage.sql.exec("SELECT chunk, hash, bookmark FROM radar_seal_v1 ORDER BY part").toArray();
+    if (rows.some(r => r.hash !== saved.hash || r.bookmark !== saved.bookmark) ||
+        rows.map(r => r.chunk).join("") !== saved.data) throw new Error("Sealed projection mismatch");
+  }
   const entries = [...new Map(JSON.parse(saved.data))];
   if (await digest(JSON.stringify(entries)) !== backup.hash || !saved.bookmark) throw new Error("Restore mismatch");
   return { entries, hash: saved.hash };

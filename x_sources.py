@@ -172,6 +172,7 @@ def readback(item, deadline):
     text = row["text"]
     require(isinstance(text, str) and text.strip() and not row.get("article"))
     keys = signatures(text, row["url"])
+    stories = keys - url_key(row["url"])
     origin = ident
     if item["quote"]:
         source = row["quote"]
@@ -179,7 +180,9 @@ def readback(item, deadline):
         require(match and match[2] == source["id"] and match[1].lower() == source["author"]["screen_name"].lower())
         require(source["id"] != ident)
         origin = source["id"]
-        keys.update(signatures(source["text"], source["url"]))
+        quoted = signatures(source["text"], source["url"])
+        keys.update(quoted)
+        stories.update(quoted - url_key(source["url"]))
     for status in (row, row.get("quote") or {}):
         for facet in status.get("raw_text", {}).get("facets", []):
             if facet["type"] in ("link", "url"):
@@ -189,7 +192,7 @@ def readback(item, deadline):
         for url in re.findall(r"https?://[^\s<>]+", status.get("text", "")):
             keys.update(url_key(url.rstrip(".,!);")))
     return {**item, "url": f"https://x.com/{name}/status/{ident}", "origin": origin,
-            "text_sha256": digest(text), "keys": sorted(keys)}
+            "stories": sorted(stories), "text_sha256": digest(text), "keys": sorted(keys)}
 
 
 def main_keys(deadline):

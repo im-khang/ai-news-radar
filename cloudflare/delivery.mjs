@@ -352,6 +352,9 @@ export async function flush(storage, env, owner, priorityOnly = false) {
         count(await storage.transaction(tx => finish(tx, e, "held")));
         continue;
       }
+      // Ranking is a discovery signal. It cannot renew publication time.
+      if (env.RADAR_PROOF_MODE === durableMode && sources[e.source].freshness === "none" &&
+          at - Date.parse(e.item.published) > 86400000) e.exclude ||= "old-publication";
       e.signatures = signatures(e.item);
       if (owner.mode === "shadow" || e.detected < owner.from) {
         await storage.transaction(async tx => {

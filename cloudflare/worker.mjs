@@ -5,6 +5,7 @@ import { captureRelease, scan } from "./ledger.mjs";
 import { fence, flush, reconcile, stopped } from "./delivery.mjs";
 import { prepareEvidence } from "./evidence.mjs";
 import { snapshot, preserve, prepare } from "./recovery.mjs";
+import { diagnostic } from "./receipt.mjs";
 import { registry } from "./sources.mjs";
 
 // No HTTP entry point. Only the scheduled handler addresses the controller.
@@ -34,6 +35,12 @@ export class Radar extends DurableObject {
       const owner = await fence(this.ctx.storage, this.env);
       await prepareEvidence(this.ctx.storage, this.env);
       await reconcile(this.ctx.storage, this.env);
+      if (this.env.DIAGNOSTIC_ID) {
+        try {
+          const result = await diagnostic(this.ctx.storage, this.env, owner);
+          if (result) console.log(JSON.stringify({ diagnostic: result }));
+        } catch { console.log(JSON.stringify({ diagnostic: "held" })); }
+      }
       return owner;
     });
   }

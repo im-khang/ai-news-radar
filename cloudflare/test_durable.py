@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 import claim_store
 import durable_reader
+import intake
 import registry
 import verify_hit as gate
 
@@ -140,6 +141,34 @@ class DurableTests(unittest.TestCase):
             put or self.archive.put,
         )
 
+    def test_archive_old_rank_and_duplicate_without_review(self):
+        hit = self.wire["hit"]
+        hit["source"] = "hf-models"
+        hit["event_id"] = "radar:" + gate.sha256(gate.compact(["hf-models", self.record["source_id"]]))
+        fields = hit["lines"][0].split(" | ")
+        self.record["published"] = "2026-12-01T11:01:00Z"
+        fields[1], fields[4], fields[5] = gate.SOURCES["hf-models"]["name"], "published " + self.record["published"], "kind model"
+        hit["lines"] = [" | ".join(fields)]
+        self.record["envelope"] = self.wire
+        self.assertEqual(self.execute("sync"), "synced")
+        with self.assertRaises(ValueError):
+            self.execute("claim")
+        self.assertIn(hit["lines"][0], self.archive.text)
+
+    def test_duplicate_url_still_archives(self):
+        claim_store.change(self.root, self.store, "locked", 4, "pause")
+        claim_store.change(self.root, self.store, "legacy", 5, "main")
+        event = {'source': "hn", 'source_id': "other", 'title': "Another", 'url': self.wire["hit"]["lines"][0].split(" | ")[3]}
+        gate.claim(self.root, event, dict(self.policy, RADAR_GENERATION="5", RADAR_REVISION="main"), "legacy", self.now)
+        claim_store.change(self.root, self.store, "locked", 6, "pause")
+        claim_store.change(self.root, self.store, "durable-v2", 7, "approved")
+        self.policy["RADAR_GENERATION"] = "7"
+        self.record["generation"] = self.wire["hit"]["generation"] = 7
+        self.record["envelope"] = self.wire
+        self.assertEqual(self.execute("sync"), "synced")
+        with self.assertRaises(FileExistsError):
+            self.execute("claim")
+
     def test_sender_to_independent_read_then_archive_then_one_claim(self):
         self.assertEqual(self.execute(), "verified-only")
         with self.assertRaises(ValueError):
@@ -155,9 +184,49 @@ class DurableTests(unittest.TestCase):
         self.assertEqual(self.root.stat().st_mode & 0o777, 0o700)
         self.assertTrue(all(p.stat().st_mode & 0o777 == 0o600 for p in self.root.iterdir()))
 
+    def test_adapter_rejects_ambiguous_run_then_syncs_and_claims(self):
+        self.policy.update(ORCA_AGENT_SESSION_ID="session", RADAR_AUTOMATION_ID="auto", RADAR_HOOK_ID="wh_test")
+        hook = {'hookId': "wh_test", 'automationId': "auto", 'automationName': "radar-hit", 'state': "live"}
+        run = {'id': "run", 'automationId': "auto", 'trigger': "event", 'chatSessionId': "session",
+                   'runNumber': 7, 'startedAt': self.ms + 5, 'status': "running"}
+        call = {'callId': "call_123", 'receivedAt': self.ms, 'runId': "run", 'runNumber': 7, 'state': "running"}
+        calls = [call]
+        detail = {"receivedAt": self.ms, "body": {"kind": "json", "value": self.wire}}
+
+        def cli(*args):
+            if "--call" in args:
+                result = {'callId': "call_123", 'text': "<<<\n" + json.dumps(detail) + "\n>>>"}
+            else:
+                result = {"list": {"hooks": [hook]}, "runs": {"runs": [run]}, "calls": {"calls": calls}}[args[1]]
+            return json.dumps({'ok': True, 'result': result}).encode()
+
+        def execute():
+            return intake.intake(self.policy, "review", cli, get=self.archive.get, now=self.now,
+                                 read=self.read, put=self.archive.put)
+
+        for change in ({'runNumber': 8}, {'runId': "wrong"}, {'receivedAt': self.ms-1}, {'callId': "call_fake"}):
+            with patch.dict(call, change), self.assertRaises(ValueError):
+                execute()
+        calls.append(call)
+        with self.assertRaises(ValueError):
+            execute()
+        calls.pop()
+        self.assertEqual(self.archive.writes, 0)
+        self.assertEqual(execute()["status"], "claimed")
+        with self.assertRaises(FileExistsError):
+            execute()
+        self.assertEqual(self.archive.writes, 1)
+
     def test_drain_requires_same_attempt_local_sync_and_claim(self):
-        self.execute("sync")
-        self.execute("claim")
+        self.drain(False)
+
+    def test_absent_requires_independent_proof(self):
+        self.drain(True)
+
+    def drain(self, absent):
+        if not absent:
+            self.execute("sync")
+            self.execute("claim")
         event = deepcopy(self.example["event"])
         obj = {("cursor:" if k in gate.RELEASES else "feed:") + k: {"baseline": 1} for k in gate.SOURCES}
         obj.update(
@@ -191,6 +260,17 @@ class DurableTests(unittest.TestCase):
             "sync_blob": self.archive.blob,
         }
 
+        proofs = {}
+        if absent:
+            event["state"] = "absent"
+            entry = obj["attempt:" + event["delivery_id"]]
+            entry["status"] = "absent"
+            for key in ("call_id", "received_at", "sync_blob", "sync_commit"):
+                del row[key]
+            row.update(stored=False, review="excluded")
+            proofs[event["delivery_id"]] = {'record': gate.record_hash(self.record), 'status': "absent",
+                                                'checked_at': row["at"], 'result': "no-call"}
+
         def audit():
             data = gate.compact(list(obj.items()))
             backup = {"bookmark": "sealed", "data": data, "hash": gate.sha256(data)}
@@ -201,12 +281,21 @@ class DurableTests(unittest.TestCase):
                 "main": baseline,
                 "backup": backup,
                 "drained": True,
-                "evidence": [row],
+                "evidence": [row], "absences": proofs,
             }
             return registry.rehearse(packet, backup["hash"], self.policy)
 
         self.assertIsNone(audit()[1])
         claim_store.change(self.root, self.store, "locked", 4, "paused")
+        if absent:
+            self.assertIsNone(audit()[1])
+            self.policy["RADAR_ABSENCE_SHA256"] = gate.record_hash(proofs)
+            self.assertTrue(audit()[0]["ready"])
+            with patch.dict(row, call_id="contradiction"):
+                self.assertIsNone(audit()[1])
+            event["state"] = entry["status"] = "unknown"
+            self.assertIsNone(audit()[1])
+            return
         self.assertTrue(audit()[0]["ready"])
         for update in (
             {"call_id": "other"},
@@ -430,6 +519,22 @@ class DurableTests(unittest.TestCase):
             self.assertEqual(dest.stat().st_mode & 0o777, 0o600)
             with self.assertRaises(ValueError):
                 durable_reader.inventory(policy)
+
+    def test_sealed_projection_requires_prior_revision_and_digest(self):
+        path = self.root.parent / "sealed"
+        data = gate.compact([["controller", {"revision": "old"}], ["article", "Đã lưu"]])
+        digest = gate.sha256(data)
+        pins = dict(self.policy, RADAR_BACKUP_SHA256=digest, RADAR_SEALED_FILE=str(path),
+                    RADAR_SEAL_REVISION="new", RADAR_PRIOR_REVISION="old")
+        rows = [[0, data[:12], digest, "mark"], [1, data[12:], digest, "mark"]]
+        with patch.object(durable_reader, "target", return_value=("a", {}, "ns")), patch.object(
+                durable_reader, "query", return_value=rows):
+            with patch.dict(pins, RADAR_PRIOR_REVISION="new"), self.assertRaises(ValueError):
+                durable_reader.sealed(pins)
+            with patch.dict(pins, RADAR_BACKUP_SHA256="0"*64), self.assertRaises(ValueError):
+                durable_reader.sealed(pins)
+            self.assertEqual(durable_reader.sealed(pins), 2)
+            self.assertEqual(json.loads(path.read_bytes())["data"], data)
 
     def test_backup_restore_locked_legacy_replay(self):
         self.execute("sync")

@@ -64,6 +64,11 @@ class State:
         self.limit = 0
         self.keys = set()
         self.pending = {}
+        self.assigned = {}
+        self.story_times = {}
+        self.coverage = {}
+        self.route = "combined"
+        self.shared = None
         self.detected = {}
         self.skipped = set()
         self.calls = {}
@@ -80,6 +85,7 @@ class State:
         lines = data.splitlines()
         self.setup = json.loads(lines[0], object_pairs_hook=unique)
         require(self.setup["kind"] == "setup" and set(self.setup["baseline"]) == set(AUTHORS))
+        self.original = self.setup["command"]
         self.authors = AUTHORS
         self.cutover = 0
         self.floor = {}
@@ -117,6 +123,13 @@ class State:
         if kind == "start":
             require(self.started is None)
             self.started = at
+        elif kind == "route":
+            require(not self.pending and self.wakes.keys() == self.taken and not self.calls)
+            require(e["before"] == self.setup["command"] and e["route"] in ("combined", "x-only"))
+            require(e["command"] and (e["route"] != "combined" or e["command"] == self.original))
+            self.setup["command"] = e["command"]
+            self.route = e["route"]
+            self.shared = e.get("shared")
         elif kind == "switch":
             require(self.active(at) and not self.calls and not self.pending and self.wakes.keys() == self.taken)
             target = WATCH if self.authors == AUTHORS else AUTHORS
@@ -133,6 +146,7 @@ class State:
             self.baseline = e["baseline"].copy()
             self.floor = self.baseline.copy()
             self.cutover = at
+            self.coverage = {}
             self.latest = {}
             self.checked_at = None
         elif kind == "stop":
@@ -166,6 +180,12 @@ class State:
             if e["cost"] != (UNIT if e["status"] == "COMPLETED" else 0):
                 self.paid_hold = True
         elif kind == "scan":
+            for name, value in e["health"].items():
+                stat = self.coverage.setdefault(name, {"scans": 0, "ok": 0, "last_ok": 0})
+                stat["scans"] += 1
+                if name in e.get("readable", []) or value in ("fx", "fx-unchanged", "monid"):
+                    stat["ok"] += 1
+                    stat["last_ok"] = at
             self.latest.update(e["health"])
             self.checked_at = at
         elif kind == "decision":
@@ -176,8 +196,27 @@ class State:
                 require(e["token"] not in self.wakes)
                 self.wakes[e["token"]] = e
                 for item in e["batch"]:
-                    self.pending.pop(item["id"])
-                    self.keys.update(item["keys"])
+                    if e.get("deferred"):
+                        require(item["id"] in self.pending and item["id"] not in self.assigned)
+                        self.assigned[item["id"]] = e["token"]
+                    else:
+                        self.pending.pop(item["id"])
+                        self.keys.update(item["keys"])
+        elif kind == "settle":
+            token = e["token"]
+            require(token in self.wakes and token not in self.taken)
+            for item in self.wakes[token]["batch"]:
+                ident = item["id"]
+                if ident in e["accepted"] or ident in e["excluded"]:
+                    require(self.assigned.pop(ident) == token)
+                    self.pending.pop(ident)
+                    if ident in e["accepted"]:
+                        self.keys.update(set(item["keys"]) - set(item.get("stories", [])))
+                        self.story_times.update(dict.fromkeys(item.get("stories", []), at))
+                    else:
+                        self.skipped.add(ident)
+            if token not in self.assigned.values():
+                self.taken.add(token)
         elif kind == "take":
             require(e["token"] in self.wakes and e["token"] not in self.taken)
             self.taken.add(e["token"])

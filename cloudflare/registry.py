@@ -37,7 +37,7 @@ def generate():
             "drop": radar.PAGE_COUNT_DROP_SKIP_LIMIT, "flood": radar.FLOOD_GUARD_MAX_NEW}
 
 
-def audit_attempts(cloud, records, start, end, policy):
+def audit_attempts(cloud, records, start, end, policy, absences):
     """Cross-check final v2 attempts against the locked, independent local journal."""
     from claim_store import locked
     from local_archive import saved_receipt, sync_link
@@ -67,7 +67,16 @@ def audit_attempts(cloud, records, start, end, policy):
             continue
         require(event["delivery_id"] == attempt and status == event["state"])
         require(record["sent_at"] == event.get("sent_at"))
-        require(status in ("accepted", "confirmed", "archive-only"))
+        require(status in ("accepted", "confirmed", "archive-only", "absent", "error"))
+        if status in ("absent", "error"):
+            require(record_hash(absences) == policy["RADAR_ABSENCE_SHA256"])
+            proof = absences[attempt]
+            require(proof == {"result": "no-call", "status": status, "record": record_hash(record),
+                                  "checked_at": proof["checked_at"]})
+            require(record["disposition"] == "review" and utc(hit["detected_at"]) <= utc(record["persisted_at"])
+                    <= utc(record["sent_at"]) <= utc(proof["checked_at"]) <= end)
+            if status == "error":
+                require(400 <= event["http"] < 500 and event["http"] != 408)
         final[attempt] = entry
 
     pending = []
@@ -81,7 +90,9 @@ def audit_attempts(cloud, records, start, end, policy):
         if utc(record["envelope"]["hit"]["detected_at"]) < start and ident not in records:
             continue
         matches = [r for r in records.get(ident, []) if r["origin"] == "cloud"]
-        require(len(matches) == 1 and matches[0]["stored"])
+        require(len(matches) == 1)
+        if entry["status"] not in ("absent", "error"):
+            require(matches[0]["stored"])
         pending.append((entry, matches[0]))
     if not pending:
         return
@@ -98,6 +109,14 @@ def audit_attempts(cloud, records, start, end, policy):
             require(len(hit["lines"]) == 1 and hit["lines"][0].split(" | ")[2:4] == [r["title"], r["url"]])
             archived = status == "archive-only"
             call, receipt = r.get("call_id"), r.get("received_at")
+            if status in ("absent", "error"):
+                require(record["revision"] == policy["RADAR_REVISION"] and record["base"] == policy["RADAR_HANDOFF_SHA"])
+                require(call is None and receipt is None and not r["stored"] and r["review"] == "excluded")
+                require(not r.get("sync_commit") and not r.get("sync_blob"))
+                require(utc(absences[wire["delivery_id"]]["checked_at"]) <= utc(r["at"]))
+                require(not any(sha256("delivery:" + r["delivery_id"]) in row["keys"] for row in claims))
+                require(not any((root / (sha256(r["event_id"]) + ext)).exists() for ext in (".before", ".synced")))
+                continue
             if archived:
                 require(call is None and receipt is None and r["review"] == "archive-only")
             else:
@@ -175,8 +194,10 @@ def rehearse(packet, expected_digest, policy=None):
         require(at <= end)
         k, item = event["source"], event["item"]
         ident = k, item["id"]
-        if event.get("state") not in ("shadow", "held", "absent", "confirmed", "accepted", "archive-only", "duplicate"):
+        if event.get("state") not in ("shadow", "held", "absent", "error", "confirmed", "accepted", "archive-only", "duplicate"):
             issues.add("unsettled")
+        if event.get("state") in ("error", "absent") and not event.get("delivery_id"):
+            issues.add("unproven-absence")
         if at < start and item["id"] in base["sources"][k]["seen"]:
             continue
         require(ident not in observations)
@@ -251,7 +272,7 @@ def rehearse(packet, expected_digest, policy=None):
                 if not old or utc(old) < when:
                     merged["sent_stories"][sig] = when.strftime("%Y-%m-%dT%H:%M:%SZ")
     try:
-        audit_attempts(cloud, records, start, end, policy if policy is not None else os.environ)
+        audit_attempts(cloud, records, start, end, policy if policy is not None else os.environ, packet.get("absences", {}))
     except (KeyError, ValueError, TypeError, IndexError, OSError, OverflowError):
         issues.add("unproven-durable-attempt")
     result = []

@@ -413,13 +413,32 @@ class IntakeTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 radar.take(state, seen, "current", DEADLINE)
 
-    def test_failed_main_after_wake_spends_marker_without_output(self):
+    def test_failed_main_after_wake_retains_marker_without_output(self):
         token = self.candidate()
         self.main.side_effect = TimeoutError()
         with journal.locked(self.root) as state, self.assertRaises(ValueError):
             radar.take(state, self.history(token), "current", DEADLINE)
         with journal.locked(self.root) as state:
+            self.assertNotIn(token, state.taken)
+            self.assertIn(ID, state.pending)
+            self.main.side_effect = None
+            self.assertEqual(radar.take(state, self.history(token), "current", DEADLINE)["items"][0]["id"], ID)
+
+    def test_repin_round_trip(self):
+        with journal.locked(self.root) as state:
+            radar.repin(state, self.root, "x-only", "local-check")
+            command = state.setup["command"]
+            self.assertNotIn("local-check", command)
+        token = self.candidate()
+        rows = self.history(token)
+        rows[0]["precheckResult"]["command"] = command
+        with journal.locked(self.root) as state:
+            radar.take(state, rows, "current", DEADLINE)
+            radar.repin(state, self.root, "combined", command)
+        with journal.locked(self.root) as state:
+            self.assertEqual(state.setup["command"], "local-check")
             self.assertIn(token, state.taken)
+            self.assertEqual(state.spent, 260)
 
     def test_readback_timeout_delays_decision_but_preserves_first_detection(self):
         self.fx.side_effect = TimeoutError()

@@ -8,6 +8,7 @@ import subprocess
 WORKER = "ai-news-radar-observer"
 OBJECT = "registry-75"
 WRANGLER = ["npx", "--offline", "--yes", "wrangler@4.177.0"]
+SEALED = "SELECT part, chunk, hash, bookmark FROM radar_seal_v1 WHERE part >= ? ORDER BY part LIMIT 8"
 SELECT = "SELECT record, status FROM radar_attempt_v2 WHERE delivery_id = ? LIMIT 2"
 INVENTORY = "SELECT rowid, delivery_id, status, record FROM radar_attempt_v2 WHERE rowid > ? ORDER BY rowid LIMIT 100"
 
@@ -105,14 +106,20 @@ def request(account, env, resource, body=None):
     return response["result"]
 
 
-def query(account, env, namespace, sql, params, columns):
-    check(sql in (SELECT, INVENTORY) and len(params) == 1)
+def query(account, env, namespace, sql, params, columns, revision=None):
+    check(sql in (SELECT, INVENTORY, SEALED) and len(params) == 1)
+    obj = OBJECT
+    if sql == SEALED:
+        check(re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", revision))
+        obj = "backup:" + revision
+    else:
+        check(revision is None)
     check(re.fullmatch("[a-f0-9]{32}", namespace))
     if sql == SELECT:
         check(re.fullmatch("[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}", params[0]))
     else:
         check(type(params[0]) is int and 0 <= params[0] < 2**53)
-    body = {"durable_object_name": OBJECT, "jurisdiction": "none", "queries": [{"sql": sql, "params": params}]}
+    body = {"durable_object_name": obj, "jurisdiction": "none", "queries": [{"sql": sql, "params": params}]}
     data = request(account, env, namespace, body)
     check(not data.get("error") and not data.get("errors") and len(data["results"]) == 1)
     result = data["results"][0]
@@ -154,6 +161,35 @@ def read_attempt(policy, delivery_id):
     check(len(rows) == 1 and len(rows[0]) == 2)
     data, status = rows[0]
     return json.loads(data, object_pairs_hook=unique), status
+
+
+def sealed(policy):
+    from pathlib import Path
+
+    from local_archive import exclusive
+    from verify_hit import sha256
+
+    dest = Path(policy["RADAR_SEALED_FILE"])
+    check(dest.is_absolute() and dest.parent.resolve() == dest.parent and not dest.exists())
+    check(dest.parent.stat().st_uid == os.getuid() and dest.parent.stat().st_mode & 0o777 == 0o700)
+    account, env, ns = target(policy)
+    chunks, bookmark = [], None
+    digest = policy["RADAR_BACKUP_SHA256"]
+    while True:
+        rows = query(account, env, ns, SEALED, [len(chunks)], ["part", "chunk", "hash", "bookmark"],
+                     policy["RADAR_SEAL_REVISION"])
+        for part, chunk, checksum, mark in rows:
+            check(part == len(chunks) < 200 and mark and mark == (bookmark or mark) and checksum == digest)
+            chunks.append(chunk)
+            bookmark = mark
+        if len(rows) < 8:
+            break
+    data = "".join(chunks)
+    check(bookmark and sha256(data) == digest)
+    entries = unique(json.loads(data, object_pairs_hook=unique))
+    check(entries["controller"]["revision"] == policy["RADAR_PRIOR_REVISION"])
+    exclusive(dest, json.dumps({"bookmark": bookmark, "data": data, "hash": digest}).encode())
+    return len(entries)
 
 
 def inventory(policy):
@@ -202,7 +238,7 @@ if __name__ == "__main__":
     import sys
 
     try:
-        check(sys.argv[1:] == ["--inventory"] and os.environ["RADAR_PROOF_MODE"] == "durable-v2")
-        print("records", inventory(os.environ))
+        check(sys.argv[1:] in (["--inventory"], ["--sealed"]) and os.environ["RADAR_PROOF_MODE"] == "durable-v2")
+        print("records", (sealed if sys.argv[1] == "--sealed" else inventory)(os.environ))
     except Exception:  # noqa: BLE001 - never print CLI arguments or management data
         sys.exit("hold")

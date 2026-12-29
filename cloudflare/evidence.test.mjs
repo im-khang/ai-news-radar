@@ -100,6 +100,20 @@ test("429 and lost response retain two distinct attempts, one event and no blind
   assert.deepEqual(states(), ["retry", "confirmed"]);
 });
 
+test("old creation entering a ranking has durable archive evidence without sending", async t => {
+  const { db, storage, env, id } = await setup(t);
+  const event = await storage.get("event:" + id);
+  event.item.published = "2026-12-01T00:00:00Z";
+  await storage.put("event:" + id, { ...event, source: "hf-models", state: undefined });
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => { calls++; });
+  await flush(storage, env, await storage.get("authority"));
+  const row = db.prepare("SELECT status, record FROM radar_attempt_v2").get();
+  assert.equal(row.status, "archive-only");
+  assert.equal(JSON.parse(row.record).published, event.item.published);
+  assert.equal(calls, 0);
+});
+
 test("excluded observations are inspectable without a wakeup", async t => {
   const { db, env, storage, id } = await setup(t, "duplicate");
   let calls = 0;
@@ -154,4 +168,59 @@ test("secret URL requires explicit v2 opt-in and sends no authorization header",
   assert.equal(await deliver(storage, env, id), "accepted");
   assert.equal(await deliver(storage, env, id), "idle");
   assert.equal(count, 1);
+});
+
+test("retired unknown becomes absent only after reconciliation and survives a revision change", async t => {
+  const { storage, env, id } = await setup(t);
+  t.mock.method(globalThis, "fetch", async () => { throw new Error("lost"); });
+  assert.equal(await deliver(storage, env, id), "unknown");
+  const e = await storage.get("event:" + id);
+  const shadow = { ...env, AUTHORITY: "shadow", GENERATION: "4", REVISION: { id: "retired" },
+    RECONCILE_ID: id, RECONCILE_SENT_AT: e.sent_at, RECONCILE_RESULT: "absent" };
+  await fence(storage, shadow);
+  await storage.put("controller", { revision: "retired", last: time });
+  await reconcile(storage, shadow);
+  const sealed = emptyStore();
+  t.after(() => sealed.db.close());
+  const backup = await snapshot(storage);
+  await preserve(sealed.storage, backup);
+  await storage.put("controller", { revision: "next", last: time + 60000 });
+  const saved = await sealed.storage.get("copy");
+  assert.deepEqual(saved, backup);
+  const old = new Map(JSON.parse(saved.data));
+  assert.equal(old.get("attempt:" + e.delivery_id).status, "absent");
+  assert.equal(old.get("controller").revision, "retired");
+  assert.equal(old.has("unknown:" + id), false);
+});
+
+test("isolated shadow diagnostic pins hook and reservation even on a lost response", async t => {
+  const { diagnostic } = await import("./receipt.mjs");
+  const { storage, env, id } = await setup(t);
+  const shadow = { ...env, AUTHORITY: "shadow", GENERATION: "0", REVISION: { id: "observe" },
+    DIAGNOSTIC_HOOK_ID: "wh_abcdefghijklmnop", DIAGNOSTIC_REVISION: "prior",
+    DIAGNOSTIC_UNTIL_UTC: new Date(time + 60000).toISOString() };
+  delete shadow.ORCA_PRODUCTION_URL;
+  delete shadow.ORCA_PRODUCTION_KEY;
+  const owner = { mode: "shadow", generation: 0, revision: "observe" };
+  await storage.put("authority", owner);
+  const event = await storage.get("event:" + id);
+  await storage.put("event:" + id, { ...event, generation: 0, state: undefined });
+  await flush(storage, { ...shadow, REVISION: { id: "prior" } }, { ...owner, revision: "prior" });
+  shadow.DIAGNOSTIC_ID = await storage.get("sample:prior");
+  let count = 0;
+  t.mock.method(globalThis, "fetch", async (_, opts) => {
+    count++;
+    assert.equal((await storage.get("diagnostic:v2")).state, "unknown");
+    assert.equal(JSON.parse(opts.body).delivery_id, shadow.DIAGNOSTIC_ID);
+    throw new Error("lost");
+  });
+  shadow.ORCA_RECEIPT_URL = "https://sink.invalid/wh_other";
+  assert.equal(await diagnostic(storage, shadow, owner), "unverified-target");
+  shadow.ORCA_RECEIPT_URL = "https://sink.invalid/wh_abcdefghijklmnop/test";
+  await diagnostic(storage, { ...shadow, ORCA_PRODUCTION_URL: "https://production.invalid" }, owner);
+  assert.equal(count, 0);
+  await Promise.all([diagnostic(storage, shadow, owner), diagnostic(storage, shadow, owner)]);
+  await diagnostic(storage, shadow, owner);
+  assert.equal(count, 1);
+  assert.equal((await storage.get("attempt:" + shadow.DIAGNOSTIC_ID)).status, "shadow");
 });

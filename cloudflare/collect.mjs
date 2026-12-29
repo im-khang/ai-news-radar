@@ -86,12 +86,12 @@ async function enrich(text, state, metrics, now, storage, env) {
   const due = Object.keys(pending).filter(k => !(appearances[k].next > now));
   const refresh = [...page.keys()].filter(k => metadata[k] && now - metadata[k].at > 86400000);
   const recovered = new Set();
-  // At most 20 metadata requests per rolling hour. Retry unresolved rows
+  // At most 12 metadata requests per rolling hour. Retry unresolved rows
   // ahead of revalidation. Do not count anonymous 304s as free.
   for (const name of [...due, ...refresh].slice(0, 2)) {
     const next = Math.max(state.apiRetry ?? 0, await backoff(storage, now, 20));
-    if (next > now || attempts.length >= 20) {
-      metrics.resume = Math.max(next, attempts.length >= 20 ? attempts[0] + 3600000 : 0);
+    if (next > now || attempts.length >= 12) {
+      metrics.resume = Math.max(next, attempts.length >= 12 ? attempts[0] + 3600000 : 0);
       break;
     }
     const prior = metadata[name], appearance = appearances[name];

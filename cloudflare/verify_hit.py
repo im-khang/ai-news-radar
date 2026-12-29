@@ -12,6 +12,7 @@ from urllib.parse import quote, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import radar
+from x_sources import url_key
 
 FIELDS = ("kind", "event_id", "source", "generation", "detected_at", "radar_file", "lines")
 SOURCES = {s["key"]: s for s in radar.SOURCES}
@@ -178,7 +179,7 @@ def verify_durable(wire, policy, detected, received, read, archive_only, shadow)
     return record
 
 
-def verify(body, received_at, policy, get=read_api, now=None, evidence=None, read=None, archive_only=False, shadow=False):
+def verify(body, received_at, policy, get=read_api, now=None, evidence=None, read=None, archive_only=False, shadow=False, storage=False):
     """Policy, receiver time and GitHub read identity must come from outside the webhook."""
     method = policy.get("RADAR_PROOF_MODE", "github-v1")
     durable = method == "durable-v2"
@@ -203,7 +204,7 @@ def verify(body, received_at, policy, get=read_api, now=None, evidence=None, rea
     processed = now or datetime.now(timezone.utc)
     received = processed if archive_only else utc(received_at)
     require(utc(policy["RADAR_FROM_UTC"]) <= detected <= received <= processed < utc(policy["RADAR_UNTIL_UTC"]))
-    require(archive_only or processed - detected <= timedelta(days=1))
+    require(storage or archive_only or processed - detected <= timedelta(days=1))
     local = detected.astimezone(radar.TZ)
     daily = "00-inbox/bots/daily/" + local.strftime("%Y-%m-%d") + "-radar.md"
     require(body["radar_file"] == daily)
@@ -226,14 +227,14 @@ def verify(body, received_at, policy, get=read_api, now=None, evidence=None, rea
         require(event_id == "radar:" + sha256(compact([source["key"], record["source_id"]])))
     processed = now or datetime.now(timezone.utc)
     require(received <= processed < utc(policy["RADAR_UNTIL_UTC"]))
-    require(archive_only or processed - detected <= timedelta(days=1))
+    require(storage or archive_only or processed - detected <= timedelta(days=1))
     mode = source.get("freshness", "exact")
     published = utc(record["published"])
     if mode != "date":
-        require(published <= detected and (archive_only or processed - timedelta(days=1) <= published))
+        require(published <= detected and (storage or archive_only or processed - timedelta(days=1) <= published))
     else:
         require(published.date() <= local.date())
-    require(archive_only or radar.is_fresh_item({"published": record["published"]}, mode, processed.astimezone(radar.TZ), processed))
+    require(storage or archive_only or radar.is_fresh_item({"published": record["published"]}, mode, processed.astimezone(radar.TZ), processed))
     if evidence is not None:
         evidence.update(source=source["key"], source_id=record["source_id"], event_id=event_id,
                         title=fields[2], url=fields[3])
@@ -252,11 +253,43 @@ def aliases(event):
     require(type(event["title"]) is str and event["title"].strip())
     url = radar.normalize_story_url(event["url"])
     require(url)
-    keys = {sha256(compact([source, item])), sha256("u:" + url)}
+    keys = {sha256(compact([source, item])), *url_key(event["url"])}
     if event.get("event_id"):
         keys.add(sha256(event["event_id"]))
     stories = {sha256(sig) for sig in radar.story_signatures(event) if sig.startswith("t:")}
     return keys, stories
+
+
+def available(claims, keys, stories, instant):
+    for row in claims:
+        age = instant - utc(row["at"])
+        require(age >= timedelta(0))
+        if keys.intersection(row["keys"]) or (stories.intersection(row["stories"]) and
+                age <= timedelta(minutes=radar.STORY_DEDUPE_WINDOW_MINUTES)):
+            raise FileExistsError("held")
+
+
+def claim_x(item, policy, now=None):
+    """Only for the local scheduled consumer after identity and status readback."""
+    from claim_store import append, locked
+
+    from x_sources import IDENTITIES, WINDOW
+    root = Path(policy["RADAR_CLAIM_DIR"])
+    stories = set(item["stories"])
+    keys = set(item["keys"]) - stories
+    require(item["author"] in IDENTITIES and item["url"] == f'https://x.com/{item["author"]}/status/{item["id"]}')
+    require(url_key(item["url"]) <= keys and sha256("x:" + item["origin"]) in keys)
+    require(all(re.fullmatch("[0-9a-f]{64}", k) for k in keys | stories))
+    with locked(root, policy["RADAR_CLAIM_STORE"]) as (journal, active, claims):
+        instant = now or datetime.now(timezone.utc)
+        require(utc(policy["RADAR_FROM_UTC"]) <= instant < utc(policy["RADAR_UNTIL_UTC"]))
+        require(active["mode"] in ("legacy", "durable-v2", "cloud"))
+        require(active["generation"] == int(policy["RADAR_GENERATION"]) and active["revision"] == policy["RADAR_REVISION"])
+        require(0 <= instant.timestamp() - item["created"] <= WINDOW)
+        require(not any((root / k).exists() for k in keys))
+        available(claims, keys, stories, instant)
+        append(root, journal, {"kind": "claimed", "keys": sorted(keys), "stories": sorted(stories),
+                               "at": instant.isoformat().replace("+00:00", "Z")})
 
 
 def claim(directory, event, policy, mode="cloud", now=None, sync=False, get=read_api, put=None):
@@ -276,26 +309,15 @@ def claim(directory, event, policy, mode="cloud", now=None, sync=False, get=read
         keys.add(sha256("delivery:" + event["delivery_id"]))
         if event["disposition"] == "review":
             keys.add(sha256("call:" + event["call_id"]))
-    require(not any((root / k).exists() for k in keys))
+    require(sync or not any((root / k).exists() for k in keys))
     with locked(root, policy["RADAR_CLAIM_STORE"]) as (journal, active, claims):
         instant = now or datetime.now(timezone.utc)
         require(utc(policy["RADAR_FROM_UTC"]) <= instant < utc(policy["RADAR_UNTIL_UTC"]))
         epoch = int(policy["RADAR_GENERATION"])
         require(epoch > 0 and active == {"kind": "authority", "mode": mode,
                                        "revision": policy["RADAR_REVISION"], "generation": epoch})
-        for row in claims:
-            age = instant - utc(row["at"])
-            require(age >= timedelta(0))
-            if durable and event["disposition"] == "archive-only":
-                # Excluded duplicates may still belong in a different source's
-                # archive. The exact item can never be admitted for review.
-                if (sha256(event["event_id"]) in row["keys"] or
-                        sha256(compact([event["source"], event["source_id"]])) in row["keys"]):
-                    raise FileExistsError("held")
-                continue
-            if keys.intersection(row["keys"]) or (stories.intersection(row["stories"]) and
-                    age <= timedelta(minutes=radar.STORY_DEDUPE_WINDOW_MINUTES)):
-                raise FileExistsError("held")
+        if not sync:
+            available(claims, keys, stories, instant)
         if durable:
             options = {"put": put} if put is not None else {}
             synced = sync_or_check(root, event, policy, sync, get, now=now, **options)
@@ -332,7 +354,8 @@ def process(data, policy, action="verify", get=read_api, now=None, read=None, pu
     else:
         body, received = normalize(data, policy, action != "verify")
     event = {}
-    verify(body, received, policy, get, now, None if shadow else event, read=read, archive_only=archival, shadow=shadow)
+    verify(body, received, policy, get, now, None if shadow else event, read=read, archive_only=archival, shadow=shadow,
+           storage=durable and action == "sync")
     if shadow:
         return "shadow-only"
     if action == "verify":
