@@ -72,14 +72,25 @@ export async function download(url, state, metrics, limit = 12 * 1024 * 1024, en
 async function enrich(text, state, metrics, now, storage, env) {
   const metadata = state.metadata ?? {};
   const names = [...trendingRepos(text).keys()];
+  // Keep unresolved lookups even if a repository leaves the next ranking.
+  // Do not manufacture a new ranking appearance when the API recovers.
+  const pending = { ...state.pendingMeta };
+  for (const name of names) if (!metadata[name]) pending[name] ??= now;
+  const wanted = [...new Set([...Object.keys(pending), ...names])];
   const next = {};
-  for (const name of names) if (metadata[name]) next[name] = metadata[name];
+  for (const name of wanted) if (metadata[name]) next[name] = metadata[name];
   // Persist successful descriptions and creation times. Never exhaust the
   // anonymous API allowance trying to fill missing metadata in one poll.
-  for (const name of names.filter(k => !next[k] || now - next[k].at > 86400000).slice(0, 8)) {
+  for (const name of wanted.filter(k => !next[k] || now - next[k].at > 86400000).slice(0, 8)) {
     if (state.apiRetry > now || await storage?.get("api-retry") > now) break;
     try {
       const { r, text: json } = await download(api + name, {}, metrics, 512000, env);
+      if (r.status === 404 || r.status === 410) {
+        // A deleted or newly private repository must not starve the queue.
+        delete pending[name];
+        metrics.unavailable = (metrics.unavailable ?? 0) + 1;
+        continue;
+      }
       if (r.status !== 200) {
         state.apiRetry = retryAt(r, now, 2);
         if ([403, 429].includes(r.status)) await deferAPI(storage, state.apiRetry);
@@ -93,7 +104,9 @@ async function enrich(text, state, metrics, now, storage, env) {
     } catch { break; }
   }
   state.metadata = next;
-  metrics.unverified = names.filter(k => !next[k]).length;
+  for (const name of Object.keys(next)) delete pending[name];
+  state.pendingMeta = pending;
+  metrics.unverified = Object.keys(pending).length + (metrics.unavailable ?? 0);
   return next;
 }
 

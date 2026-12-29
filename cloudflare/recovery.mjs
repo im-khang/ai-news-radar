@@ -51,6 +51,13 @@ export async function prepare(ctx, env, scheduled) {
       if ((await snapshot(storage)).hash !== hash) throw new Error("Import mismatch");
     }
     console.log(JSON.stringify({ protected: entries.length, revision, restored: hash, imported: !prior }));
+    // Corroborate the most recent shadow record after a restart without
+    // replaying a message or revealing a title, URL, or private archive path.
+    const last = entries.filter(([key, value]) => key.startsWith("event:") && value.state === "shadow")
+      .map(([, value]) => value).sort((a, b) => b.detected - a.detected)[0];
+    if (last) console.log(JSON.stringify({ state: "restored", event_id: last.event_id,
+      source: last.source, source_at: last.item.published, detected_at: new Date(last.detected).toISOString(),
+      persisted_at: last.persisted_at ?? null }));
     // Preserve the longest known REST cooldown from earlier revisions.
     const old = new Map(entries);
     const until = Math.max(old.get("feed:anthropics-repos")?.next ?? 0,

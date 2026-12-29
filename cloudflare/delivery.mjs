@@ -67,7 +67,7 @@ export function dailyPath(e) {
   return "00-inbox/bots/daily/" + local(e.detected).slice(0, 10) + "-radar.md";
 }
 
-export async function archive(env, e) {
+function archiveAPI(env) {
   const base = api + env.RADAR_VAULT_REPOSITORY;
   const options = { redirect: "manual", headers: { ...headers, Authorization: "Bearer " + env.RADAR_ARCHIVE_TOKEN,
     "Content-Type": "application/json" } };
@@ -84,6 +84,11 @@ export async function archive(env, e) {
     }
     return r.json();
   }
+  return call;
+}
+
+export async function archive(env, e) {
+  const call = archiveAPI(env);
   const repo = await call("");
   if (repo.private !== true || repo.default_branch !== "main" || repo.full_name !== env.RADAR_VAULT_REPOSITORY) throw new Error("Wrong archive");
   const file = "/contents/" + dailyPath(e);
@@ -125,7 +130,40 @@ async function finish(tx, e, state) {
   return state;
 }
 
-export async function deliver(storage, env, id, save = archive) {
+export function bodyFor(e) {
+  return { kind: "radar_cloud_hit_v1", event_id: e.event_id, source: e.source, generation: e.generation,
+    detected_at: new Date(e.detected).toISOString(), radar_file: dailyPath(e), lines: [line(e)] };
+}
+
+// Create only. The receiver independently reads this path at the authorizing
+// commit, then verifies the exact daily blob at that same commit.
+export async function authorize(env, e) {
+  const current = await archive(env, e);
+  if (current === "duplicate" || e.exclude) return current;
+  const call = archiveAPI(env);
+  const key = await digest(e.event_id);
+  const path = "/contents/radar-evidence/v1/" + e.generation + "/" + key + ".json";
+  const payload = bodyFor(e);
+  const record = { kind: "radar_send_authorization_v1", generation: e.generation, revision: e.revision,
+    event_id: e.event_id, source: e.source, source_id: e.item.id, detected_at: payload.detected_at,
+    published: e.item.published, sha256: await digest(JSON.stringify(payload)) };
+  const previous = await call(path + "?ref=main");
+  if (previous) {
+    if (previous.type !== "file" || previous.encoding !== "base64") throw new Error("Invalid proof");
+    const data = new TextDecoder().decode(Uint8Array.from(atob(previous.content), c => c.charCodeAt(0)));
+    const existing = JSON.parse(data);
+    if (!/^[a-f0-9]{40}$/.test(existing.blob) || data !== JSON.stringify({ ...record, blob: existing.blob })) {
+      throw new Error("Conflicting proof");
+    }
+    return existing.blob;
+  }
+  const result = await call(path, { message: "radar: authorize one review event", branch: "main",
+    content: encode(JSON.stringify({ ...record, blob: current })) });
+  if (!/^[a-f0-9]{40}$/.test(result.commit?.sha)) throw new Error("Unconfirmed proof");
+  return current;
+}
+
+export async function deliver(storage, env, id, save = authorize) {
   const e = await storage.transaction(async tx => {
     const item = await tx.get(eventKey(id));
     if (!item || !["ready", "retry"].includes(item.state) || item.next > Date.now()) return null;
@@ -134,6 +172,7 @@ export async function deliver(storage, env, id, save = archive) {
       return null;
     }
     item.state = "archiving";
+    item.revision ??= env.REVISION.id;
     item.started = Date.now();
     await tx.put(eventKey(id), item);
     return item;
@@ -149,8 +188,7 @@ export async function deliver(storage, env, id, save = archive) {
     await storage.put(eventKey(id), e);
     return "archive-error";
   }
-  const payload = { kind: "radar_cloud_hit_v1", event_id: id, source: e.source, generation: e.generation,
-    detected_at: new Date(e.detected).toISOString(), radar_file: dailyPath(e), lines: [line(e)] };
+  const payload = bodyFor(e);
   const proof = await digest(JSON.stringify(payload));
   const status = await storage.transaction(async tx => {
     const active = await tx.get(eventKey(id));

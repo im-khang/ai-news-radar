@@ -174,6 +174,31 @@ test("shared REST cooldown suppresses enrichment and a read credential never fol
   assert.deepEqual(calls, [true, false, false]);
 });
 
+test("a cold restart retains unresolved metadata and resumes after the recorded reset", async t => {
+  const storage = memory({ "api-retry": now + 300000 });
+  const state = {};
+  const keys = Array.from({ length: 6 }, (_, i) => "org/model-" + i);
+  t.mock.method(globalThis, "fetch", async url => {
+    if (url === sources["github-trending"].url) {
+      return new Response(keys.map(k => '<article><h2><a href="/' + k +
+        '"></a></h2><p class="col-9">AI repository</p></article>').join(""));
+    }
+    return Response.json({ full_name: url.split("/repos/")[1], topics: ["AI"], created_at: stamp(now) },
+      { headers: { "x-ratelimit-remaining": "45" } });
+  });
+  const s = sources["github-trending"];
+  const first = await collect(s, state, now, storage);
+  assert.equal(first.metrics.unverified, 6);
+  assert.equal(first.metrics.requests, 1);
+  const restored = structuredClone(state);
+  assert.deepEqual(Object.keys(restored.pendingMeta), keys);
+  const later = await collect(s, restored, now + 301000, storage);
+  assert.equal(later.metrics.unverified, 0);
+  assert.equal(later.metrics.requests, 7);
+  assert.deepEqual(Object.keys(restored.metadata), keys);
+  assert.equal((await collect(s, restored, now + 600000, storage)).metrics.requests, 1);
+});
+
 test("restores from independent sealed copy, refuses overwrite and repeated scheduled delivery", async () => {
   const legacy = memory(Object.fromEntries(Object.keys(feeds).map(k => ["cursor:" + k, { baseline: now, queue: [] }])));
   const separate = memory(), storage = memory();

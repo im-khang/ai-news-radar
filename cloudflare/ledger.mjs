@@ -122,6 +122,11 @@ async function commit(storage, key, state, events) {
   const persisted_at = new Date().toISOString();
   for (const e of events) {
     if (!accepted.includes(e.event_id)) continue;
+    await storage.transaction(async tx => {
+      const name = "event:" + e.event_id;
+      const current = await tx.get(name);
+      if (current && !current.persisted_at) await tx.put(name, { ...current, persisted_at });
+    });
     console.log(JSON.stringify({ source: e.source, event_id: e.event_id, source_at: e.item.published,
       detected_at: new Date(e.detected).toISOString(), persisted_at, generation: e.generation }));
   }
@@ -143,7 +148,7 @@ export async function scan(storage, key, scheduled, generation, env) {
   if (JSON.stringify(state) !== before || events.length) {
     state.last = scheduled;
     await commit(storage, name, state, events);
-    metrics.writes = 1 + events.length * 2;
+    metrics.writes = 1 + events.length * 3;
   }
   return metrics;
 }
