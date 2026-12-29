@@ -5,7 +5,7 @@
       "date": "2026-12-29"
     }
   },
-  "last_webhook_at": "2026-12-29T15:32:06Z",
+  "last_webhook_at": "2026-12-29T15:48:00Z",
   "sent_stories": {
     "t:0x0funky agent sprite forge agent skills that turn a request into 2d game art characters moves maps and now whole games you can play in the browser": "2026-12-29T08:21:10Z",
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
@@ -227,6 +227,7 @@
     "u:https://huggingface.co/inclusionAI/Ling-3.3-flash": "2026-12-29T08:21:10Z",
     "u:https://huggingface.co/neuphonic/neutts-mini-1": "2026-12-29T08:21:10Z",
     "u:https://huggingface.co/spaces/PGausL/Qwen-Image-Edit-Rapid-AIO-Loras-Experimental": "2026-12-29T08:21:10Z",
+    "u:https://huggingface.co/spaces/Tbill7787/wan2-2-i2v-v3jm": "2026-12-29T15:48:00Z",
     "u:https://huggingface.co/spaces/Zenx122/Krea2T-Revamped": "2026-12-29T12:38:10Z",
     "u:https://huggingface.co/spaces/gabrielpor/pi-H3ROS": "2026-12-29T08:21:10Z",
     "u:https://huggingface.co/spaces/neuphonic/neutts-mini-1": "2026-12-29T08:21:10Z",
@@ -2743,6 +2744,7 @@
         "https://huggingface.co/spaces/PGausL/Qwen-Image-Edit-Rapid-AIO-Loras-Experimental": "2026-05-19T19:14:48Z",
         "https://huggingface.co/spaces/Poij3012/Myspace": "2026-12-10T10:30:20Z",
         "https://huggingface.co/spaces/Ridinthatjawn/Wan_2.2_I2V_14B_Custom_Lora": "2026-10-12T17:24:52Z",
+        "https://huggingface.co/spaces/Tbill7787/wan2-2-i2v-v3jm": "2026-12-14T00:49:39Z",
         "https://huggingface.co/spaces/Zenx122/Krea2T-Revamped": "2026-12-15T13:03:54Z",
         "https://huggingface.co/spaces/facebook/ActionMeshV2": "2026-12-10T11:37:59Z",
         "https://huggingface.co/spaces/gabrielpor/pi-H3ROS": "2026-10-27T18:41:02Z",
