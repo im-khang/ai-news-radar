@@ -5,7 +5,7 @@
       "date": "2026-12-29"
     }
   },
-  "last_webhook_at": "2026-12-29T09:49:36Z",
+  "last_webhook_at": "2026-12-29T10:07:07Z",
   "sent_stories": {
     "t:0x0funky agent sprite forge agent skills that turn a request into 2d game art characters moves maps and now whole games you can play in the browser": "2026-12-29T08:21:10Z",
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
@@ -20,6 +20,7 @@
     "t:ai s gift to workers in 2027 could be more security holes to patch": "2026-12-29T08:21:10Z",
     "t:ainews agent oversight at openai eim 1 anthropic and thinking machines": "2026-12-24T08:10:19Z",
     "t:ainews declaude developer sentiment toward anthropic hits a new low as ant passes 2 trillion": "2026-12-29T08:21:10Z",
+    "t:amazon s health ai points out potential security flaws in its own code": "2026-12-29T10:07:07Z",
     "t:anthropic faces criticism over hidden data collection in claude apps": "2026-12-29T08:21:10Z",
     "t:anthropic requires claude grant applicants to waive claims over similar independent research": "2026-12-24T11:28:22Z",
     "t:anthropic s ai models could get better at evading oversight ai safety researchers warn": "2026-12-23T16:08:11Z",
@@ -254,6 +255,7 @@
     "u:https://techcrunch.com/2026/12/28/when-openai-ships-your-roadmap-5-lessons-for-ai-founders-in-2027": "2026-12-29T08:21:10Z",
     "u:https://tej.as/blog/ai-doubles-your-iq": "2026-12-29T08:21:10Z",
     "u:https://the-decoder.com/ai-agents-and-ai-assisted-peer-reviews-are-standardizing-statistical-methods-across-science": "2026-12-29T08:21:10Z",
+    "u:https://the-decoder.com/amazons-health-ai-points-out-potential-security-flaws-in-its-own-code": "2026-12-29T10:07:07Z",
     "u:https://the-decoder.com/anthropic-faces-criticism-over-hidden-data-collection-in-claude-apps": "2026-12-29T08:21:10Z",
     "u:https://the-decoder.com/anthropic-requires-claude-grant-applicants-to-waive-claims-over-similar-independent-research": "2026-12-24T11:28:22Z",
     "u:https://the-decoder.com/anthropics-shadow-company-of-ai-agents-shows-just-how-weird-the-future-of-work-could-get": "2026-12-23T20:27:50Z",
@@ -7140,7 +7142,8 @@
         "https://the-decoder.com/?p=44917": "2026-12-28T15:14:57Z",
         "https://the-decoder.com/?p=44923": "2026-12-28T15:38:17Z",
         "https://the-decoder.com/?p=44927": "2026-12-28T18:41:12Z",
-        "https://the-decoder.com/?p=44934": "2026-12-29T09:35:14Z"
+        "https://the-decoder.com/?p=44934": "2026-12-29T09:35:14Z",
+        "https://the-decoder.com/?p=44945": "2026-12-29T10:01:39Z"
       }
     },
     "thursdai": {
