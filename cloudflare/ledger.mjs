@@ -1,4 +1,4 @@
-import { clean, local, registry, sources, stamp, video } from "./sources.mjs";
+import { clean, local, placeholder, registry, sources, stamp, video } from "./sources.mjs";
 import { collect, resolveLinks } from "./collect.mjs";
 import { releases } from "./radar.mjs";
 
@@ -154,7 +154,7 @@ export async function captureRelease(storage, key, { event, data, eligible }, ge
   const title = clean(data.name || event.tag);
   const item = { id, url: data.html_url, title, published: event.published_at };
   if (video([title, item.url, data.body].join(" "))) item.has_video = true;
-  if (!eligible) item.webhook_exclude = "ineligible_release";
+  if (!eligible || placeholder(title, item.url, data.body)) item.webhook_exclude = "ineligible_release";
   const e = await makeEvent(sources[key], item, Date.parse(event.detected_at), event.event_id, generation);
   await commit(storage, null, null, [e]);
 }

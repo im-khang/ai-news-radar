@@ -51,17 +51,16 @@ export class Radar extends DurableObject {
         out[key].ms = Date.now() - start;
       }
     }));
-    console.log(JSON.stringify({ tick: scheduled, results: out }));
-    return Object.values(out).some(m => m.status === "failed") ? "failed" : "complete";
+    return out;
   }
 
-  async process(owner) {
+  async process(owner, priorityOnly) {
     const storage = this.ctx.storage;
     if (this.busy.has("outbox")) return "busy";
     this.busy.add("outbox");
     try {
       if ((await storage.get("authority"))?.revision !== owner.revision) return "retired";
-      return { outbox: await flush(storage, this.env, owner), bytes: storage.sql.databaseSize,
+      return { outbox: await flush(storage, this.env, owner, priorityOnly), bytes: storage.sql.databaseSize,
         unknown: (await storage.list({ prefix: "unknown:", limit: 100 })).size };
     } finally {
       this.busy.delete("outbox");
@@ -82,10 +81,17 @@ export default {
     const fast = Promise.allSettled(priority.map(run));
     const early = await fast;
     const other = Promise.allSettled(broad.map(run));
-    const releasesDone = await radar.process(owner);
-    const results = [...early, ...await other];
-    const rest = await radar.process(owner);
-    const errors = results.filter(r => r.status === "rejected" || r.value !== "complete").length;
+    const releasesDone = await radar.process(owner, true);
+    const batches = [...early, ...await other];
+    const rest = await radar.process(owner, false);
+    // A live tail can sample individual RPCs. Retain an auditable result for
+    // every due source in the cron event, including rejected batches.
+    const results = {};
+    [...priority, ...broad].forEach((group, index) => {
+      for (const key of group) results[key] = batches[index].value?.[key] ?? { status: "failed", ms: 0 };
+    });
+    console.log(JSON.stringify({ tick: scheduled, results }));
+    const errors = Object.values(results).filter(m => m.status === "failed").length;
     console.log(JSON.stringify({ tick: scheduled, coverage: broad.flat().length + Object.keys(releases).length,
       mode: owner.mode, generation: owner.generation, base: registry.sha.slice(0, 12),
       errors, releasesDone, rest }));

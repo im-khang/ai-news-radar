@@ -208,10 +208,11 @@ export async function reconcile(storage, env) {
   });
 }
 
-export async function flush(storage, env, owner) {
+export async function flush(storage, env, owner, priorityOnly = false) {
   const queued = [...(await storage.list({ prefix: "pending:", limit: 64 })).keys()].map(k => k.slice(8));
   if (!queued.length) return {};
-  const events = [...(await storage.get(queued.map(eventKey))).values()];
+  const events = [...(await storage.get(queued.map(eventKey))).values()]
+    .filter(e => !priorityOnly || e.event_id.startsWith("github:"));
   const history = await storage.get(historyKey(owner.generation)) ?? {};
   const at = Date.now();
   const candidates = events.filter(e => !e.state && e.generation === owner.generation);
