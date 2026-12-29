@@ -5,7 +5,7 @@
       "date": "2026-12-29"
     }
   },
-  "last_webhook_at": "2026-12-29T10:07:07Z",
+  "last_webhook_at": "2026-12-29T10:19:57Z",
   "sent_stories": {
     "t:0x0funky agent sprite forge agent skills that turn a request into 2d game art characters moves maps and now whole games you can play in the browser": "2026-12-29T08:21:10Z",
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
@@ -14,6 +14,7 @@
     "t:a sonnet for another machine openai s full report on its eim 1 agents": "2026-12-24T04:22:26Z",
     "t:agent wechat v4 18 open source wechat client for ai agents adds clawbot chats": "2026-12-29T08:21:10Z",
     "t:ai agents and ai assisted peer reviews are standardizing statistical methods across science": "2026-12-29T08:21:10Z",
+    "t:ai coding agents work better and cheaper when you fire their boss microsoft tests suggest": "2026-12-29T10:19:57Z",
     "t:ai doubles the iq you bring to it": "2026-12-29T08:21:10Z",
     "t:ai is making everything sound the same": "2026-12-29T08:21:10Z",
     "t:ai media in 2026 the rise of ai entertainment and interactive worlds": "2026-12-29T08:21:10Z",
@@ -98,6 +99,7 @@
     "t:openai releases gpt 6 2 cyber 82 7 on exploitbench plus": "2026-12-24T06:18:08Z",
     "t:openai resumes testing model that wrote poetry and held a wedding": "2026-12-24T10:52:31Z",
     "t:openai s codex cloud brings live previews of iphone and ipad apps to your browser": "2026-12-29T09:39:36Z",
+    "t:opencode 2 7 0 code mode scripts can call the opencode api and fetch": "2026-12-29T10:19:57Z",
     "t:opencode native 0 1 0 preview 9": "2026-12-23T17:55:31Z",
     "t:opendatalab mineru transforms complex documents like pdfs and office docs into llm ready markdown json for your agentic workflows": "2026-12-29T08:21:10Z",
     "t:palo alto networks to acquire terra security to tackle ai security threats": "2026-12-24T03:51:46Z",
@@ -138,6 +140,7 @@
     "u:https://ai-tldr.dev/releases/1littlecoder-neutts-mini-1-local-tts-dec23": "2026-12-24T00:26:45Z",
     "u:https://ai-tldr.dev/releases/adrian-krebs-hn-lab-sentiment": "2026-12-23T21:43:59Z",
     "u:https://ai-tldr.dev/releases/anomalyco-blood-0-0-26": "2026-12-29T08:21:10Z",
+    "u:https://ai-tldr.dev/releases/anomalyco-opencode-2-7-0": "2026-12-29T10:19:57Z",
     "u:https://ai-tldr.dev/releases/anthropic-declaude-research-theft-claims": "2026-12-29T08:21:10Z",
     "u:https://ai-tldr.dev/releases/anthropic-golden-library-quantum-topology": "2026-12-23T22:24:18Z",
     "u:https://ai-tldr.dev/releases/anthropic-schema-enforcement-failed-stop-reason": "2026-12-23T16:03:14Z",
@@ -255,6 +258,7 @@
     "u:https://techcrunch.com/2026/12/28/when-openai-ships-your-roadmap-5-lessons-for-ai-founders-in-2027": "2026-12-29T08:21:10Z",
     "u:https://tej.as/blog/ai-doubles-your-iq": "2026-12-29T08:21:10Z",
     "u:https://the-decoder.com/ai-agents-and-ai-assisted-peer-reviews-are-standardizing-statistical-methods-across-science": "2026-12-29T08:21:10Z",
+    "u:https://the-decoder.com/ai-coding-agents-work-better-and-cheaper-when-you-fire-their-boss-microsoft-tests-suggest": "2026-12-29T10:19:57Z",
     "u:https://the-decoder.com/amazons-health-ai-points-out-potential-security-flaws-in-its-own-code": "2026-12-29T10:07:07Z",
     "u:https://the-decoder.com/anthropic-faces-criticism-over-hidden-data-collection-in-claude-apps": "2026-12-29T08:21:10Z",
     "u:https://the-decoder.com/anthropic-requires-claude-grant-applicants-to-waive-claims-over-similar-independent-research": "2026-12-24T11:28:22Z",
@@ -394,6 +398,7 @@
         "https://ai-tldr.dev/releases/aimar00-openfrontier-10k/": "2026-12-25T02:04:19Z",
         "https://ai-tldr.dev/releases/alex-balashov-getting-started-with-open-models/": "2026-12-24T22:03:46Z",
         "https://ai-tldr.dev/releases/anomalyco-blood-0-0-26/": "2026-12-29T07:36:18Z",
+        "https://ai-tldr.dev/releases/anomalyco-opencode-2-7-0/": "2026-12-29T10:03:46Z",
         "https://ai-tldr.dev/releases/anthropic-aligning-claude-reports/": "2026-12-22T02:04:31Z",
         "https://ai-tldr.dev/releases/anthropic-claude-3d-builds/": "2026-12-21T20:49:07Z",
         "https://ai-tldr.dev/releases/anthropic-claude-code-2-1-354/": "2026-12-21T20:03:32Z",
@@ -7143,6 +7148,7 @@
         "https://the-decoder.com/?p=44923": "2026-12-28T15:38:17Z",
         "https://the-decoder.com/?p=44927": "2026-12-28T18:41:12Z",
         "https://the-decoder.com/?p=44934": "2026-12-29T09:35:14Z",
+        "https://the-decoder.com/?p=44936": "2026-12-29T10:16:13Z",
         "https://the-decoder.com/?p=44945": "2026-12-29T10:01:39Z"
       }
     },
