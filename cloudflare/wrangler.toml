@@ -1,0 +1,41 @@
+name = "ai-news-radar-observer"
+main = "worker.mjs"
+compatibility_date = "2026-04-01"
+workers_dev = false
+preview_urls = false
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+DISPATCH_ENABLED = "false"
+AUTHORITY = "shadow"
+GENERATION = "0"
+ACTIVATE_AT_UTC = ""
+HANDOFF_SHA = ""
+RECEIPT_FROM_UTC = ""
+RECEIPT_UNTIL_UTC = ""
+
+[observability]
+redact_query_string = true
+
+[observability.traces]
+enabled = false
+
+[observability.logs]
+enabled = true
+invocation_logs = false
+
+[[durable_objects.bindings]]
+name = "RADAR"
+class_name = "Radar"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Radar"]
+
+[build]
+command = "python3 -B registry.py"
+
+[version_metadata]
+binding = "REVISION"
