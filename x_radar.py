@@ -267,7 +267,12 @@ def scheduled(state, history, session, now):
     require(len(rows) == 1)
     run = rows[0]
     require(run["automationId"] == state.setup["automation"] and run["trigger"] == "scheduled")
-    require(run["status"] == "running" and isinstance(run["id"], str) and run["id"])
+    require(run["status"] in ("running", "dispatched") and run["sessionKind"] == "chat")
+    require(not any(run.get(k) is not None for k in ("completedAt", "endedAt", "error", "outputSnapshot", "event")))
+    require(type(run["runNumber"]) is int and run["runNumber"] > 0)
+    require(sum(r.get("runNumber") == run["runNumber"] for r in history) == 1)
+    require(type(run["dispatchedAt"]) is int and run["startedAt"] <= run["dispatchedAt"] <= now * 1000)
+    require(isinstance(run["id"], str) and run["id"])
     require(sum(r.get("id") == run["id"] for r in history) == 1)
     require(type(run["scheduledFor"]) is int and 0 <= run["startedAt"] - run["scheduledFor"] < 60000)
     check = run["precheckResult"]
@@ -283,14 +288,15 @@ def scheduled(state, history, session, now):
     return token, run["id"]
 
 
-def take(state, history, session, deadline):
+def take(state, history, session, deadline, refresh=None):
     token, run = scheduled(state, history, session, time.time())
     if state.shared:
         sys.path.insert(0, str(ROOT / "cloudflare"))
         from intake import verify_binding
         require(state.shared["RADAR_AUTOMATION_ID"] == state.setup["automation"])
         verify_binding(state.shared)
-    received_ms = next(r["precheckResult"]["completedAt"] for r in history if r.get("id") == run)
+    selected = next(r for r in history if r.get("id") == run)
+    received_ms = selected["precheckResult"]["completedAt"]
     event = state.wakes[token]
     shared = safely(source.main_keys, deadline)
     require(shared is not None)
@@ -314,7 +320,16 @@ def take(state, history, session, deadline):
         if state.shared:
             from verify_hit import claim_x
             try:
-                claim_x(checked, state.shared)
+                def guard():
+                    verify_binding(state.shared)
+                    latest = refresh()
+                    require(scheduled(state, latest, session, time.time()) == (token, run))
+                    current = next(r for r in latest if r.get("id") == run)
+                    require(all(current[k] == selected[k] for k in
+                                ("runNumber", "scheduledFor", "startedAt", "dispatchedAt", "precheckResult")))
+
+                require(callable(refresh))
+                claim_x(checked, state.shared, guard=guard)
             except FileExistsError:
                 excluded.append(ident)
                 continue
@@ -350,7 +365,11 @@ def main(args):
             print(result)
         elif args == ["take"]:
             session = os.environ["ORCA_AGENT_SESSION_ID"].removeprefix("orca_session_id:")
-            print(json.dumps(take(state, history(state.setup["automation"]), session, deadline)))
+
+            def refresh():
+                return history(state.setup["automation"])
+
+            print(json.dumps(take(state, refresh(), session, deadline, refresh)))
         elif args == ["health"]:
             print(json.dumps({"active": state.active(time.time()), "started": state.started,
                               "until": state.started + TERM if state.started else None, "stopped": state.stopped,

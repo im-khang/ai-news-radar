@@ -1,4 +1,5 @@
 """Local radar-hit adapter. No request input, webhook URL or publication client."""
+import time
 import json
 import os
 import re
@@ -32,7 +33,7 @@ def verify_binding(policy, read=local):
     return hook, automation
 
 
-def select(policy, read=local, *, retired=False):
+def select(policy, read=local, *, retired=False, now=None):
     hook, automation = verify_binding(policy, read)
     session = policy["RADAR_RETIRED_SESSION" if retired else "ORCA_AGENT_SESSION_ID"].removeprefix("orca_session_id:")
     require(session)
@@ -42,9 +43,14 @@ def select(policy, read=local, *, retired=False):
         require(run["status"] in ("completed", "failed") and run["id"] == policy["RADAR_RUN_ID"])
         require(str(run["runNumber"]) == policy["RADAR_RUN_NUMBER"])
     else:
-        require(run["status"] == "running")
+        require(run["status"] in ("running", "dispatched") and run["sessionKind"] == "chat")
+        require(not any(run.get(k) is not None for k in ("completedAt", "endedAt", "error", "outputSnapshot")))
+        current = (now.timestamp() if now else time.time()) * 1000
+        require(type(run["startedAt"]) is int and type(run["dispatchedAt"]) is int)
+        require(run["startedAt"] <= run["dispatchedAt"] <= current)
+        require(run["triggeredBy"] == {"source": "webhook", "event": "call"})
     require(run["trigger"] == "event" and run["automationId"] == automation)
-    require(run["id"] and type(run["runNumber"]) is int and run["runNumber"] > 0)
+    require(isinstance(run["id"], str) and run["id"] and type(run["runNumber"]) is int and run["runNumber"] > 0)
     require(sum(r["id"] == run["id"] or r["runNumber"] == run["runNumber"] for r in runs) == 1)
     args = ("webhooks", "calls", "--hook", hook)
     calls = result(read(*args))["calls"]
@@ -55,15 +61,30 @@ def select(policy, read=local, *, retired=False):
     require(re.fullmatch("call_[a-zA-Z0-9_-]+", ident) and sum(c["callId"] == ident for c in calls) == 1)
     if retired:
         require(ident == policy["RADAR_CALL_ID"] and str(ms) == policy["RADAR_RECEIVED_MS"])
-    pins = dict(policy, RADAR_CALL_ID=ident, RADAR_RECEIVED_MS=str(ms))
+    else:
+        event = run["event"]
+        require(call["state"] in ("started", "running"))
+        require(event["source"] == "webhook" and event["event"] == "call")
+        require(event["webhook"]["hookId"] == hook and event["webhook"]["callId"] == event["key"] == ident)
+        require(event["occurredAt"] == run["scheduledFor"] == ms and current - ms <= 300000)
+    pins = dict(policy, RADAR_CALL_ID=ident, RADAR_RECEIVED_MS=str(ms),
+                RADAR_RUN_ID=run["id"], RADAR_RUN_NUMBER=str(run["runNumber"]))
     raw = read(*args, "--call", ident)
     normalize(raw, pins, True)
+    if not retired:
+        require((now.timestamp() if now else time.time()) * 1000 - ms <= 300000)
     return raw, pins
 
 
 def intake(policy, action, cli=local, **dependencies):
     require(policy["RADAR_PROOF_MODE"] == "durable-v2" and action in ("inspect", "sync", "review"))
-    raw, pins = select(policy, cli)
+    raw, pins = select(policy, cli, now=dependencies.get("now"))
+
+    def guard():
+        latest, current = select(policy, cli, now=dependencies.get("now"))
+        require(current == pins and normalize(latest, current, True) == normalize(raw, pins, True))
+
+    dependencies["guard"] = guard
     if action == "inspect":
         return process(raw, pins, "verify", **dependencies)
     require(process(raw, pins, "sync", **dependencies) == "synced")

@@ -143,7 +143,7 @@ A single coordinated consumer may run `--claim` only after sync. It repeats inde
 
 ### Pinned event adapter
 
-Pin RADAR_HOOK_ID, RADAR_AUTOMATION_ID and the exact RADAR_AUTOMATION_NAME independently for the local marketing bot. Use radar-cloudflare after the rename and radar-hit on rollback. Keep both IDs unchanged and verify the hook key generation before reopening. Missing names fail closed. Require the running event session and the filter above, plus absence of body.hit.lines[1], body.lines and body.radar_file. The [adapter](../cloudflare/intake.py) selects exactly one matching run and call from authenticated lists, compares both IDs, the run number and receipt milliseconds, then processes the original detail. Use an approved absolute interpreter and pinned directory.
+Pin RADAR_HOOK_ID, RADAR_AUTOMATION_ID and the exact RADAR_AUTOMATION_NAME independently for the local marketing bot. Use radar-cloudflare after the rename and radar-hit on rollback. Keep both IDs unchanged and verify the hook key generation before reopening. Missing names fail closed. Require the active event session and the filter above, plus absence of body.hit.lines[1], body.lines and body.radar_file. The [adapter](../cloudflare/intake.py) selects exactly one matching run and call from authenticated lists, compares both IDs, the run number and receipt milliseconds, then processes the original detail. Use an approved absolute interpreter and pinned directory.
 
 ```sh
 /opt/homebrew/bin/python3 -E -s -B "$RADAR_TOOLS/cloudflare/intake.py" inspect
@@ -190,6 +190,12 @@ RADAR_LOCAL_SYNC=approved /opt/homebrew/bin/python3 -E -s -B "$RADAR_TOOLS/cloud
 ```
 
 Expect synced only. The reader queries the authenticated backup object directly. It never accepts a webhook-supplied snapshot. After a lost Contents response repeat with the same pins and preimage. The adapter only reads back once a preimage exists. Keep the lock closed on ambiguity. Compare the independent sync receipt and recorded disposition against the identical seal with --reconcile then --export-state. An excluded decision requires separate evidence, never infer it from sync. No human review is authorized by recovery.
+
+### Live session checks and paused calls
+
+A local chat run can be dispatched or running. Intake checks the current session, unique run ID and number, webhook event and server call against the live Marketing binding. It allows five minutes from server receipt for the active session. This is separate from publication latency. Recheck the selected call before Contents PUT and before journal append. A stopped session can leave an unsynced preimage. Inspect it before recovery and never blindly retry. Scheduled X review rechecks the live binding and the same scheduled wake under the claim lock. Neither path accepts a completed session for live review.
+
+For the eight unmatched attempts during the pause, use registry.inspect_paused only offline with an independently retained record_hash of the entire private proposal. Include the seven paused call IDs as a separate set, never pair by timestamp. Each attempt retains the delivery and event IDs, record hash, reservation time and accepted status. Keep the original journal, seen state and sealed records intact. This report always blocks export. It cannot attest absence, authorize a write or grant review. A separate decision and verified evidence are still required.
 
 ### Offline gap rehearsal
 

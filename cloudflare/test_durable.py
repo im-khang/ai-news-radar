@@ -184,11 +184,38 @@ class DurableTests(unittest.TestCase):
         self.assertEqual(self.root.stat().st_mode & 0o777, 0o700)
         self.assertTrue(all(p.stat().st_mode & 0o777 == 0o600 for p in self.root.iterdir()))
 
+    def test_paused_inventory_never_authorizes_export(self):
+        policy = dict(self.policy, RADAR_HOOK_ID="wh_test", RADAR_AUTOMATION_ID="auto")
+        packet = dict(start="2026-12-29T10:59:00Z", end="2026-12-29T11:03:00Z",
+                      generation=3, revision="approved", hook="wh_test", automation="auto",
+                      paused=[f"call_{i}" for i in range(7)], attempts=[
+                          dict(delivery=f"00000000-0000-4000-8000-{i:012d}", event="radar:" + f"{i:064x}",
+                               record=f"{i:064x}", sent="2026-12-29T11:02:00Z", status="accepted")
+                          for i in range(8)])
+        pin = gate.record_hash(packet)
+        before = (self.root / "claims.jsonl").read_bytes()
+        audit = registry.inspect_paused(packet, pin, policy)
+        self.assertFalse(audit["ready"])
+        self.assertEqual(len(audit["unmatched"]), 8)
+        for change in (dict(status="unknown"), dict(sent=packet["end"]), dict(record="0"*64),
+                       dict(event=packet["attempts"][1]["event"])):
+            with patch.dict(packet["attempts"][2], change), self.assertRaises(ValueError):
+                registry.inspect_paused(packet, pin, policy)
+        for key in ("generation", "revision", "hook", "automation"):
+            bad = dict(packet, **{key: "other"})
+            with self.assertRaises(ValueError):
+                registry.inspect_paused(bad, gate.record_hash(bad), policy)
+        self.assertEqual(before, (self.root / "claims.jsonl").read_bytes())
+
     def test_adapter_rejects_ambiguous_run_then_syncs_and_claims(self):
         self.policy.update(ORCA_AGENT_SESSION_ID="session", RADAR_AUTOMATION_ID="auto", RADAR_HOOK_ID="wh_test", RADAR_AUTOMATION_NAME="radar-hit")
         hook = {'hookId': "wh_test", 'automationId': "auto", 'automationName': "radar-hit", 'state': "live"}
         run = {'id': "run", 'automationId': "auto", 'trigger': "event", 'chatSessionId': "session",
-                   'runNumber': 7, 'startedAt': self.ms + 5, 'status': "running"}
+                   'runNumber': 7, 'startedAt': self.ms + 5, 'status': "dispatched", 'sessionKind': 'chat',
+                   'scheduledFor': self.ms, 'dispatchedAt': self.ms + 6,
+                   'triggeredBy': {'source':'webhook','event':'call'},
+                   'event': {'source':'webhook','event':'call','occurredAt':self.ms,'key':'call_123',
+                             'webhook':{'callId':'call_123','hookId':'wh_test'}}}
         call = {'callId': "call_123", 'receivedAt': self.ms, 'runId': "run", 'runNumber': 7, 'state': "running"}
         calls = [call]
         detail = {"receivedAt": self.ms, "body": {"kind": "json", "value": self.wire}}
@@ -214,11 +241,27 @@ class DurableTests(unittest.TestCase):
                 execute()
         with patch.dict(run, chatSessionId="other"), self.assertRaises(ValueError):
             execute()
+        for bad in ({"status":"completed"}, {"trigger":"scheduled"}, {"completedAt":self.ms+7},
+                    {"event":{**run["event"], "key":"other"}}, {"sessionKind":"terminal"}):
+            with patch.dict(run, bad), self.assertRaises(ValueError):
+                execute()
         calls.append(call)
         with self.assertRaises(ValueError):
             execute()
         calls.pop()
         self.assertEqual(self.archive.writes, 0)
+        with patch.dict(call, state="paused"), self.assertRaises(ValueError):
+            execute()
+        with patch.dict(run, dispatchedAt=self.ms+5000), self.assertRaises(ValueError):
+            execute()
+        with patch.dict(run, status="dispatched"):
+            def finish_before_claim(*args):
+                self.archive.put(*args)
+                run["status"] = "completed"
+
+            with self.assertRaises(ValueError):
+                intake.intake(self.policy, "review", cli, get=self.archive.get, now=self.now,
+                              read=self.read, put=finish_before_claim)
         self.assertEqual(execute()["status"], "claimed")
         with self.assertRaises(FileExistsError):
             execute()

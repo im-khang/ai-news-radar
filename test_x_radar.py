@@ -106,7 +106,7 @@ class IntakeTests(unittest.TestCase):
         return self.scan()
 
     def history(self, token):
-        return [{"trigger": "scheduled", "status": "running", "id": "job", "automationId": "checked",
+        return [{"trigger": "scheduled", "status": "dispatched", "sessionKind": "chat", "runNumber": 42, "dispatchedAt": NOW*1000, "id": "job", "automationId": "checked",
                  "chatSessionId": "current", "startedAt": (NOW-3)*1000, "scheduledFor": (NOW-35)*1000,
                  "precheckResult": {
                      "command": "local-check", "timedOut": False, "stdoutTruncated": False, "exitCode": 0,
@@ -484,8 +484,11 @@ class IntakeTests(unittest.TestCase):
                         radar.take(state, rows, "current", DEADLINE)
                     self.assertTrue(state.pending)
                 proc.return_value.stdout = json.dumps({"ok": True, "result": {"hooks": [hook]}}).encode()
-                with patch("verify_hit.claim_x") as claim:
-                    radar.take(state, rows, "current", DEADLINE)
+                with patch("verify_hit.claim_x", side_effect=lambda *args, guard: guard()) as claim:
+                    with self.assertRaises(ValueError):
+                        radar.take(state, rows, "current", DEADLINE, lambda: [{**rows[0], "status":"completed"}])
+                    claim.reset_mock()
+                    radar.take(state, rows, "current", DEADLINE, lambda: rows)
                     with self.assertRaises(ValueError):
                         radar.take(state, rows, "current", DEADLINE)
                     claim.assert_called_once()
@@ -520,6 +523,7 @@ class IntakeTests(unittest.TestCase):
         seen = self.history(token)
         seen[0]["scheduledFor"] += 60000
         seen[0]["startedAt"] += 60000
+        seen[0]["dispatchedAt"] += 60000
         seen[0]["precheckResult"]["startedAt"] += 60000
         seen[0]["precheckResult"]["completedAt"] += 60000
         with journal.locked(self.root) as state:

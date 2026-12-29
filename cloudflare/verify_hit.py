@@ -269,7 +269,7 @@ def available(claims, keys, stories, instant):
             raise FileExistsError("held")
 
 
-def claim_x(item, policy, now=None):
+def claim_x(item, policy, now=None, guard=None):
     """Only for the local scheduled consumer after identity and status readback."""
     from claim_store import append, locked
 
@@ -288,11 +288,15 @@ def claim_x(item, policy, now=None):
         require(0 <= instant.timestamp() - item["created"] <= WINDOW)
         require(not any((root / k).exists() for k in keys))
         available(claims, keys, stories, instant)
+        if guard:
+            guard()
+            instant = now or datetime.now(timezone.utc)
+            require(instant < utc(policy["RADAR_UNTIL_UTC"]))
         append(root, journal, {"kind": "claimed", "keys": sorted(keys), "stories": sorted(stories),
                                "at": instant.isoformat().replace("+00:00", "Z")})
 
 
-def claim(directory, event, policy, mode="cloud", now=None, sync=False, get=read_api, put=None):
+def claim(directory, event, policy, mode="cloud", now=None, sync=False, get=read_api, put=None, guard=None):
     """One append under an exclusive local lock. A crash means hold, never replay."""
     from claim_store import append, locked
     from local_archive import sync_or_check
@@ -320,6 +324,15 @@ def claim(directory, event, policy, mode="cloud", now=None, sync=False, get=read
             available(claims, keys, stories, instant)
         if durable:
             options = {"put": put} if put is not None else {}
+            if guard and sync:
+                from local_archive import put_daily
+
+                def guarded_put(path, update):
+                    guard()
+                    require((now or datetime.now(timezone.utc)) < utc(policy["RADAR_UNTIL_UTC"]))
+                    return (put or put_daily)(path, update)
+
+                options["put"] = guarded_put
             synced = sync_or_check(root, event, policy, sync, get, now=now, **options)
             if sync:
                 return synced
@@ -330,11 +343,15 @@ def claim(directory, event, policy, mode="cloud", now=None, sync=False, get=read
                 require(instant - utc(event["published"]) <= timedelta(days=1))
             else:
                 require(radar.is_fresh_item(event, "date", instant.astimezone(radar.TZ), instant))
+        if guard:
+            guard()
+            instant = now or datetime.now(timezone.utc)
+            require(instant < utc(policy["RADAR_UNTIL_UTC"]))
         append(root, journal, {"kind": "claimed", "keys": sorted(keys), "stories": sorted(stories),
                                    "at": instant.isoformat().replace("+00:00", "Z")})
 
 
-def process(data, policy, action="verify", get=read_api, now=None, read=None, put=None):
+def process(data, policy, action="verify", get=read_api, now=None, read=None, put=None, guard=None):
     """Local entry point. Only server-detail input can enter the review path."""
     require(action in ("verify", "sync", "claim", "archive-only", "inspect-shadow"))
     durable = policy.get("RADAR_PROOF_MODE") == "durable-v2"
@@ -364,7 +381,7 @@ def process(data, policy, action="verify", get=read_api, now=None, read=None, pu
         event["call_id"] = policy["RADAR_CALL_ID"]
     sync = action in ("sync", "archive-only")
     claim(policy["RADAR_CLAIM_DIR"], event, policy, "durable-v2" if durable else "cloud",
-          now=now, sync=sync, get=get, put=put)
+          now=now, sync=sync, get=get, put=put, guard=guard)
     return "synced" if sync else "claimed"
 
 

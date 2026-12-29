@@ -37,6 +37,33 @@ def generate():
             "drop": radar.PAGE_COUNT_DROP_SKIP_LIMIT, "flood": radar.FLOOD_GUARD_MAX_NEW}
 
 
+def inspect_paused(packet, digest, policy):
+    """Offline incident inventory only. Never supply this as export evidence."""
+    from verify_hit import record_hash, require, utc
+
+    require(set(packet) == {"revision", "generation", "hook", "automation", "start", "end", "attempts", "paused"})
+    require(record_hash(packet) == digest)
+    require(packet["revision"] == policy["RADAR_REVISION"] and
+            packet["generation"] == int(policy["RADAR_GENERATION"]) and
+            packet["hook"] == policy["RADAR_HOOK_ID"] and
+            packet["automation"] == policy["RADAR_AUTOMATION_ID"])
+    start, end = utc(packet["start"]), utc(packet["end"])
+    require(start < utc(policy["RADAR_FROM_UTC"]) < end)
+    attempts, paused = packet["attempts"], packet["paused"]
+    require(len(attempts) == len({a["event"] for a in attempts}) ==
+            len({a["delivery"] for a in attempts}) == 8)
+    require(len(paused) == len(set(paused)) == 7)
+    require(all(re.fullmatch(r"call_[A-Za-z0-9_-]+", c) for c in paused))
+    for a in attempts:
+        require(set(a) == {"delivery", "event", "record", "sent", "status"})
+        require(a["status"] == "accepted" and utc(policy["RADAR_FROM_UTC"]) <= utc(a["sent"]) < end)
+        require(re.fullmatch(r"[0-9a-f]{64}", a["record"]))
+        require(re.fullmatch(r"radar:[0-9a-f]{64}", a["event"]))
+        require(re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}", a["delivery"]))
+    return {"ready": False, "issues": ["missing-call-proof"], "digest": digest,
+            "unmatched": sorted(a["delivery"] for a in attempts)}
+
+
 def audit_attempts(cloud, records, start, end, policy, absences):
     """Cross-check final v2 attempts against the locked, independent local journal."""
     from claim_store import locked
