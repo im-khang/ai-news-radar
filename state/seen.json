@@ -5,7 +5,7 @@
       "date": "2026-12-29"
     }
   },
-  "last_webhook_at": "2026-12-29T09:39:36Z",
+  "last_webhook_at": "2026-12-29T09:49:36Z",
   "sent_stories": {
     "t:0x0funky agent sprite forge agent skills that turn a request into 2d game art characters moves maps and now whole games you can play in the browser": "2026-12-29T08:21:10Z",
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
@@ -64,6 +64,7 @@
     "t:google releases gemini helium 1m context at 1 50 7 50": "2026-12-24T06:48:47Z",
     "t:google will ban ai agents from accessing its ad manager platforms starting in january 2027": "2026-12-29T08:21:10Z",
     "t:hn lab sentiment a tracker of how hacker news rates ai labs and models": "2026-12-23T21:43:59Z",
+    "t:how ai agent handoff to human works in elevenagents": "2026-12-29T09:49:36Z",
     "t:how claude code s creator boris cherny changed the way he works with his own tool": "2026-12-24T15:07:36Z",
     "t:how google got gemini back to the frontier a q a with melvin johnson": "2026-12-24T12:24:31Z",
     "t:how hewlett packard enterprise hpe built multicloud financial management with aws quick": "2026-12-23T23:56:18Z",
@@ -176,6 +177,7 @@
     "u:https://blog.dailydoseofds.com/p/your-agent-harness-should-repair-1d4": "2026-12-23T23:25:18Z",
     "u:https://blog.google/products-and-platforms/products/search/new-years-resolutions-tips-2027": "2026-12-29T08:21:10Z",
     "u:https://e2b.dev/resources/firecracker-vs-gvisor-for-ai-agent-sandboxes": "2026-12-24T00:21:43Z",
+    "u:https://elevenlabs.io/blog/ai-human-handoff": "2026-12-29T09:49:36Z",
     "u:https://elevenlabs.io/blog/transcribe-long-audio-video-files": "2026-12-23T18:36:42Z",
     "u:https://emeraldbook.org/news/dec-2526-2": "2026-12-29T08:21:10Z",
     "u:https://engineering.fb.com/2026/12/28/open-source/astryx-building-a-design-system-with-the-community": "2026-12-29T08:21:10Z",
@@ -1984,6 +1986,7 @@
         "https://elevenlabs.io/blog/after-hours-answering-guide": "2026-12-16T12:00:00Z",
         "https://elevenlabs.io/blog/ai-agent-use-cases-banking": "2026-12-17T12:00:00Z",
         "https://elevenlabs.io/blog/ai-csm": "2026-12-10T12:00:00Z",
+        "https://elevenlabs.io/blog/ai-human-handoff": "2026-12-28T12:00:00Z",
         "https://elevenlabs.io/blog/ai-in-fintech": "2026-12-04T12:00:00Z",
         "https://elevenlabs.io/blog/ai-in-payments": "2026-12-07T12:00:00Z",
         "https://elevenlabs.io/blog/build-card-dispute-agent-architect": "2026-12-09T12:00:00Z",
