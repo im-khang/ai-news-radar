@@ -5,7 +5,7 @@
       "date": "2026-12-29"
     }
   },
-  "last_webhook_at": "2026-12-29T12:38:10Z",
+  "last_webhook_at": "2026-12-29T12:43:11Z",
   "sent_stories": {
     "t:0x0funky agent sprite forge agent skills that turn a request into 2d game art characters moves maps and now whole games you can play in the browser": "2026-12-29T08:21:10Z",
     "t:1littlecoder this is the only local text to speech you need in 2027": "2026-12-24T00:26:45Z",
@@ -117,6 +117,7 @@
     "t:sergebulaev linkedin skills claude skills for linkedin 12 claude code and codex skills that write human sounding linkedin posts craft comments that get noticed analyze your feed and build a publishing cadence all from your terminal content engineering by creative content crafts mit": "2026-12-29T08:21:10Z",
     "t:shinyobjectz raea render anything engine tell your ai what to make videos motion graphics 3d and games as react and typescript rendered on your own gpu rust bevy macos linux and windows": "2026-12-29T10:25:55Z",
     "t:show hn tracking hn sentiment on ai labs and their models": "2026-12-23T18:56:44Z",
+    "t:sony updates playstation privacy policy with ai rules users can t opt out of": "2026-12-29T12:43:11Z",
     "t:stablyai orca orca lets you run a fleet of bots with your own subscription e g claude code grok agy codex available on desktop mobile and remote runtime": "2026-12-24T11:02:46Z",
     "t:the great ai freakout is coming": "2026-12-23T15:58:19Z",
     "t:the night sky is not your server farm": "2026-12-24T12:04:54Z",
@@ -237,6 +238,7 @@
     "u:https://marktechpost.com/2026/12/28/what-is-a-token-factory": "2026-12-29T08:21:10Z",
     "u:https://marktechpost.com/2026/12/28/what-is-mcp": "2026-12-29T08:21:10Z",
     "u:https://nobsai.news/p/build-a-website-that-stops-looking": "2026-12-23T17:09:20Z",
+    "u:https://notebookcheck.net/New-PlayStation-Privacy-Policy-lets-Sony-train-AI-on-personal-data-with-no-opt-out.1488073.0.html": "2026-12-29T12:43:11Z",
     "u:https://openai.com/index/animating-worlds": "2026-12-23T17:09:20Z",
     "u:https://producthunt.com/products/21st-dev-the-npm-for-design-engineers": "2026-12-24T08:10:19Z",
     "u:https://producthunt.com/products/all-things-pm-ai-pm-course": "2026-12-29T10:47:55Z",
@@ -2792,7 +2794,8 @@
         "https://news.ycombinator.com/item?id=51086663": "2026-12-28T12:39:41Z",
         "https://news.ycombinator.com/item?id=51091536": "2026-12-28T18:06:20Z",
         "https://news.ycombinator.com/item?id=51098769": "2026-12-29T04:13:21Z",
-        "https://news.ycombinator.com/item?id=51099528": "2026-12-29T05:47:47Z"
+        "https://news.ycombinator.com/item?id=51099528": "2026-12-29T05:47:47Z",
+        "https://news.ycombinator.com/item?id=51102198": "2026-12-29T11:37:46Z"
       }
     },
     "hn-show": {
