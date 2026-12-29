@@ -40,6 +40,11 @@ exit "$radar_rc" """.strip()
 
 def repin(state, root, route, before, shared=None):
     require(before == state.setup["command"] and route in ("combined", "x-only"))
+    if shared is not None:
+        require(set(shared) == {"RADAR_CLAIM_DIR", "RADAR_CLAIM_STORE", "RADAR_REVISION",
+                                "RADAR_GENERATION", "RADAR_FROM_UTC", "RADAR_UNTIL_UTC"})
+        require(all(isinstance(v, str) and v for v in shared.values()))
+        require(Path(shared["RADAR_CLAIM_DIR"]).is_absolute())
     command = state.original if route == "combined" else shlex.join(
         [sys.executable, "-E", "-s", "-B", str(root / "x_radar.py"), "tick"])
     state.append("route", before=before, command=command, route=route, shared=shared)
@@ -350,6 +355,12 @@ def main(args):
             config = source.decode(sys.stdin.buffer.read(16385))
             require(set(config) == {"before", "shared"} and config["shared"])
             repin(state, ROOT, args[1], config["before"], config["shared"])
+        elif args == ["expire-held"]:
+            now = time.time()
+            for token in set(state.assigned.values()):
+                if now - state.wakes[token]["at"] > WINDOW:
+                    ids = [k for k, v in state.assigned.items() if v == token]
+                    state.append("settle", token=token, run=None, accepted=[], excluded=ids)
         elif args == ["switch"]:
             baseline = source.decode(sys.stdin.buffer.read(4096))
             target = source.WATCH if state.authors == source.AUTHORS else source.AUTHORS

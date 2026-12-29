@@ -424,6 +424,45 @@ class IntakeTests(unittest.TestCase):
             self.main.side_effect = None
             self.assertEqual(radar.take(state, self.history(token), "current", DEADLINE)["items"][0]["id"], ID)
 
+    def test_partial_batch_retries_only_unresolved_in_same_session(self):
+        other = {**ITEM, "id": str(int(ID)+1), "quote": False}
+        self.free.side_effect = lambda n, *_: [ITEM, other] if n == OTHER else [{**ITEM, "author": NAME}]
+        self.fx.side_effect = lambda path, _: {"status": status(OTHER, path.split("/")[1])}
+        token = self.scan()
+        original = source.readback
+
+        def unavailable(candidate, deadline):
+            if candidate == other:
+                raise TimeoutError
+            return original(candidate, deadline)
+
+        with journal.locked(self.root) as state, patch.object(source, "readback", side_effect=unavailable):
+            result = radar.take(state, self.history(token), "current", DEADLINE)
+            self.assertEqual([r["id"] for r in result["items"]], [ID])
+            self.assertEqual(list(state.pending), [other["id"]])
+            self.assertNotIn(token, state.taken)
+        self.assertIsNone(self.scan())
+        with journal.locked(self.root) as state:
+            result = radar.take(state, self.history(token), "current", DEADLINE)
+            self.assertEqual([r["id"] for r in result["items"]], [other["id"]])
+            self.assertIn(token, state.taken)
+            self.assertFalse(state.pending)
+
+    def test_rotates_hard_failures_before_quiet_timelines(self):
+        with journal.locked(self.root) as state:
+            state.append("switch", authors=source.WATCH, baseline=dict.fromkeys(source.WATCH, ORIGINAL))
+            state.append("scan", items=[], health={"sama": "fx", "naval": "fx"})
+        self.now += 185
+        self.free.side_effect = lambda n, *_: [] if n in ("naval", "karpathy") else [
+            {**ITEM, "author": n, "created": NOW-500}]
+        self.assertIsNone(self.scan())
+        self.assertEqual(self.submit.call_args.args[0], "karpathy")
+        with journal.locked(self.root) as state:
+            stats = radar.coverage(state, self.now)
+            self.assertTrue(stats["naval"]["warning"])
+            self.assertEqual(stats["naval"]["ratio"], 0.5)
+            self.assertEqual(stats["sama"]["ratio"], 1)
+
     def test_repin_round_trip(self):
         with journal.locked(self.root) as state:
             radar.repin(state, self.root, "x-only", "local-check")

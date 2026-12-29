@@ -520,6 +520,41 @@ class DurableTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 durable_reader.inventory(policy)
 
+    def test_shared_x_quote_races_claim_and_blocks_legacy_after_rollback(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        from x_sources import url_key
+
+        self.execute("sync")
+        url = "https://x.com/sama/status/2137749795133354178"
+        origin = "2137630422595231887"
+        keys = url_key(url) | url_key("https://twitter.com/other/status/" + origin)
+        keys.update(url_key(self.wire["hit"]["lines"][0].split(" | ")[3]))
+        x = {"url": url, "author": "sama", "origin": origin, "id": url.split("/")[-1],
+             "stories": [], "keys": sorted(keys), "created": self.now.timestamp()-1}
+
+        def reserve(fn):
+            try:
+                fn()
+                return True
+            except FileExistsError:
+                return False
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            winners = list(pool.map(reserve, [lambda: gate.claim_x(x, self.policy, self.now),
+                                              lambda: self.execute("claim")]))
+        self.assertEqual(sum(winners), 1)
+        if not winners[0]:
+            x["keys"] = sorted(url_key(url) | {gate.sha256("x:" + origin)})
+            gate.claim_x(x, self.policy, self.now)
+        claim_store.change(self.root, self.store, "locked", 4, "paused")
+        claim_store.change(self.root, self.store, "legacy", 5, "main")
+        policy = dict(self.policy, RADAR_GENERATION="5", RADAR_REVISION="main")
+        for ident in (origin, x["id"]):
+            with self.assertRaises(FileExistsError):
+                gate.claim(self.root, {"source": "hn", "source_id": ident, "title": "Different",
+                                       "url": "https://x.com/i/web/status/" + ident}, policy, "legacy", self.now)
+
     def test_sealed_projection_requires_prior_revision_and_digest(self):
         path = self.root.parent / "sealed"
         data = gate.compact([["controller", {"revision": "old"}], ["article", "Đã lưu"]])
