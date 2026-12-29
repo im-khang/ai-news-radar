@@ -1,9 +1,10 @@
 // Standalone, in-memory test harness for the JS sender → Python reader boundary.
 import { DatabaseSync } from "node:sqlite";
 import { digest } from "./ledger.mjs";
-import { fence, deliver, flush } from "./delivery.mjs";
+import { fence, deliver, flush, reconcile } from "./delivery.mjs";
 import { prepareEvidence } from "./evidence.mjs";
-import { registry } from "./sources.mjs";
+import { releases } from "./radar.mjs";
+import { registry, sources } from "./sources.mjs";
 
 export const time = Date.parse("2026-12-29T11:02:03.123Z");
 
@@ -70,13 +71,14 @@ export async function fixture(exclude = "") {
 export async function example(exclude) {
   const { mock } = await import("node:test");
   mock.timers.enable({ apis: ["Date"], now: time - 10000 });
-  const ctx = await fixture(exclude);
+  const ctx = await fixture(exclude === "lost" ? "" : exclude);
   try {
     mock.timers.setTime(time + 1000);
     let sent;
     mock.method(globalThis, "fetch", async (url, options) => {
       if (url !== ctx.env.ORCA_PRODUCTION_URL || sent) throw new Error("Unexpected call");
       sent = JSON.parse(options.body);
+      if (exclude === "lost") throw new Error("lost reply");
       return new Response(null, { status: 204 });
     });
     mock.method(console, "log", () => {});
@@ -92,8 +94,30 @@ export async function example(exclude) {
       await ctx.storage.put(key, { ...await ctx.storage.get(key), state: undefined, generation: 4, exclude: "" });
       state = await flush(ctx.storage, env, owner);
     } else state = await deliver(ctx.storage, ctx.env, ctx.id);
+    let sealed;
+    if (exclude === "lost") {
+      const { snapshot, preserve, retire } = await import("./recovery.mjs");
+      const env = { ...ctx.env, AUTHORITY: "shadow", GENERATION: "4", REVISION: { id: "paused" } };
+      let stopped = false;
+      env.RADAR = { getByName: () => ({ stop: async () => { stopped = true; }, isStopped: async () => stopped }) };
+      await retire(ctx.storage, env);
+      if (!stopped || state !== "unknown") throw new Error("Unstopped writer");
+      const first = new Map(JSON.parse((await snapshot(ctx.storage)).data));
+      if (first.get("authority").mode !== "cloud" || !first.has("unknown:" + ctx.id)) throw new Error("Bad first seal");
+      await fence(ctx.storage, env);
+      await ctx.storage.put("controller", { revision: "paused", last: time + 4000 });
+      await reconcile(ctx.storage, { ...env, RECONCILE_ID: ctx.id, RECONCILE_RESULT: "received",
+        RECONCILE_SENT_AT: first.get("event:" + ctx.id).sent_at });
+      for (const key of Object.keys(sources))
+        await ctx.storage.put((releases[key] ? "cursor:" : "feed:") + key, { baseline: 1 });
+      const copy = emptyStore();
+      try {
+        await preserve(copy.storage, await snapshot(ctx.storage));
+        sealed = await copy.storage.get("copy");
+      } finally { copy.db.close(); }
+    }
     const [row] = ctx.db.prepare("SELECT delivery_id, record, status FROM radar_attempt_v2").all();
-    return { sent, state, record: JSON.parse(row.record), status: row.status,
+    return { sent, state, sealed, record: JSON.parse(row.record), status: row.status,
       event: await ctx.storage.get("event:" + ctx.id) };
   } finally {
     mock.restoreAll();

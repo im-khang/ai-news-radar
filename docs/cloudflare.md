@@ -72,7 +72,7 @@ umask 077
 test "$(git rev-parse --verify "$RADAR_VERIFIER_SHA^{commit}")" = "$RADAR_VERIFIER_SHA"
 export RADAR_TOOLS="$RADAR_HOME/verifier-$RADAR_VERIFIER_SHA"
 mkdir -m 700 "$RADAR_TOOLS"
-git archive "$RADAR_VERIFIER_SHA" radar.py x_sources.py cloudflare/intake.py cloudflare/verify_hit.py cloudflare/claim_store.py cloudflare/durable_reader.py cloudflare/local_archive.py cloudflare/registry.py | tar -xf - -C "$RADAR_TOOLS"
+git archive "$RADAR_VERIFIER_SHA" radar.py x_sources.py x_radar.py x_journal.py cloudflare/intake.py cloudflare/verify_hit.py cloudflare/claim_store.py cloudflare/durable_reader.py cloudflare/local_archive.py cloudflare/registry.py | tar -xf - -C "$RADAR_TOOLS"
 chmod -R u-w "$RADAR_TOOLS"
 cd "$RADAR_TOOLS"
 ```
@@ -173,6 +173,21 @@ A send is durably marked `unknown` before network I/O. Only explicit 429 can aut
 Lock intake first. Deploy shadow at a higher generation with measurement and dispatch off. Before attempting the controller snapshot, the new revision seals an independent, write-once stop marker for the previous cloud generation and reads it back. Verify the stopped generation in trusted logs. The writer checks this marker before archival and again before POST. A request already in flight can still finish. Drain all attempts. If the regular snapshot exceeds 6 MiB it blocks collection until safe partitioning. The stop marker remains effective. If revocation cannot be confirmed, keep intake closed, remove the cron under operator control and verify propagation. Do not deploy retired code to restore sending.
 
 Reconcile calls, storage and claim history again. Restore the previous verifier and one writer only after checking the merged state and an explicit higher authority record. A host change requires locking the old host and moving the complete protected journal first.
+
+### Recover a received call after a lost POST response
+
+Use only after the normal verifier held an unknown delivery. Keep the original hook available for authenticated reads and keep the consumer locked. The recovery command has no dispatch or claim action. A missing historical call, session or run in the local listing requires manual investigation.
+
+1. Save and restore-test the journal. Lock directly from the retired durable-v2 authority at a higher generation, retaining the exact lock revision label as RADAR_LOCK_REVISION. Use that higher generation for RADAR_SHADOW_GENERATION. Confirm the stop marker for the old generation before the first snapshot. The first seal still holds cloud authority and is ineligible.
+2. Drain all in-flight work. Confirm receipt from the independently selected hook call and reconcile the exact unknown attempt as received under shadow. Confirm there are no outstanding attempts or pending deliveries. After the controller has advanced past receipt, seal again on a new shadow revision. Check that the new revision is the sole active version and its backup contains the drained shadow controller. Pin the restore log hash independently. Never reopen the writer to recover an archive.
+3. Keep RADAR_REVISION, RADAR_GENERATION, RADAR_HANDOFF_SHA and RADAR_FROM_UTC through RADAR_UNTIL_UTC pinned to the original writer and receipt interval. Keep the original account, namespace, store, repository, author, hook and automation pins. Set RADAR_PRIOR_REVISION to the drained shadow controller, RADAR_SEAL_REVISION to the new active shadow version and RADAR_BACKUP_SHA256 to its seal digest. For the separate durable_reader.py --sealed export only, override RADAR_REVISION with the current seal version. Restore the writer pin for recovery and comparison.
+4. From independent Orca history pin RADAR_RETIRED_SESSION, RADAR_RUN_ID, RADAR_RUN_NUMBER, RADAR_CALL_ID and RADAR_RECEIVED_MS. Pin RADAR_DELIVERY_ID from the reconciled inventory. Authorize a short UTC window RADAR_RECOVERY_FROM through RADAR_RECOVERY_UNTIL and set RADAR_DRAINED=confirmed only after confirming the above checks. Use the reviewed read-only tool directory with the new intake and durable reader together.
+
+```sh
+RADAR_LOCAL_SYNC=approved /opt/homebrew/bin/python3 -E -s -B "$RADAR_TOOLS/cloudflare/intake.py" recover
+```
+
+Expect synced only. The reader queries the authenticated backup object directly. It never accepts a webhook-supplied snapshot. After a lost Contents response repeat with the same pins and preimage. The adapter only reads back once a preimage exists. Keep the lock closed on ambiguity. Compare the independent sync receipt and recorded disposition against the identical seal with --reconcile then --export-state. An excluded decision requires separate evidence, never infer it from sync. No human review is authorized by recovery.
 
 ### Offline gap rehearsal
 

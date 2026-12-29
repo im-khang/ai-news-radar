@@ -167,11 +167,18 @@ def sealed(policy):
     from pathlib import Path
 
     from local_archive import exclusive
-    from verify_hit import sha256
 
     dest = Path(policy["RADAR_SEALED_FILE"])
     check(dest.is_absolute() and dest.parent.resolve() == dest.parent and not dest.exists())
     check(dest.parent.stat().st_uid == os.getuid() and dest.parent.stat().st_mode & 0o777 == 0o700)
+    backup, entries = read_seal(policy)
+    exclusive(dest, json.dumps(backup).encode())
+    return len(entries)
+
+
+def read_seal(policy):
+    from verify_hit import sha256
+
     account, env, ns = target(policy)
     chunks, bookmark = [], None
     digest = policy["RADAR_BACKUP_SHA256"]
@@ -188,8 +195,7 @@ def sealed(policy):
     check(bookmark and sha256(data) == digest)
     entries = unique(json.loads(data, object_pairs_hook=unique))
     check(entries["controller"]["revision"] == policy["RADAR_PRIOR_REVISION"])
-    exclusive(dest, json.dumps({"bookmark": bookmark, "data": data, "hash": digest}).encode())
-    return len(entries)
+    return {"bookmark": bookmark, "data": data, "hash": digest}, entries
 
 
 def inventory(policy):

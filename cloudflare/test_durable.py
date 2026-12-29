@@ -230,8 +230,17 @@ class DurableTests(unittest.TestCase):
     def test_absent_requires_independent_proof(self):
         self.drain(True)
 
-    def drain(self, absent):
-        if not absent:
+    def test_terminal_error_requires_independent_proof(self):
+        self.drain(True, error=True)
+
+    def test_confirmed_after_retirement_only_archives(self):
+        self.example = sample("lost")
+        self.assertEqual((self.example["state"], self.example["status"]), ("unknown", "confirmed"))
+        self.wire, self.record = self.example["sent"], self.example["record"]
+        self.drain(False, recover=True)
+
+    def drain(self, absent, error=False, recover=False):
+        if not absent and not recover:
             self.execute("sync")
             self.execute("claim")
         event = deepcopy(self.example["event"])
@@ -269,18 +278,21 @@ class DurableTests(unittest.TestCase):
 
         proofs = {}
         if absent:
-            event["state"] = "absent"
+            event["state"] = "error" if error else "absent"
+            if error:
+                event["http"] = 403
             entry = obj["attempt:" + event["delivery_id"]]
-            entry["status"] = "absent"
+            entry["status"] = event["state"]
             for key in ("call_id", "received_at", "sync_blob", "sync_commit"):
                 del row[key]
             row.update(stored=False, review="excluded")
-            proofs[event["delivery_id"]] = {'record': gate.record_hash(self.record), 'status': "absent",
+            proofs[event["delivery_id"]] = {'record': gate.record_hash(self.record), 'status': event["state"],
                                                 'checked_at': row["at"], 'result': "no-call"}
 
-        def audit():
+        def audit(backup_override=None):
             data = gate.compact(list(obj.items()))
             backup = {"bookmark": "sealed", "data": data, "hash": gate.sha256(data)}
+            backup = backup_override or backup
             packet = {
                 "from": self.policy["RADAR_FROM_UTC"],
                 "until": self.policy["RADAR_UNTIL_UTC"],
@@ -302,6 +314,91 @@ class DurableTests(unittest.TestCase):
                 self.assertIsNone(audit()[1])
             event["state"] = entry["status"] = "unknown"
             self.assertIsNone(audit()[1])
+            return
+        if recover:
+            entry = obj["attempt:" + event["delivery_id"]]
+            event["state"] = entry["status"] = "unknown"
+            obj["authority"]["generation"] = 4
+            self.policy.update(RADAR_DRAINED="confirmed", RADAR_LOCK_REVISION="paused", RADAR_RETIRED_SESSION="old",
+                               RADAR_RUN_ID="run", RADAR_RUN_NUMBER="7", RADAR_AUTOMATION_NAME="radar-cloudflare",
+                               RADAR_HOOK_ID="wh_test", RADAR_AUTOMATION_ID="auto", RADAR_SHADOW_GENERATION="4",
+                               RADAR_PRIOR_REVISION="paused", RADAR_SEAL_REVISION="next",
+                               RADAR_DELIVERY_ID=event["delivery_id"], RADAR_RECOVERY_FROM=self.policy["RADAR_FROM_UTC"],
+                               RADAR_RECOVERY_UNTIL=self.policy["RADAR_UNTIL_UTC"])
+            hook = {"hookId": "wh_test", "automationId": "auto", "automationName": "radar-cloudflare", "state": "live"}
+            run = {"id": "run", "automationId": "auto", "trigger": "event", "chatSessionId": "old",
+                   "runNumber": 7, "startedAt": self.ms + 1, "status": "completed"}
+            call = {"callId": "call_123", "receivedAt": self.ms, "runId": "run", "runNumber": 7, "state": "completed"}
+            calls = [call]
+            detail = {"receivedAt": self.ms, "body": {"kind": "json", "value": self.wire}}
+
+            def cli(*args):
+                if "--call" in args:
+                    value = {"callId": "call_123", "text": "<<<\n" + json.dumps(detail) + "\n>>>"}
+                else:
+                    value = {"list": {"hooks": [hook]}, "runs": {"runs": [run]}, "calls": {"calls": calls}}[args[1]]
+                return json.dumps({"ok": True, "result": value}).encode()
+
+            sealed = self.example["sealed"]
+
+            def restore(put=None, *, modified=False):
+                data = gate.compact(list(obj.items())) if modified else sealed["data"]
+                digest = gate.sha256(data)
+                self.policy.setdefault("RADAR_BACKUP_SHA256", digest)
+                with patch.object(durable_reader, "target", return_value=("a", {}, "ns")) as target, patch.object(
+                        durable_reader, "query", return_value=[[0, data, digest, "sealed"]]):
+                    answer = intake.recover(self.policy, cli, self.now, get=self.archive.get, put=put or self.archive.put)
+                    self.assertEqual(target.call_args.args[0]["RADAR_REVISION"], "next")
+                    return answer
+
+            with self.assertRaises(ValueError):
+                restore(modified=True)
+            self.assertEqual(gate.sha256(sealed["data"]), sealed["hash"])
+            obj.update(json.loads(sealed["data"]))
+            event = obj["event:" + event["event_id"]]
+            entry = obj["attempt:" + event["delivery_id"]]
+            self.state = entry["status"]
+            with self.assertRaises(ValueError):
+                self.execute("sync")
+            del self.policy["RADAR_BACKUP_SHA256"]
+            with patch.dict(obj["authority"], mode="cloud"), self.assertRaises(ValueError):
+                restore(modified=True)
+            del self.policy["RADAR_BACKUP_SHA256"]
+            calls.clear()
+            with self.assertRaises(ValueError):
+                restore()
+            calls.extend([call, call])
+            with self.assertRaises(ValueError):
+                restore()
+            calls.pop()
+            for change in ({"RADAR_GENERATION": "2"}, {"RADAR_BACKUP_SHA256": "bad"},
+                           {"RADAR_PRIOR_REVISION": "other"}, {"RADAR_RECEIVED_MS": "1"},
+                           {"RADAR_RETIRED_SESSION": "wrong"}, {"RADAR_CALL_ID": "wrong"},
+                           {"RADAR_RUN_ID": "wrong"}, {"RADAR_DELIVERY_ID": "wrong"}):
+                with patch.dict(self.policy, change), self.assertRaises(ValueError):
+                    restore()
+            with patch.dict(detail["body"], value={**self.wire, "kind": "other"}), self.assertRaises(ValueError):
+                restore()
+            with patch.dict(detail, receivedAt=self.ms-5), self.assertRaises(ValueError):
+                restore()
+            self.assertEqual(self.archive.writes, 0)
+
+            def lost(*args):
+                self.archive.put(*args)
+                raise TimeoutError
+
+            with self.assertRaises(TimeoutError):
+                restore(lost)
+            self.assertEqual(restore(), "synced")
+            self.assertEqual(restore(), "synced")
+            self.assertEqual(self.archive.writes, 1)
+            row.update(review="excluded", sync_commit=self.archive.commit, sync_blob=self.archive.blob)
+            report, exported = audit(sealed)
+            self.assertTrue(report["ready"])
+            self.assertFalse(report["claims"])
+            self.assertIn(event["item"]["id"], exported["sources"][event["source"]]["seen"])
+            with self.assertRaises(ValueError):
+                self.execute("claim")
             return
         self.assertTrue(audit()[0]["ready"])
         for update in (
