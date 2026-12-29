@@ -133,3 +133,25 @@ test("opt-in shadow samples just one durable observation and cannot send", async
   assert.equal(JSON.parse(attempts[0].record).sent_at, null);
   assert.equal(calls, 0);
 });
+
+test("secret URL requires explicit v2 opt-in and sends no authorization header", async t => {
+  const { env, storage, id } = await setup(t);
+  await assert.rejects(fence(storage, { ...env, ORCA_TRANSPORT: "secret-url" }), /transition/);
+  delete env.ORCA_PRODUCTION_KEY;
+  await assert.rejects(fence(storage, env), /transition/);
+  env.ORCA_TRANSPORT = "secret-url";
+  await assert.rejects(fence(storage, { ...env, RADAR_PROOF_MODE: "github-v1" }), /transition/);
+  await fence(storage, env);
+  let count = 0;
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    count++;
+    assert.equal(url, env.ORCA_PRODUCTION_URL);
+    assert.equal(opts.redirect, "manual");
+    assert.equal(new Headers(opts.headers).has("authorization"), false);
+    assert.equal(JSON.parse(opts.body).kind, "radar_cloud_hit_v2");
+    return new Response(null, { status: 204 });
+  });
+  assert.equal(await deliver(storage, env, id), "accepted");
+  assert.equal(await deliver(storage, env, id), "idle");
+  assert.equal(count, 1);
+});

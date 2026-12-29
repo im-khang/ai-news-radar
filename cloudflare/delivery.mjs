@@ -13,9 +13,13 @@ const sha = value => typeof value === "string" && /^[a-f0-9]{40}$/.test(value);
 const pinned = value => /^[1-9]\d{0,15}$/.test(value) && Number.isSafeInteger(Number(value));
 
 function configured(env) {
+  // Never downgrade a missing bearer implicitly. URL transport has no v1 path.
+  const urlOnly = env.ORCA_TRANSPORT === "secret-url";
+  if (urlOnly ? (env.RADAR_PROOF_MODE !== durableMode || env.ORCA_PRODUCTION_KEY !== undefined)
+    : (env.ORCA_TRANSPORT !== undefined || !env.ORCA_PRODUCTION_KEY)) return false;
   if (env.AUTHORITY !== "cloud" || env.DISPATCH_ENABLED !== "false" ||
       env.RECEIPT_FROM_UTC !== "" || env.RECEIPT_UNTIL_UTC !== "" ||
-      !env.ORCA_PRODUCTION_URL || !env.ORCA_PRODUCTION_KEY ||
+      !env.ORCA_PRODUCTION_URL ||
       !sha(registry.sha) || env.HANDOFF_SHA !== registry.sha || !Number.isFinite(timestamp(env.ACTIVATE_AT_UTC)) ||
       env.ORCA_PRODUCTION_URL === env.ORCA_RECEIPT_URL) return false;
   if (env.RADAR_PROOF_MODE === durableMode) {
@@ -281,7 +285,8 @@ export async function deliver(storage, env, id, save = authorize) {
   let r;
   try {
     r = await fetch(env.ORCA_PRODUCTION_URL, { method: "POST", redirect: "manual", signal: AbortSignal.timeout(5000),
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + env.ORCA_PRODUCTION_KEY,
+      headers: { "Content-Type": "application/json",
+        ...(env.ORCA_TRANSPORT === "secret-url" ? {} : { Authorization: "Bearer " + env.ORCA_PRODUCTION_KEY }),
         "Idempotency-Key": id }, body: JSON.stringify(wire) });
     await r.body?.cancel();
   } catch { return "unknown"; }
