@@ -2519,6 +2519,7 @@
         "https://huggingface.co/papers/2612.32252": "2026-12-19T00:00:00Z",
         "https://huggingface.co/papers/2612.32296": "2026-11-26T00:00:00Z",
         "https://huggingface.co/papers/2612.32299": "2026-12-19T00:00:00Z",
+        "https://huggingface.co/papers/2612.32309": "2026-12-19T00:00:00Z",
         "https://huggingface.co/papers/2612.32326": "2026-12-19T00:00:00Z",
         "https://huggingface.co/papers/2612.32383": "2026-12-19T00:00:00Z",
         "https://huggingface.co/papers/2612.32469": "2026-12-19T00:00:00Z",
@@ -2670,7 +2671,8 @@
         "https://huggingface.co/papers/2612.44071": "2026-12-28T00:00:00Z",
         "https://huggingface.co/papers/2612.44397": "2026-12-28T00:00:00Z",
         "https://huggingface.co/papers/2612.44439": "2026-12-28T00:00:00Z",
-        "https://huggingface.co/papers/2612.44721": "2026-12-28T00:00:00Z"
+        "https://huggingface.co/papers/2612.44721": "2026-12-28T00:00:00Z",
+        "https://huggingface.co/papers/2612.45387": "2026-12-28T00:00:00Z"
       }
     },
     "hf-spaces": {
