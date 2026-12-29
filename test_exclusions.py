@@ -141,7 +141,12 @@ class WebhookExclusionsMainTest(unittest.TestCase):
             items = radar.parse_source(source, handle.read())
         self.assertEqual(len(items), 3)
         pushed = []
-        code, output, requests = self.run_main(self.state(), [(source, items, None)], pushed)
+        # Exercise the real freshness check at the time of the fixed Atom sample.
+        sample_now = datetime(2026, 12, 23, 5, 1, tzinfo=timezone.utc)
+        state = self.state(last_webhook_at=radar.utc_stamp(sample_now - timedelta(minutes=10)))
+        with mock.patch.object(radar, "datetime", wraps=datetime) as clock:
+            clock.now.side_effect = sample_now.astimezone
+            code, output, requests = self.run_main(state, [(source, items, None)], pushed)
         self.assertEqual(code, 0)
         self.assertEqual(len(pushed), 3)
         self.assertEqual(len(requests), 1)
