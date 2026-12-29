@@ -1,3 +1,4 @@
+import { durableMode, shadowEvidence, noArchiveBindings, evidenceFor, indexEvidence, readReservation, transitionAttempt } from "./evidence.mjs";
 import { api, headers, retryAt, timestamp } from "./github.mjs";
 import { registry, local, sources } from "./sources.mjs";
 import { digest, classify, line, fresh, signatures } from "./ledger.mjs";
@@ -14,12 +15,16 @@ const pinned = value => /^[1-9]\d{0,15}$/.test(value) && Number.isSafeInteger(Nu
 function configured(env) {
   if (env.AUTHORITY !== "cloud" || env.DISPATCH_ENABLED !== "false" ||
       env.RECEIPT_FROM_UTC !== "" || env.RECEIPT_UNTIL_UTC !== "" ||
-      !pinned(env.RADAR_AUTHOR_ID) || !pinned(env.RADAR_VAULT_ID) || !sha(env.RADAR_SIGNER_COMMIT) ||
-      !env.RADAR_ARCHIVE_TOKEN || !env.ORCA_PRODUCTION_URL || !env.ORCA_PRODUCTION_KEY ||
-      !/^im-khang\/[a-zA-Z0-9_-]+$/.test(env.RADAR_VAULT_REPOSITORY) ||
-      !registry.sha || env.HANDOFF_SHA !== registry.sha || !Number.isFinite(timestamp(env.ACTIVATE_AT_UTC)) ||
+      !env.ORCA_PRODUCTION_URL || !env.ORCA_PRODUCTION_KEY ||
+      !sha(registry.sha) || env.HANDOFF_SHA !== registry.sha || !Number.isFinite(timestamp(env.ACTIVATE_AT_UTC)) ||
       env.ORCA_PRODUCTION_URL === env.ORCA_RECEIPT_URL) return false;
+  if (env.RADAR_PROOF_MODE === durableMode) {
+    if (!noArchiveBindings(env)) return false;
+  } else if (env.RADAR_PROOF_MODE !== "github-v1" ||
+      !pinned(env.RADAR_AUTHOR_ID) || !pinned(env.RADAR_VAULT_ID) || !sha(env.RADAR_SIGNER_COMMIT) ||
+      !env.RADAR_ARCHIVE_TOKEN || !/^im-khang\/[a-zA-Z0-9_-]+$/.test(env.RADAR_VAULT_REPOSITORY)) return false;
   const url = new URL(env.ORCA_PRODUCTION_URL);
+  if (env.ORCA_RECEIPT_URL && url.href === new URL(env.ORCA_RECEIPT_URL).href) return false;
   return url.protocol === "https:" && !url.username && !url.password && !url.hash;
 }
 
@@ -38,13 +43,13 @@ export async function fence(storage, env) {
     const invalid = env.AUTHORITY !== mode || (cloud && (generation === 0 ||
       (generation !== current?.generation && from <= Date.now())));
     const changed = current && (current.mode !== mode || current.from !== from ||
-      (cloud && (current.base !== env.HANDOFF_SHA || (current.revision !== revision))));
+      (cloud && (current.base !== env.HANDOFF_SHA || current.revision !== revision || current.proofMode !== env.RADAR_PROOF_MODE)));
     if (invalid || (changed && generation === current.generation)) throw new Error("Invalid transition");
     if (cloud && current?.mode === "cloud" && (changed || generation !== current.generation)) throw new Error("Drain through shadow");
     if (cloud && (await tx.list({ prefix: "unknown:", limit: 1 })).size) {
       if (current?.mode !== "cloud") throw new Error("Unresolved delivery");
     }
-    const next = { generation, mode, from, revision, base: cloud ? env.HANDOFF_SHA : "" };
+    const next = { generation, mode, from, revision, proofMode: cloud ? env.RADAR_PROOF_MODE : null, base: cloud ? env.HANDOFF_SHA : "" };
     if (!current || current.revision !== revision || generation !== current.generation) await tx.put("authority", next);
     return next;
   });
@@ -52,7 +57,8 @@ export async function fence(storage, env) {
 
 function permits(owner, env, e) {
   return owner?.generation === e.generation && owner.generation === generationOf(env) &&
-    (!e.revision || e.revision === env.REVISION.id) && owner.revision === env.REVISION.id && owner.mode === "cloud" && configured(env) &&
+    (!e.revision || e.revision === env.REVISION.id) && owner.revision === env.REVISION.id && owner.mode === "cloud" &&
+    owner.proofMode === env.RADAR_PROOF_MODE && configured(env) &&
     e.detected >= owner.from && Date.now() >= e.detected && !e.item.unverified &&
     (sources[e.source].freshness === "date" || Date.parse(e.item.published) <= Date.now()) &&
     Date.now() - e.detected <= 86400000 && fresh(sources[e.source], e.item, Date.now()) &&
@@ -227,7 +233,9 @@ export async function deliver(storage, env, id, save = authorize) {
   let blob;
   try {
     if (await stopped(env, e.generation)) return storage.transaction(tx => finish(tx, e, "held"));
-    blob = await save(env, e);
+    if (env.RADAR_PROOF_MODE === durableMode) {
+      if (!e.persisted_at || !await storage.get("evidence-table")) throw new Error("Missing evidence storage");
+    } else blob = await save(env, e);
   } catch (err) {
     e.archive_attempts = (e.archive_attempts ?? 0) + 1;
     e.next = retryAt(err.response, Date.now(), e.archive_attempts);
@@ -241,29 +249,40 @@ export async function deliver(storage, env, id, save = authorize) {
     return "archive-error";
   }
   const payload = bodyFor(e);
+  const delivery = env.RADAR_PROOF_MODE === durableMode ? crypto.randomUUID() : null;
   const proof = await digest(JSON.stringify(payload));
   const status = await storage.transaction(async tx => {
     const active = await tx.get(eventKey(id));
     if (active.state !== "archiving" || active.started !== e.started) return "idle";
-    if (!permits(await tx.get("authority"), env, e)) return finish(tx, e, "held");
+    const owner = await tx.get("authority");
+    if (!permits(owner, env, e)) return finish(tx, e, "held");
+    if (delivery) {
+      if (await tx.get("attempt:" + delivery)) throw new Error("Duplicate attempt");
+      e.delivery_id = delivery;
+      if (!e.exclude) e.sent_at = iso();
+      const record = evidenceFor(e, payload, owner, delivery);
+      await indexEvidence(storage, tx, delivery, { record, status: e.exclude ? "archive-only" : "unknown" });
+    } else e.blob = blob;
     if (blob === "duplicate" || e.exclude) return finish(tx, e, blob === "duplicate" ? "duplicate" : "archive-only");
-    e.blob = blob;
     e.proof = proof;
     e.attempts = (e.attempts ?? 0) + 1;
-    e.sent_at = iso();
+    if (!delivery) e.sent_at = iso();
     await tx.put("unknown:" + id, e.sent_at);
     await remember(tx, e);
     return finish(tx, e, "unknown");
   });
-  if (status !== "unknown") return status;
+  if (status !== "unknown" && !(delivery && status === "archive-only")) return status;
   await storage.sync();
+  const wire = delivery ? (await readReservation(storage, delivery, status)).envelope : payload;
+  if (status === "archive-only") return status;
+  if (JSON.stringify(delivery ? wire.hit : wire) !== JSON.stringify(payload)) throw new Error("Mismatched reservation");
   if (await stopped(env, e.generation) || !permits(await storage.get("authority"), env, e)) return "unknown";
   console.log(JSON.stringify({ state: "attempt", event_id: id, proof, generation: e.generation, sent_at: e.sent_at, blob }));
   let r;
   try {
     r = await fetch(env.ORCA_PRODUCTION_URL, { method: "POST", redirect: "manual", signal: AbortSignal.timeout(5000),
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + env.ORCA_PRODUCTION_KEY,
-        "Idempotency-Key": id }, body: JSON.stringify(payload) });
+        "Idempotency-Key": id }, body: JSON.stringify(wire) });
     await r.body?.cancel();
   } catch { return "unknown"; }
   e.http = r.status;
@@ -277,7 +296,10 @@ export async function deliver(storage, env, id, save = authorize) {
       e.next = retryAt(r, Date.now(), e.attempts);
       await tx.put(waitKey(id), true);
     } else if (r.status >= 400 && r.status < 500 && r.status !== 408) e.state = "error";
-    if (e.state !== "unknown") await tx.delete("unknown:" + id);
+    if (e.state !== "unknown") {
+      await transitionAttempt(storage, tx, e);
+      await tx.delete("unknown:" + id);
+    }
     await tx.put(eventKey(id), e);
   });
   console.log(JSON.stringify({ event_id: id, state: e.state, http: e.http, responded_at: e.responded_at }));
@@ -298,6 +320,7 @@ export async function reconcile(storage, env) {
       if (e.state === "retry") await tx.put(waitKey(e.event_id), true);
     } else return;
     await tx.put(eventKey(e.event_id), e);
+    await transitionAttempt(storage, tx, e);
     await tx.delete("unknown:" + e.event_id);
   });
 }
@@ -327,6 +350,13 @@ export async function flush(storage, env, owner, priorityOnly = false) {
       e.signatures = signatures(e.item);
       if (owner.mode === "shadow" || e.detected < owner.from) {
         await storage.transaction(async tx => {
+          if (owner.mode === "shadow" && shadowEvidence(env) && e.persisted_at &&
+              e.generation === owner.generation && !await tx.get("sample:" + owner.revision)) {
+            const id = crypto.randomUUID();
+            const record = evidenceFor(e, bodyFor(e), { ...owner, base: registry.sha }, id);
+            await indexEvidence(storage, tx, id, { record, status: "shadow" });
+            await tx.put("sample:" + owner.revision, id);
+          }
           if (!e.exclude && owner.mode === "shadow") await remember(tx, e);
           await finish(tx, e, "shadow");
         });

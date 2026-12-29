@@ -1,12 +1,14 @@
+import { verifyProjection } from "./evidence.mjs";
 import { digest } from "./ledger.mjs";
 import { deferAPI, feeds } from "./github.mjs";
 
-// All application state lives in the SQLite-backed KV API. There are no user
-// tables or alarms. Keep a recoverable, immutable copy outside the live object.
+// KV contains the source records. Compare the derived query table before
+// sealing a recoverable copy outside the live controller.
 export async function snapshot(storage) {
   const bookmark = await storage.getCurrentBookmark();
   const entries = [...await storage.list({ noCache: true })];
   if (!bookmark || !entries.length) throw new Error("No state to protect");
+  verifyProjection(storage, entries);
   const data = JSON.stringify(entries);
   if (new TextEncoder().encode(data).length > 6 * 1024 * 1024) throw new Error("Backup needs partitioning");
   return { bookmark, data, hash: await digest(data) };

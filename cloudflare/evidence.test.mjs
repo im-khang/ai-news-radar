@@ -1,0 +1,135 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { emptyStore, fixture, time } from "./attempt-fixture.mjs";
+import { deliver, fence, reconcile, flush } from "./delivery.mjs";
+import { prepareEvidence, restoreEntries } from "./evidence.mjs";
+import { snapshot, preserve } from "./recovery.mjs";
+
+async function setup(t, exclude) {
+  t.mock.timers.enable({ apis: ["Date"], now: time - 10000 });
+  const ctx = await fixture(exclude);
+  t.after(() => ctx.close());
+  t.mock.timers.setTime(time + 1000);
+  return ctx;
+}
+
+test("v2 commits both stores before one POST, no vault permission or v1 fallback", async t => {
+  const { db, env, storage, id } = await setup(t);
+  let sends = 0;
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    assert.equal(url, env.ORCA_PRODUCTION_URL);
+    sends++;
+    const wire = JSON.parse(opts.body);
+    assert.deepEqual(Object.keys(wire), ["kind", "delivery_id", "hit"]);
+    const [row] = db.prepare("SELECT record,status FROM radar_attempt_v2").all();
+    assert.deepEqual(JSON.parse(row.record).envelope, wire);
+    assert.equal(row.status, "unknown");
+    assert.equal((await storage.get("event:" + id)).state, "unknown");
+    assert.equal(wire.hit.event_id, id);
+    return new Response(null, { status: 204 });
+  });
+  const run = () => deliver(storage, env, id);
+  assert.deepEqual(await Promise.all([run(), run()]), ["accepted", "idle"]);
+  assert.equal(sends, 1);
+  assert.equal(db.prepare("SELECT status FROM radar_attempt_v2").get().status, "accepted");
+  const backup = await snapshot(storage);
+  const restored = await preserve(storage, backup);
+  assert.ok(restored.entries.some(([k, v]) => k.startsWith("attempt:") && v.status === "accepted"));
+  const fresh = emptyStore();
+  t.after(() => fresh.db.close());
+  await restoreEntries(fresh.storage, restored.entries);
+  assert.equal((await snapshot(fresh.storage)).hash, backup.hash);
+  await assert.rejects(restoreEntries(fresh.storage, restored.entries), /Nonempty/);
+  db.exec("UPDATE radar_attempt_v2 SET status='unknown'");
+  await assert.rejects(snapshot(storage), /mismatch/);
+  for (const overrides of [{ RADAR_ARCHIVE_TOKEN: "isolated" }, { RADAR_PROOF_MODE: "" },
+    { RADAR_PROOF_MODE: "github-v1" }, { ORCA_RECEIPT_URL: env.ORCA_PRODUCTION_URL }])
+    await assert.rejects(fence(storage, { ...env, ...overrides }), /transition/);
+});
+
+test("existing SQL or an unprotected revision cannot become a proof store", async t => {
+  const { env, storage, db } = await setup(t);
+  await storage.delete("evidence-table");
+  await assert.rejects(prepareEvidence(storage, { ...env, REVISION: { id: "other" } }), /Unprotected/);
+  await assert.rejects(prepareEvidence(storage, env), /already exists/);
+  assert.equal(await storage.get("evidence-table"), undefined);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM radar_attempt_v2").get().n, 0);
+});
+
+test("storage failure before POST rolls back the attempt, even if private sync is unavailable", async t => {
+  const { env, db, storage, id } = await setup(t);
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => { calls++; });
+  db.exec("CREATE TRIGGER deny BEFORE INSERT ON radar_attempt_v2 BEGIN SELECT RAISE(ABORT,'write failed'); END");
+  await assert.rejects(deliver(storage, env, id), /write failed/);
+  assert.equal((await storage.list({ prefix:"attempt:" })).size, 0);
+  assert.equal(calls, 0);
+});
+
+test("a missing post-commit readback never sends", async t => {
+  const { env, storage, id } = await setup(t);
+  const original = storage.sql.exec;
+  t.mock.method(storage.sql, "exec", (sql, ...params) =>
+    sql.startsWith("SELECT record") ? { toArray: () => [] } : original(sql, ...params));
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => { calls++; });
+  await assert.rejects(deliver(storage, env, id), /readback/);
+  assert.equal(calls, 0);
+  assert.equal(await deliver(storage, env, id), "idle");
+});
+
+test("429 and lost response retain two distinct attempts, one event and no blind replay", async t => {
+  const { db, storage, env, id } = await setup(t);
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (_, options) => {
+    calls.push(JSON.parse(options.body));
+    if (calls.length === 1) return new Response(null, { status: 429 });
+    throw new Error("lost");
+  });
+  assert.equal(await deliver(storage, env, id), "retry");
+  t.mock.timers.setTime(time + 70000);
+  assert.equal(await deliver(storage, env, id), "unknown");
+  assert.equal(await deliver(storage, env, id), "idle");
+  assert.equal(calls.length, 2);
+  assert.notEqual(calls[0].delivery_id, calls[1].delivery_id);
+  assert.deepEqual(calls[0].hit, calls[1].hit);
+  const states = () => db.prepare("SELECT status FROM radar_attempt_v2 ORDER BY rowid").all().map(r => r.status);
+  assert.deepEqual(states(), ["retry", "unknown"]);
+  await reconcile(storage, { ...env, RECONCILE_ID:id, RECONCILE_RESULT:"received",
+    RECONCILE_SENT_AT:(await storage.get("event:" + id)).sent_at });
+  assert.deepEqual(states(), ["retry", "confirmed"]);
+});
+
+test("excluded observations are inspectable without a wakeup", async t => {
+  const { db, env, storage, id } = await setup(t, "duplicate");
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => { calls++; });
+  assert.equal(await deliver(storage, env, id), "archive-only");
+  assert.equal(calls, 0);
+  const row = db.prepare("SELECT record,status FROM radar_attempt_v2").get();
+  assert.equal(row.status, "archive-only");
+  assert.equal(JSON.parse(row.record).sent_at, null);
+});
+
+test("opt-in shadow samples just one durable observation and cannot send", async t => {
+  const { db, env, storage, id } = await setup(t);
+  const shadow = { ...env, AUTHORITY: "shadow", GENERATION: "4", REVISION: { id: "inspect" } };
+  delete shadow.ORCA_PRODUCTION_URL;
+  delete shadow.ORCA_PRODUCTION_KEY;
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => { calls++; });
+  const owner = await fence(storage, shadow);
+  await storage.put("controller", { revision:"inspect", last: time });
+  await prepareEvidence(storage, shadow);
+  const event = await storage.get("event:" + id);
+  for (const key of [id, "second"]) {
+    await storage.put("event:" + key, { ...event, event_id:key, state:undefined, generation:4 });
+    await storage.put("pending:" + key, true);
+  }
+  await flush(storage, shadow, owner);
+  const attempts = db.prepare("SELECT status,record FROM radar_attempt_v2").all();
+  assert.equal(attempts.length, 1);
+  assert.equal(attempts[0].status, "shadow");
+  assert.equal(JSON.parse(attempts[0].record).sent_at, null);
+  assert.equal(calls, 0);
+});

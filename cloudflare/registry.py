@@ -2,14 +2,15 @@
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
 import subprocess
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import radar
 
 root = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(root))
-import radar  # noqa: E402
 
 
 def generate():
@@ -29,18 +30,107 @@ def generate():
     # Never include credentials, environment settings or the private archive.
     seen = {key: state["sources"][key]["seen"] for key in sorted(keys)}
     assert all(isinstance(entry, dict) and entry for entry in seen.values())
-    return dict(sources=radar.SOURCES, keywords=radar.AI_KEYWORDS, seen=seen,
-                daily=state["daily_counts"], stories=state["sent_stories"],
-                sha=sha, digest=hashlib.sha256(raw).hexdigest(),
-                window=radar.STORY_DEDUPE_WINDOW_MINUTES, cap=radar.AI_TLDR_RESOLVE_CAP,
-                drop=radar.PAGE_COUNT_DROP_SKIP_LIMIT, flood=radar.FLOOD_GUARD_MAX_NEW)
+    return {"sources": radar.SOURCES, "keywords": radar.AI_KEYWORDS, "seen": seen,
+            "daily": state["daily_counts"], "stories": state["sent_stories"],
+            "sha": sha, "digest": hashlib.sha256(raw).hexdigest(),
+            "window": radar.STORY_DEDUPE_WINDOW_MINUTES, "cap": radar.AI_TLDR_RESOLVE_CAP,
+            "drop": radar.PAGE_COUNT_DROP_SKIP_LIMIT, "flood": radar.FLOOD_GUARD_MAX_NEW}
 
 
-def rehearse(packet, expected_digest):
+def audit_attempts(cloud, records, start, end, policy):
+    """Cross-check final v2 attempts against the locked, independent local journal."""
+    from claim_store import locked
+    from local_archive import saved_receipt, sync_link
+    from verify_hit import aliases, record_hash, require, sha256, utc, verify_durable
+
+    final = {}
+    for key, entry in cloud.items():
+        if not key.startswith("attempt:"):
+            continue
+        require(cloud["evidence-table"] == "radar_attempt_v2")
+        record, status = entry["record"], entry["status"]
+        wire = record["envelope"]
+        hit, attempt = wire["hit"], wire["delivery_id"]
+        require(key == "attempt:" + attempt and wire["kind"] == "radar_cloud_hit_v2")
+        event = cloud["event:" + hit["event_id"]]
+        require(hit["event_id"] == event["event_id"] and hit["source"] == event["source"])
+        require(hit["generation"] == event["generation"] == record["generation"])
+        require(record["source_id"] == event["item"]["id"] and record["published"] == event["item"]["published"])
+        require(round(utc(hit["detected_at"]).timestamp() * 1000) == event["detected"])
+        require(record["persisted_at"] == event["persisted_at"])
+        if status == "shadow":
+            require(event["state"] == record["disposition"] == "shadow" and record["sent_at"] is None)
+            continue
+        require(record["revision"] == event["revision"])
+        if status == "retry":
+            require(event["delivery_id"] != attempt and utc(record["sent_at"]) <= utc(event["sent_at"]))
+            continue
+        require(event["delivery_id"] == attempt and status == event["state"])
+        require(record["sent_at"] == event.get("sent_at"))
+        require(status in ("accepted", "confirmed", "archive-only"))
+        final[attempt] = entry
+
+    pending = []
+    for key, event in cloud.items():
+        if not key.startswith("event:") or "delivery_id" not in event:
+            continue
+        entry = final[event["delivery_id"]]
+        record = entry["record"]
+        require(record["envelope"]["hit"]["event_id"] == event["event_id"])
+        ident = event["source"], event["item"]["id"]
+        if utc(record["envelope"]["hit"]["detected_at"]) < start and ident not in records:
+            continue
+        matches = [r for r in records.get(ident, []) if r["origin"] == "cloud"]
+        require(len(matches) == 1 and matches[0]["stored"])
+        pending.append((entry, matches[0]))
+    if not pending:
+        return
+    require(policy["RADAR_PROOF_MODE"] == "durable-v2")
+    root = Path(policy["RADAR_CLAIM_DIR"])
+    with locked(root, policy["RADAR_CLAIM_STORE"]) as (_, active, claims):
+        require(active["mode"] == "locked" and active["generation"] > int(policy["RADAR_GENERATION"]))
+        for entry, r in pending:
+            record, status = entry["record"], entry["status"]
+            wire = record["envelope"]
+            hit = wire["hit"]
+            require(r["delivery_id"] == wire["delivery_id"] and r["event_id"] == hit["event_id"])
+            require(hit["kind"] == "radar_cloud_hit_v1" and hit["generation"] == int(policy["RADAR_GENERATION"]))
+            require(len(hit["lines"]) == 1 and hit["lines"][0].split(" | ")[2:4] == [r["title"], r["url"]])
+            archived = status == "archive-only"
+            call, receipt = r.get("call_id"), r.get("received_at")
+            if archived:
+                require(call is None and receipt is None and r["review"] == "archive-only")
+            else:
+                require(re.fullmatch("[a-zA-Z0-9._:-]{1,200}", call) and r["review"] in ("reviewed", "excluded"))
+            verify_durable(wire, policy, utc(hit["detected_at"]), end if archived else utc(receipt),
+                           lambda *_args, pair=(record, status): pair, archived, False)
+            link = sync_link(record_hash(record), policy, call, receipt)
+            proof = saved_receipt(root, sha256(r["event_id"]), link, receipt or record["persisted_at"], utc(r["at"]))
+            require(proof["commit"] == r["sync_commit"] and proof["blob"] == r["sync_blob"])
+            token = sha256("delivery:" + r["delivery_id"])
+            found = [row for row in claims if token in row["keys"]]
+            require(len(found) == int(r["review"] == "reviewed"))
+            if found:
+                keys, _ = aliases(r)
+                require(keys | {sha256("call:" + call)} <= set(found[0]["keys"]))
+                require(utc(proof["synced_at"]) <= utc(found[0]["at"]) <= utc(r["at"]))
+
+
+def rehearse(packet, expected_digest, policy=None):
     """Compare two frozen paths from a common cutoff. Never dispatch or edit inputs."""
     from copy import deepcopy
     from datetime import datetime, timedelta, timezone
-    from verify_hit import RELEASES, SOURCES, aliases, compact, distinct, require, sha256, utc
+
+    from verify_hit import (
+        RELEASES,
+        SOURCES,
+        aliases,
+        compact,
+        distinct,
+        require,
+        sha256,
+        utc,
+    )
 
     start, end = utc(packet["from"]), utc(packet["until"])
     require(start < end)
@@ -140,6 +230,8 @@ def rehearse(packet, expected_digest):
             more_keys, more_stories = aliases(obs)
             keys.update(more_keys)
             stories.update(more_stories)
+        if r["origin"] == "cloud" and r.get("delivery_id") and r["review"] == "reviewed":
+            keys.update((sha256("delivery:" + r["delivery_id"]), sha256("call:" + r["call_id"])))
         records.setdefault(ident, []).append(r)
         if r["review"] in ("pending", "unknown", "absent"):
             issues.add("unresolved-review")
@@ -153,11 +245,15 @@ def rehearse(packet, expected_digest):
                         abs(when - reviewed[key]) <= timedelta(minutes=radar.STORY_DEDUPE_WINDOW_MINUTES)):
                     issues.add("duplicate-review")
                 reviewed[key] = when
-            claims.append(dict(kind="claimed", keys=sorted(keys), stories=sorted(stories), at=r["at"]))
+            claims.append({"kind": "claimed", "keys": sorted(keys), "stories": sorted(stories), "at": r["at"]})
             for sig in radar.story_signatures(r):
                 old = merged["sent_stories"].get(sig)
                 if not old or utc(old) < when:
                     merged["sent_stories"][sig] = when.strftime("%Y-%m-%dT%H:%M:%SZ")
+    try:
+        audit_attempts(cloud, records, start, end, policy if policy is not None else os.environ)
+    except (KeyError, ValueError, TypeError, IndexError, OSError, OverflowError):
+        issues.add("unproven-durable-attempt")
     result = []
     for ident, origins in sorted(rows.items()):
         evidence = records.get(ident, [])
@@ -173,22 +269,22 @@ def rehearse(packet, expected_digest):
             issues.add("double-archive")
         subject = observed or (evidence[0] if evidence else None)
         keys, stories = aliases(subject) if subject else (set(), set())
-        result.append(dict(source=ident[0], item=sha256(compact(ident)), origins=sorted(origins),
-                           event=observed["event_id"] if observed else None, aliases=sorted(keys | stories),
-                           state=observed["state"] if observed else None,
-                           evidence=[(r["origin"], r["stored"], r["review"]) for r in evidence]))
+        result.append({"source": ident[0], "item": sha256(compact(ident)), "origins": sorted(origins),
+                       "event": observed["event_id"] if observed else None, "aliases": sorted(keys | stories),
+                       "state": observed["state"] if observed else None,
+                       "evidence": [(r["origin"], r["stored"], r["review"]) for r in evidence]})
     for k, source in SOURCES.items():
         if not source.get("daily_cap"):
             continue
-        def count(state):
-            day = state["daily_counts"].get(k, {})
+        def count(state, source_key=k):
+            day = state["daily_counts"].get(source_key, {})
             return day["count"] if day.get("date") == today else 0
         legacy = used.get(k, {}).get("legacy", set())
         moved = used.get(k, {}).get("cloud", set())
         total = count(base) + len(legacy | moved)
         if count(merged) != count(base) + len(legacy) or total > source["daily_cap"]:
             issues.add("unexplained-cap")
-        merged["daily_counts"][k] = dict(date=today, count=total)
+        merged["daily_counts"][k] = {"date": today, "count": total}
     merged["sent_stories"] = radar.prune_sent_stories(merged["sent_stories"], end)
     audit = {"issues": sorted(issues), "rows": result, "claims": [] if issues else claims, "ready": not issues}
     return audit, None if issues else merged
@@ -206,7 +302,7 @@ def compare_cli():
         else:
             print(json.dumps(audit))
         return 0 if state else 1
-    except Exception:
+    except Exception:  # noqa: BLE001 - compare input contains private state
         print("hold", file=sys.stderr)
         return 1
 

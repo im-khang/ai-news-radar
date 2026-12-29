@@ -256,7 +256,7 @@ async function armed(t) {
   const storage = memory({ "event:q": event("q"), "pending:q": true });
   const env = { ...shadow, GENERATION: "1", REVISION: { id: "v2" }, AUTHORITY: "cloud", DISPATCH_ENABLED: "false",
     RECEIPT_FROM_UTC: "", RECEIPT_UNTIL_UTC: "", HANDOFF_SHA: registry.sha, ACTIVATE_AT_UTC: stamp(now + 1000),
-    RADAR_ARCHIVE_TOKEN: "test", ORCA_PRODUCTION_KEY: "test", ORCA_PRODUCTION_URL: "https://sink.invalid/only",
+    RADAR_PROOF_MODE: "github-v1", RADAR_ARCHIVE_TOKEN: "test", ORCA_PRODUCTION_KEY: "test", ORCA_PRODUCTION_URL: "https://sink.invalid/only",
     RADAR_VAULT_REPOSITORY: "im-khang/example", RADAR_VAULT_ID: "7", RADAR_AUTHOR_ID: "42",
     RADAR_SIGNER_COMMIT: "e".repeat(40), RADAR: { getByName: () => ({ isStopped: async () => false }) } };
   await fence(storage, shadow);

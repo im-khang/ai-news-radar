@@ -16,7 +16,7 @@ The anonymous GitHub REST allowance can be exhausted by shared egress. Release c
 
 ## Protect and recover state
 
-[Recovery](../cloudflare/recovery.mjs) leaves the original release object intact. The controller is the sole active writer. Before its first cycle on a new revision it requires a [SQLite recovery bookmark](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/), seals an independent copy under that version and checks the reconstructed entries against the SHA-256 digest. The original import into an empty destination is also read back. A failed check stops collection. Preserve all copies and namespaces. The snapshot assumes KV-only state and fails closed above its size bound.
+[Recovery](../cloudflare/recovery.mjs) leaves the original release object intact. The controller is the sole active writer. Before its first cycle on a new revision it requires a [SQLite recovery bookmark](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/), seals an independent copy under that version and checks the reconstructed entries against the SHA-256 digest. The original import into an empty destination is also read back. A failed check stops collection. Preserve all copies and namespaces. The sealed KV copy includes the attempt records. Before sealing, the controller compares all attempt rows and statuses against the SQL projection. The isolated restore helper rebuilds that projection in a new empty destination and rejects an existing table. Never overwrite an existing object. The 6 MiB bound still applies.
 
 Before repair, migration or restoration, stop the trigger, wait for propagation and confirm no operations remain. Independently back up current state first. Verify the version's private backup against the recorded digest. Use a reviewed, private recovery procedure to reconstruct a fresh destination and compare all entries before considering a switch. In-place point-in-time restoration discards later changes. Reconcile the archive, receiver calls and pending or unknown attempts first. Code rollback alone does not rewind state.
 
@@ -33,16 +33,121 @@ After a clean baseline, agree on a future non-overlapping UTC window. Set both `
 * Only count a genuine ID-matched receipt with publication and receipt both inside the verified powered-off interval. Calculate seconds from publication to server receipt. The target is 0 through 300 inclusive. Report sample size and subset. A local rehearsal, cadence, commit, or HTTP success alone cannot establish this.
 * Close the window by clearing both bounds, confirm no send remains in flight, then remove the dedicated secret. A lost response, interruption after reservation or server failure leaves an unknown outcome. Inspect receiver history before any further attempt. Never replay a backlog. Only an explicit 429 can automatically retry the same observation within the window. A 2xx marks HTTP acceptance only.
 
+## Choose one proof policy
+
+[Delivery](../cloudflare/delivery.mjs) stays dormant in the checked-in manifest. Keep dispatch off, both receipt bounds empty and the existing main workflow as the only writer until a coordinated switch. The dedicated measurement URL is never a delivery destination. There is no HTTP entry point, new trigger, or publishing capability.
+
+Pin a **single** policy on both sides. A cloud writer requires an explicit `RADAR_PROOF_MODE`. Missing authorization, uncertain evidence or a mismatch means hold. Never try a different verifier after a refusal.
+
+| Policy | Event authorization | Private storage | Journal mode |
+| --- | --- | --- | --- |
+| Existing main workflow | Existing successful main run and independent vault checks | Existing writer | `legacy` |
+| `github-v1` | Verified GitHub signature, pinned author and immutable proof pair | Worker writes before POST | `cloud` |
+| `durable-v2` | Exact attempt read through the authenticated management API | Durable cloud copy first, approved local sync before a claim | `durable-v2` |
+
+### Durable evidence and minimal bindings
+
+The existing `RADAR` SQLite Durable Object, `REVISION` metadata and pinned public registry are sufficient for a future **no-send** rehearsal. After approval and a verified pre-migration backup, use shadow with explicit `RADAR_PROOF_MODE=durable-v2`, a pinned `RADAR_BASE`, no production or vault bindings, dispatch off and both measurement bounds empty. [Evidence storage](../cloudflare/evidence.mjs) creates its table only after revision preparation. One naturally discovered pending item per shadow revision can get a `shadow` row with null send time. Do not inject, replay, send or use the measurement receiver. No eligible item means no sample.
+
+For a separately authorized production handoff, the owner would provide **only** `ORCA_PRODUCTION_URL` and `ORCA_PRODUCTION_KEY` as encrypted delivery secrets to the existing Worker. Use the dashboard secret fields or Wrangler's protected interactive input on the approved account. Stage only on a safe shadow revision with the intake locked. Secret changes can produce a new version. Recheck the deployment and pins. Never pass values in arguments, logs or chat. Confirm the actual transport and receiver policy independently. An outbound bearer, a matching filter and HTTP 2xx alone cannot authenticate a call. No signing key, archive token, interactive GitHub session or vault settings belong on the v2 Worker.
+
+The v2 envelope has exactly `kind=radar_cloud_hit_v2`, `delivery_id` (fresh UUID v4 per attempt) and `hit`. The nested object is exactly [bodyFor](../cloudflare/delivery.mjs) with `kind=radar_cloud_hit_v1`, `event_id`, `source`, `generation`, `detected_at`, `radar_file` and one-element `lines`. The intake can pick `body.kind,body.delivery_id,body.hit` for routing. Always verify the original server detail. The existing GitHub intake policy remains separate. Never run text or use a path from a call.
+
+The event and its seen marker commit together. A second transaction reserves one attempt in KV and SQL with the envelope, source ID, publication, revision, base SHA, generation, persistence time, send reservation time and disposition. The sender syncs and reads back both copies before network I/O. `sent_at` denotes reservation before POST. It cannot prove that bytes left the Worker. A prior interruption can leave an event held with missing evidence. A review needs `accepted` or independently reconciled `confirmed`, and the matching server call. A 429 retry has a fresh delivery ID and the same immutable event ID. An excluded `archive-only` row has no send time or review path.
+
+### Pin the local verifier
+
+Use a trusted, owner-controlled host and a clean environment with trusted executables. Independently review and pin the full verifier commit, the public main SHA used at build time and the **distinct** Cloudflare version ID. Never run a mutable PR checkout or take pins from the webhook. From the trusted repository, with `RADAR_VERIFIER_SHA` already set to the approved full commit and `RADAR_HOME` an existing absolute 0700 directory outside checkouts and temporary locations, create a fresh read-only copy once.
+
+```sh
+set -eu
+set -o pipefail
+umask 077
+test "$(git rev-parse --verify "$RADAR_VERIFIER_SHA^{commit}")" = "$RADAR_VERIFIER_SHA"
+export RADAR_TOOLS="$RADAR_HOME/verifier-$RADAR_VERIFIER_SHA"
+mkdir -m 700 "$RADAR_TOOLS"
+git archive "$RADAR_VERIFIER_SHA" radar.py cloudflare/verify_hit.py cloudflare/claim_store.py cloudflare/durable_reader.py cloudflare/local_archive.py cloudflare/registry.py | tar -xf - -C "$RADAR_TOOLS"
+chmod -R u-w "$RADAR_TOOLS"
+cd "$RADAR_TOOLS"
+```
+
+Verify the files against the reviewed commit before use. Pin the exact absolute directory and executable paths in the trusted runner. Keep independently approved configuration, inventories and the journal outside this copy. Use Python 3.10+ with `-E -s -B`, local gh and cached Wrangler 4.177.0. The [reader](../cloudflare/durable_reader.py) uses local OAuth, a private pipe to curl, a fixed account API host and only parameterized SELECTs against the existing SQLite class `Radar` on `ai-news-radar-observer`, object `registry-75`. The [management API](https://developers.cloudflare.com/api/durable-objects/namespaces/methods/query/) uses an administrative session with broader capability than these queries. Keep this trusted session local. A catalog result alone does not prove that an actual attempt can be read.
+
+Supply the following independently through trusted configuration.
+
+* `RADAR_PROOF_MODE=durable-v2`, `RADAR_CF_ACCOUNT_ID`, `RADAR_CF_NAMESPACE_ID`, `RADAR_REVISION` (sole version at 100%), `RADAR_HANDOFF_SHA` (pinned build input SHA even for inspection), `RADAR_GENERATION`, `RADAR_FROM_UTC` and `RADAR_UNTIL_UTC`. The policy interval must cover detection through processing. Keep the clock synchronized.
+* For local archive operations only, pin `RADAR_VAULT_REPOSITORY`, numeric `RADAR_VAULT_ID` and numeric `RADAR_SYNC_AUTHOR_ID` against the approved private repository, main and the actual local gh identity. Require explicit authorization for a local Contents write. Account permissions alone cannot establish API compatibility.
+* For server calls, independently select the unique matching call from the approved hook's authenticated list. Set `RADAR_CALL_ID` and `RADAR_RECEIVED_MS` from that listing, never from the request. Resolve multiple calls or uncertain provenance before proceeding. No production verification can use a shadow sample.
+
+### Rehearse and inspect without posting
+
+From `cloudflare/` in a reviewed checkout, use `npm test` with `RADAR_BASE` unset for the [isolated sender](../cloudflare/evidence.test.mjs), [receiver and archive rehearsal](../cloudflare/test_durable.py) and [compatibility tests](../cloudflare/test_verify_hit.py). Test fixtures isolate the network, SQLite and claim store. No deployed bindings are required.
+
+After authorization to inspect a real shadow revision, run from the pinned directory. Set `RADAR_INVENTORY` to a new absolute file in a private 0700 directory for each page. Start with `RADAR_AFTER_ROW=0`, use the returned file's `after` for the next page if `more_possible` is true, and re-read outstanding attempts by ID. Rows may change status after enumeration. Rescan from zero after a restoration.
+
+```sh
+python3 -E -s -B cloudflare/durable_reader.py --inventory
+python3 -E -s -B cloudflare/verify_hit.py --inspect-shadow < "$SHADOW_DELIVERY_ID_FILE"
+```
+
+The second file contains only the selected shadow UUID from the private inventory. Expect `shadow-only` on success. No call, sync or claim is possible here. Verify the actual SELECT shape, attempt, active revision and generation on the intended account before moving further.
+
+### Shared journal and rollback rehearsal
+
+Use [claim_store.py](../cloudflare/claim_store.py) with one absolute, owner-only, persistent directory for both paths. Never use a checkout, temporary location or measurement store. Choose an independently pinned unique store ID of 8–100 letters, digits, underscores or hyphens. For an isolated rehearsal use a separate ID and brand-new paths. Run only after the owner approves the corresponding operation.
+
+```sh
+umask 077
+cd "$RADAR_TOOLS"
+export RADAR_CLAIM_DIR="$RADAR_HOME/claims"
+export RADAR_CLAIM_STORE="$PINNED_STORE_ID"
+python3 -E -s -B cloudflare/claim_store.py init
+python3 -E -s -B cloudflare/claim_store.py check
+export RADAR_STORE_BACKUP="$RADAR_HOME/backup-$BACKUP_ID"
+python3 -E -s -B cloudflare/claim_store.py backup
+```
+
+Initialize once only. Expect `locked 0 0`. The directory is 0700 and files 0600. The journal preserves its v1 header. New stores mirror each append under the same exclusive lock, fsync both copies and hold on divergence. Never reinitialize a missing store, automatically migrate old claims or use a backup directly as the active store. Keep the backup digest independently. Before every transition, quiesce intake, lock, drain and verify a backup into a new destination. Test restoration with an independently pinned digest and a new path. Leave the restored store locked.
+
+```sh
+export RADAR_STORE_BACKUP_SHA256="$PINNED_BACKUP_DIGEST"
+RADAR_CLAIM_DIR="$UNUSED_RESTORE_DIR" python3 -E -s -B cloudflare/claim_store.py restore
+RADAR_CLAIM_DIR="$UNUSED_RESTORE_DIR" python3 -E -s -B cloudflare/claim_store.py check
+```
+
+For each authorized transition set `RADAR_GENERATION` to a strictly higher integer and `RADAR_REVISION` to the approved revision. Run `python3 -E -s -B cloudflare/claim_store.py locked` to close intake. From locked only, run the same command with exactly one of `legacy`, `durable-v2` or `cloud` for the selected path. Verify `check` after each step. Both changes need separate increasing generations. Verify the cloud generation and revision agree with the active writer. Never roll the counter back.
+
+### Verify, sync and claim
+
+Only after a coordinated handoff, save the independently fetched detail from `orca webhooks calls --hook "$PINNED_HOOK" --call "$RADAR_CALL_ID" --json` to a **new** private 0600 file with shell tracing off. Use trusted metadata to select this file. The [verifier](../cloudflare/verify_hit.py) compares `result.callId` and one JSON block between standalone `<<<` and `>>>` lines in `result.text`. It checks numeric `receivedAt` against the listing and extracts `body.kind=json` with `body.value`. It checks exact content, derived daily path, source identity, timing, generation, deployment and attempt against independent evidence. Release identity, case-sensitive tag and publication also require the public release API.
+
+```sh
+python3 -E -s -B cloudflare/verify_hit.py < "$DETAIL"
+RADAR_LOCAL_SYNC=approved python3 -E -s -B cloudflare/verify_hit.py --sync < "$DETAIL"
+python3 -E -s -B cloudflare/verify_hit.py --claim < "$DETAIL"
+```
+
+Run each step separately. The default is read-only `verified-only`. Use `--sync` only with an approved writer, after checking the previous result. The [local adapter](../cloudflare/local_archive.py) backs up the exact preimage, verifies the backup, conditionally appends one line, then rechecks the author, immutable file, main ancestry and preserved content. It stores a private receipt binding the record digest, call, repository, time, commit and blob. If PUT is uncertain, the same sync can only reconcile by reading. A missing proof or conflicting edit holds. For a verified excluded row only, use `RADAR_LOCAL_SYNC=approved python3 -E -s -B cloudflare/verify_hit.py --archive-only < "$ARCHIVE_DELIVERY_ID_FILE"` with its inventory UUID. Both paths yield `synced` without a review claim. Inventory alone grants no authority.
+
+A single coordinated consumer may run `--claim` only after sync. It repeats independent checks and archive readback. The legacy path must complete its unchanged run and vault verification first and call `claim(directory, event, policy, mode="legacy")` with independently verified source, source ID, title, URL and immutable event ID when available. Claims cover the event, source item, normalized URL and recent title aliases across both paths. The v2 journal also reserves delivery and call IDs. Only exit zero with `claimed` or a successful legacy reservation can proceed to the next human check. Hold on a crash, duplicate, stale event, missing sync, wrong authority, lost response or ambiguous result. Reconcile manually against the server, cloud ledger, local receipt and downstream record. Never remove a claim, blindly retry a write, dispatch a backlog or treat any verifier output as publication approval.
+
+### Optional GitHub v1 proof
+
+Keep `RADAR_PROOF_MODE=github-v1` separate. V1 sends the original seven fields without a wrapper. The old ISO `receivedAt` envelope remains inspection-only. The independent reader uses the pinned repository, repository ID, `RADAR_AUTHOR_ID`, revision, generation, policy times and trusted server metadata. It requires exactly one signed proof change and verifies the proof and daily blob at the same immutable commit. A v2 rejection never activates this path.
+
+Confirm the destination independently. Pin its full name, numeric repository ID, default branch main and numeric writer author ID. Check prior evidence from the **same identity and API** at the destination. Set `RADAR_VAULT_REPOSITORY`, `RADAR_VAULT_ID`, `RADAR_AUTHOR_ID` and `RADAR_SIGNER_COMMIT` only after a verified match. Require a full SHA, GitHub verification with reason `valid` and the expected author. A previous unsigned SSH push cannot qualify. A token alone provides no proof of signing. If no suitable example exists, keep the path closed pending an independently approved isolated compatibility test. For a [GitHub App bot](https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification#signature-verification-for-bots), omit custom author, committer and signature. Confirm installation scope, renewal and revocation before relying on a short-lived token.
+
+After separate approval, use protected Worker secrets for the repository settings, single-repository Contents read/write `RADAR_ARCHIVE_TOKEN`, `ORCA_PRODUCTION_URL` and `ORCA_PRODUCTION_KEY`. Never reuse CLI, measurement or Actions credentials. Keep a separate read-only verifier. An outgoing bearer, an intake filter and HTTP 2xx cannot authenticate an incoming call. Require independently authenticated transport and a validated non-publishing sample before enabling production.
+
+The writer checks the pinned private repository and signer, conditionally appends the daily row and creates a proof. These are separate operations. Before POST it requires exactly one signed main commit for that proof and reads both blobs at the same immutable SHA. A race, signature mismatch or conflicting proof blocks the send. A pre-existing line without proof is held as a duplicate, including a lost append response. Reconcile any such line against the archive and receiver. A lost proof response can resume from the immutable verified pair. Three archive failures end in `archive-held`.
+
 ## Coordinate one production writer
 
-[Delivery](../cloudflare/delivery.mjs) stays dormant. Preserve the existing main-run verifier and every human review and publication check. The scheduled Worker cannot retire the old external writer. Keep both receipt bounds empty and dispatch disabled.
+Back up receiver policy, claim store, schedules and both ledgers. Stop all previous triggers including fallback, precheck and manual dispatch. Confirm no running, queued, waiting or retrying writer remains, including the final state push. Reconcile uncertain attempts using independent server records. Pin final main again and compare the gap below. Keep the review lock closed throughout.
 
-1. Confirm the destination independently. Pin its full name, numeric repository ID, default branch main and numeric writer author ID. Check prior evidence from the **same identity and API** at the destination. Set `RADAR_VAULT_REPOSITORY`, `RADAR_VAULT_ID`, `RADAR_AUTHOR_ID` and `RADAR_SIGNER_COMMIT` only after a verified match. Require a full SHA, GitHub verification with reason `valid` and the expected author. A previous unsigned SSH push cannot qualify. A token alone provides no proof of signing. If no suitable example exists, keep the path closed pending an independently approved isolated compatibility test. For a [GitHub App bot](https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification#signature-verification-for-bots), omit custom author, committer and signature. Confirm installation scope, renewal and revocation before relying on a short-lived token.
-2. After separate approval, use protected Worker secrets for the repository settings, single-repository Contents read/write `RADAR_ARCHIVE_TOKEN`, `ORCA_PRODUCTION_URL` and `ORCA_PRODUCTION_KEY`. Never reuse CLI, measurement or Actions credentials. Keep a separate read-only verifier. An outgoing bearer, an intake filter and HTTP 2xx cannot authenticate an incoming call. Require independently authenticated transport and a validated non-publishing sample before enabling production.
-3. Back up receiver policy, claim store, schedules and both ledgers. Stop all previous triggers including fallback, precheck and manual dispatch. Confirm no running, queued, waiting or retrying writer remains, including the final state push. Reconcile uncertain attempts using independent server records. Pin final main again and compare the gap below. Keep the review lock closed throughout.
-4. Only after joint approval, deploy a strictly higher `GENERATION`, `AUTHORITY=cloud`, matching pinned `HANDOFF_SHA` and future `ACTIVATE_AT_UTC`. Verify the fence, previous writer shutdown and gap again through activation before admitting one consumer. Shadow and pre-activation entries remain identifiable. They never drain automatically. A new generation seeds its own daily allowance from the final import. Hold missing evidence for manual disposition.
-5. The writer checks the pinned private repository and signer, conditionally appends the daily row and creates a proof. These are separate operations. Before POST it requires exactly one signed main commit for that proof and reads both blobs at the same immutable SHA. A race, signature mismatch or conflicting proof blocks the send. A pre-existing line without proof is held as a duplicate, including a lost append response. Reconcile any such line against the archive and receiver. A lost proof response can resume from the immutable verified pair. Three archive failures end in `archive-held`.
-6. A send is durably marked `unknown` before network I/O. Only explicit 429 can automatically retry the same ID, up to three attempts total. Other terminal client errors remain `error`. HTTP acceptance is separate from receipt and review. For an unknown, inspect authenticated call history. Use a reviewed higher shadow revision with `RECONCILE_ID`, `RECONCILE_SENT_AT` and `RECONCILE_RESULT` of `received` or independently confirmed `absent`. A missing sampled log proves neither. A retired revision or generation records absence without retry. Reconcile the outstanding story manually with the same claim keys. Never clear claims or replay the backlog.
+Only after joint approval, deploy a strictly higher `GENERATION`, `AUTHORITY=cloud`, matching pinned `HANDOFF_SHA` and future `ACTIVATE_AT_UTC`. Verify the fence, previous writer shutdown and gap again through activation before admitting one consumer. Shadow and pre-activation entries remain identifiable. They never drain automatically. A new generation seeds its own daily allowance from the final import. Hold missing evidence for manual disposition.
+
+A send is durably marked `unknown` before network I/O. Only explicit 429 can automatically retry the same ID, up to three attempts total. Other terminal client errors remain `error`. HTTP acceptance is separate from receipt and review. For an unknown, inspect authenticated call history. Use a reviewed higher shadow revision with `RECONCILE_ID`, `RECONCILE_SENT_AT` and `RECONCILE_RESULT` of `received` or independently confirmed `absent`. A missing sampled log proves neither. A retired revision or generation records absence without retry. Reconcile the outstanding story manually with the same claim keys. Never clear claims or replay the backlog.
 
 ### Emergency stop and rollback
 
@@ -58,12 +163,4 @@ Feed one JSON object to `python3 -B cloudflare/registry.py --reconcile` on stdin
 
 The output identifies each source, hashed ID and aliases, observation state, storage and review outcomes. It rejects incomplete or inconsistent inputs. On a clean comparison, compare the proposed claim keys to the existing journal under lock, preserving all earlier claims. Run `--export-state` with the identical input into a private **new** destination for isolated re-import. Compare all IDs, story history and per-day distinct stored IDs. No command here writes main or imports into a live controller. The [offline exercises](../cloudflare/test_verify_hit.py) cover both directions. Preserve the original state and repeat through the last boundary before any coordinated activation.
 
-## Independent verification at the receiver
-
-Use the seven fields in [bodyFor](../cloudflare/delivery.mjs) in canonical order. The fixed kind is `radar_cloud_hit_v1`. Treat all body fields as untrusted data. Derive paths locally. Never execute lines or follow a supplied path. On a trusted host with read-only access, supply the independent repository name, repository ID and author ID above plus `RADAR_REVISION`, `RADAR_GENERATION`, `RADAR_FROM_UTC` and `RADAR_UNTIL_UTC`. Keep the host clock synchronized. The policy must remain active through processing.
-
-From the trusted receiver's call listing for the pinned hook, supply `RADAR_CALL_ID` and decimal UTC `RADAR_RECEIVED_MS` independently. Pipe the corresponding server detail JSON to `python3 -B cloudflare/verify_hit.py`. The [reader](../cloudflare/verify_hit.py) checks `result.callId` and a single JSON block between standalone `<<<` and `>>>` lines in `result.text`. It compares numeric `receivedAt` to the listing and reads only `body.kind=json` with an object in `body.value`. Legacy envelopes with ISO `receivedAt` and raw `body` remain inspection-only. The gate reads the signed proof and daily file at one commit, verifies timing, payload, source and immutable release identity against public metadata. Ranking dates cannot establish a fresh release. Missing access or ambiguity gives `hold`. A read-only check yields `verified-only`. Neither permits forwarding.
-
-After approval, pin one absolute owner-only directory (0700) outside temporary locations and checkouts as `RADAR_CLAIM_DIR`. Require an existing 0600 `claims.jsonl` with header `{"kind":"radar_claims_v1","store":"<independently pinned store ID>"}` matching `RADAR_CLAIM_STORE`. The active authority row is `{"kind":"authority","mode":"cloud","generation":1,"revision":"<approved revision>"}` with the actual monotonically increasing generation. Change authority only under the same exclusive lock after backup and drain. Use mode `legacy` on rollback with a higher generation. A locked mode disables both. Retain the header, claims and previous authority rows.
-
-Only the single coordinated consumer may use `--claim`. The legacy path must first complete its existing run and vault checks, then call the same `claim(directory, event, policy, mode="legacy")` helper using independently verified source, source ID, title, URL and immutable event ID when available. The journal locks event, source and canonical URL aliases and checks recent story signatures across both paths. Only exit zero with `claimed` on the cloud path or the corresponding successful legacy reservation allows the next human check. A crash after reservation stays unresolved. Inspect the authoritative call and downstream record and reconcile manually. Never truncate, delete or recreate the store to retry. No path here grants posting authority.
+For v2 handoff, compare a single drained writer generation per interval. Use the retired writer's pinned policy with a **higher locked** journal generation. For each cloud delivery include `event_id`, `delivery_id`, exact title and URL, independently corroborated `sync_commit` and `sync_blob`. For a reviewed or explicitly excluded call include `call_id` and UTC `received_at` with milliseconds from the server. Omit both for an unsent archive-only row. The disposition time `at` must follow sync and any claim. The offline comparison checks the sealed attempt, local sync receipt and actual journal keys together. Unknown, orphaned, mismatched or unsynced records block export. A live inventory cannot substitute for the sealed snapshot. Preserve closed-generation evidence for manual recovery if the pinned deployment is no longer active.

@@ -3,6 +3,7 @@ import { releases, runTick } from "./radar.mjs";
 import { groups } from "./collect.mjs";
 import { captureRelease, scan } from "./ledger.mjs";
 import { fence, flush, reconcile, stopped } from "./delivery.mjs";
+import { prepareEvidence } from "./evidence.mjs";
 import { snapshot, preserve, prepare } from "./recovery.mjs";
 import { registry } from "./sources.mjs";
 
@@ -31,6 +32,7 @@ export class Radar extends DurableObject {
       if (this.env.AUTHORITY === "cloud" && await stopped(this.env, Number(this.env.GENERATION)))
         throw new Error("Retired authority");
       const owner = await fence(this.ctx.storage, this.env);
+      await prepareEvidence(this.ctx.storage, this.env);
       await reconcile(this.ctx.storage, this.env);
       return owner;
     });
