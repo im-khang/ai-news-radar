@@ -1,4 +1,4 @@
-import { api, retryAt, headers } from "./github.mjs";
+import { api, deferAPI, publicHeaders, retryAt, headers } from "./github.mjs";
 import { sources, parseSource, registry } from "./sources.mjs";
 import { primary, trendingRepos } from "./pages.mjs";
 import { releases } from "./radar.mjs";
@@ -48,7 +48,7 @@ function allowed(origin, u) {
       (host === "kimi.ai" && ["www.kimi.com", "kimi.com"].includes(u.hostname)));
 }
 
-export async function download(url, state, metrics, limit = 12 * 1024 * 1024) {
+export async function download(url, state, metrics, limit = 12 * 1024 * 1024, env) {
   const origin = new URL(url);
   let current = origin;
   const signal = AbortSignal.timeout(8000);
@@ -58,7 +58,8 @@ export async function download(url, state, metrics, limit = 12 * 1024 * 1024) {
   for (let hop = 0; hop <= 2; hop++) {
     if (!allowed(origin, current)) throw new Error("redirect");
     metrics.requests++;
-    const r = await fetch(current.href, { headers: h, signal, redirect: "manual" });
+    const auth = hop === 0 && origin.hostname === "api.github.com" ? publicHeaders(current.href, env) : {};
+    const r = await fetch(current.href, { headers: { ...h, ...auth }, signal, redirect: "manual" });
     if (r.status === 200) return { r, text: await bounded(r, limit) };
     await r.body?.cancel();
     if (![301, 302, 303, 307, 308].includes(r.status) || !r.headers.has("location")) return { r };
@@ -68,7 +69,7 @@ export async function download(url, state, metrics, limit = 12 * 1024 * 1024) {
   throw new Error("redirect");
 }
 
-async function enrich(text, state, metrics, now) {
+async function enrich(text, state, metrics, now, storage, env) {
   const metadata = state.metadata ?? {};
   const names = [...trendingRepos(text).keys()];
   const next = {};
@@ -76,11 +77,12 @@ async function enrich(text, state, metrics, now) {
   // Persist successful descriptions and creation times. Never exhaust the
   // anonymous API allowance trying to fill missing metadata in one poll.
   for (const name of names.filter(k => !next[k] || now - next[k].at > 86400000).slice(0, 8)) {
-    if (state.apiRetry > now) break;
+    if (state.apiRetry > now || await storage?.get("api-retry") > now) break;
     try {
-      const { r, text: json } = await download(api + name, {}, metrics, 512000);
+      const { r, text: json } = await download(api + name, {}, metrics, 512000, env);
       if (r.status !== 200) {
         state.apiRetry = retryAt(r, now, 2);
+        if ([403, 429].includes(r.status)) await deferAPI(storage, state.apiRetry);
         break;
       }
       const { full_name, description, topics, created_at } = JSON.parse(json);
@@ -110,12 +112,17 @@ export async function resolveLinks(items, metrics) {
   }
 }
 
-export async function collect(s, state, now) {
+export async function collect(s, state, now, storage, env) {
   const metrics = { requests: 0, redirects: 0, unverified: 0, count: state.count ?? 0 };
+  const org = s.parser === "github_org_repos";
+  if (org) {
+    const next = await storage?.get("api-retry");
+    if (next > now) return { metrics: { ...metrics, status: "api-backoff", next } };
+  }
   if (state.next > now) return { metrics: { ...metrics, status: "backoff", next: state.next } };
   let response;
   try {
-    const { r, text } = await download(s.url, state, metrics);
+    const { r, text } = await download(s.url, state, metrics, undefined, org ? env : undefined);
     response = r;
     metrics.http = r.status;
     if (r.status === 304 && state.count && (state.etag || state.modified)) {
@@ -124,7 +131,7 @@ export async function collect(s, state, now) {
     }
     if (r.status !== 200) throw new Error("http");
     const detected = Date.now();
-    const metadata = s.parser === "github_trending" ? await enrich(text, state, metrics, now) : {};
+    const metadata = s.parser === "github_trending" ? await enrich(text, state, metrics, now, storage, env) : {};
     const items = parseSource(s, text, detected, metadata);
     if (!items.length) throw new Error("empty");
     state.next = state.failures = 0;
@@ -135,6 +142,7 @@ export async function collect(s, state, now) {
   } catch (error) {
     state.failures = (state.failures ?? 0) + 1;
     state.next = retryAt(response, Date.now(), state.failures);
+    if (org && [403, 429].includes(response?.status)) await deferAPI(storage, state.next);
     const status = ["oversize", "redirect", "empty", "http"].includes(error.message) ? error.message
       : error.name === "TimeoutError" ? "timeout" : response ? "parse" : "network";
     return { metrics: { ...metrics, status, next: state.next } };

@@ -127,12 +127,12 @@ async function commit(storage, key, state, events) {
   }
 }
 
-export async function scan(storage, key, scheduled, generation) {
+export async function scan(storage, key, scheduled, generation, env) {
   const s = sources[key], name = "feed:" + key;
   const state = await storage.get(name) ?? {};
   if (state.last >= scheduled) return { status: "replay" };
   const before = JSON.stringify(state);
-  const { items, detected, metrics } = await collect(s, state, Date.now());
+  const { items, detected, metrics } = await collect(s, state, Date.now(), storage, env);
   let events = [];
   if (items) {
     const { selected, stats } = select(s, items, state, detected);

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { groups, collect, download, bounded } from "./collect.mjs";
 import { releases } from "./radar.mjs";
-import { feeds } from "./github.mjs";
+import { feeds, publicHeaders } from "./github.mjs";
 import { registry, sources, stamp } from "./sources.mjs";
 import { fresh, classify, select, signatures, line, digest, scan, captureRelease } from "./ledger.mjs";
 import { deliver, flush, fence, reconcile, archive } from "./delivery.mjs";
@@ -146,6 +146,32 @@ test("shadow never claims a production event even when secrets and a receipt exi
   assert.deepEqual(await flush(storage, off, owner), { held: 1 });
   assert.equal((await storage.get("event:q")).state, "held");
   assert.equal(calls, 0);
+});
+
+test("shared REST cooldown suppresses enrichment and a read credential never follows a redirect", async t => {
+  const env = { GITHUB_PUBLIC_READ_TOKEN: "isolated-test" };
+  const s = sources["anthropics-repos"];
+  const target = "https://api.github.com/repos/openai/codex/releases/tags/v1";
+  assert.ok(publicHeaders(target, env).Authorization);
+  assert.ok(!publicHeaders("https://github.com/openai/codex/releases.atom", env).Authorization);
+  assert.ok(!publicHeaders("https://api.github.com.example.org/repos/openai/codex", env).Authorization);
+  const storage = memory(), calls = [];
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    calls.push(Boolean(opts.headers.Authorization));
+    if (calls.length === 1) return Response.redirect("https://api.github.com/other");
+    if (url === sources["github-trending"].url) {
+      return new Response('<article><h2><a href="/org/repo"></a></h2><p class="col-9">AI model</p></article>');
+    }
+    return new Response("", { status: 403, headers: { "x-ratelimit-remaining": "0",
+      "x-ratelimit-reset": String(Math.floor(Date.now() / 1000) + 1800) } });
+  });
+  const denied = await collect(s, {}, Date.now(), storage, env);
+  assert.equal(denied.metrics.http, 403);
+  assert.ok(await storage.get("api-retry") > Date.now() + 1700000);
+  assert.equal((await collect(s, {}, Date.now(), storage, env)).metrics.status, "api-backoff");
+  const trend = await collect(sources["github-trending"], {}, Date.now(), storage, env);
+  assert.equal(trend.metrics.unverified, 1);
+  assert.deepEqual(calls, [true, false, false]);
 });
 
 test("restores from independent sealed copy, refuses overwrite and repeated scheduled delivery", async () => {

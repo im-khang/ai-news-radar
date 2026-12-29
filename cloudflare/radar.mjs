@@ -1,4 +1,4 @@
-import { api, feeds, readFeed, request, retryAt, timestamp, verifiedRelease } from "./github.mjs";
+import { api, deferAPI, feeds, publicHeaders, readFeed, request, retryAt, timestamp, verifiedRelease } from "./github.mjs";
 import { dispatch } from "./dispatch.mjs";
 import { record, sendPending } from "./receipt.mjs";
 
@@ -51,7 +51,7 @@ async function verify(storage, env, feed, state, item, metrics, capture) {
   try {
     const url = api + feed.repo + "/releases/tags/" + encodeURIComponent(item.tag);
     metrics.requests++;
-    const result = await request(url);
+    const result = await request(url, { headers: publicHeaders(url, env) });
     response = result.response;
     if (response.ok) {
       verified = verifiedRelease(feed, item.tag, result.data, item.detected, state.baseline, Date.now());
@@ -63,10 +63,7 @@ async function verify(storage, env, feed, state, item, metrics, capture) {
   if (!verified) {
     defer(item, response);
     if ([403, 429].includes(response?.status)) {
-      await storage.transaction(async tx => {
-        const previous = await tx.get("api-retry") ?? 0;
-        await tx.put("api-retry", Math.max(previous, item.next));
-      });
+      await deferAPI(storage, item.next);
       return "rate-limited";
     }
     const problem = response?.ok ? "unverified" : "rest-error";

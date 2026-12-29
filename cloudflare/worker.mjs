@@ -42,7 +42,7 @@ export class Radar extends DurableObject {
             data => captureRelease(storage, key, data, owner.generation));
           out[key] = m;
         } else {
-          out[key] = await scan(storage, key, scheduled, owner.generation);
+          out[key] = await scan(storage, key, scheduled, owner.generation, this.env);
         }
       } catch {
         out[key] = { status: "failed" };

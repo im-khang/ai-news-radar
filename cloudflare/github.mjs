@@ -14,6 +14,24 @@ export const headers = {
   "X-GitHub-Api-Version": "2026-03-10",
 };
 
+// Only for public metadata on a fixed GitHub REST destination. Never send a
+// token to Atom, article links, or the target of a redirect.
+export function publicHeaders(url, env) {
+  const token = env?.GITHUB_PUBLIC_READ_TOKEN;
+  if (!token || !/^https:\/\/api\.github\.com\/(?:repos\/[\w.-]+\/[\w.-]+(?:\/releases\/tags\/[^/]+)?|orgs\/anthropics\/repos\?.+)$/.test(url)) {
+    return headers;
+  }
+  return { ...headers, Authorization: "Bearer " + token };
+}
+
+export async function deferAPI(storage, next) {
+  if (!storage) return;
+  await storage.transaction(async tx => {
+    const previous = await tx.get("api-retry") ?? 0;
+    if (next > previous) await tx.put("api-retry", next);
+  });
+}
+
 export function timestamp(value) {
   if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return NaN;
   const time = Date.parse(value);

@@ -1,5 +1,5 @@
 import { digest } from "./ledger.mjs";
-import { feeds } from "./github.mjs";
+import { deferAPI, feeds } from "./github.mjs";
 
 // All application state lives in the SQLite-backed KV API. There are no user
 // tables or alarms. Keep a recoverable, immutable copy outside the live object.
@@ -51,6 +51,11 @@ export async function prepare(ctx, env, scheduled) {
       if ((await snapshot(storage)).hash !== hash) throw new Error("Import mismatch");
     }
     console.log(JSON.stringify({ protected: entries.length, revision, restored: hash, imported: !prior }));
+    // Preserve the longest known REST cooldown from earlier revisions.
+    const old = new Map(entries);
+    const until = Math.max(old.get("feed:anthropics-repos")?.next ?? 0,
+      old.get("feed:github-trending")?.apiRetry ?? 0);
+    if (until > Date.now()) await deferAPI(storage, until);
   }
   await storage.put("controller", { revision, last: scheduled });
   return true;

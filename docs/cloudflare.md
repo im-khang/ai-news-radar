@@ -12,6 +12,8 @@
 
 [Release collection](../cloudflare/radar.mjs) runs first. [Other sources](../cloudflare/collect.mjs) rotate in bounded groups. Slower pages get less frequent polls to preserve headroom for release checks. An error or 429 defers that source. Redirects outside the reviewed list fail closed. Trending metadata is incremental and may use the original page fallback. A ranking time, edit, sitemap modification, or date without a time cannot establish first publication.
 
+The anonymous GitHub REST allowance can be exhausted by shared egress. Release candidates remain queued while API calls honor the shared reset. The Atom feeds and independent sources keep running. For sustained use an operator may provision a separate, public-read-only `GITHUB_PUBLIC_READ_TOKEN` through encrypted Worker secrets. Never reuse an Actions, archive or interactive credential. Check for a successful fresh organization lookup, completed trending enrichment and successful release verification after cooldown before authorizing a switch.
+
 ## Protect and recover state
 
 [Recovery](../cloudflare/recovery.mjs) leaves the original release object intact. The controller is the sole active writer. Before its first cycle on a new revision it requires a [SQLite recovery bookmark](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/), seals an independent copy under that version and checks the reconstructed entries against the SHA-256 digest. The original import into an empty destination is also read back. A failed check stops collection. Preserve all copies and namespaces. The snapshot assumes KV-only state and fails closed above its size bound.
